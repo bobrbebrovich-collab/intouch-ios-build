@@ -25,7 +25,10 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     private var pendingUnderlay: UIView?
     private var savedListUnderlay:UIView?
     private var profileReturnPending=false
-    private var retainedProfileChat:NativeChatController?
+    // While the app holds the chat under its profile, the back swipe is the app's own: the page must not move a second copy.
+    private var retainedProfileChat:NativeChatController? {
+        didSet {if (oldValue == nil) != (retainedProfileChat == nil) {web.evaluateJavaScript("window.itNativeProfile=\(retainedProfileChat != nil);0",completionHandler:nil)}}
+    }
     private var profilePopInProgress=false
     private var profileTransitionRunning=false
     private var webIsChatProfile=false
