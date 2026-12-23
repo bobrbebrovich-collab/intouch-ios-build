@@ -1,0 +1,13 @@
+Recording started
+com.intouch.look: 10307
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/now.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/now.mov
+total 12064
+drwxr-xr-x  5 runner  staff      160 Dec 23 14:15 .
+drwxr-xr-x  6 runner  staff      192 Dec 23 14:07 ..
+-rw-r--r--  1 runner  staff     9864 Dec 23 14:07 devices.txt
+-rw-r--r--  1 runner  staff      184 Dec 23 14:15 log.txt
+-rw-r--r--@ 1 runner  staff  6159949 Dec 23 14:15 now.mov
