@@ -15,7 +15,7 @@ codesign -s - $B
 xcrun simctl uninstall $D com.intouch.look || true
 xcrun simctl install $D $B
 xcrun simctl io $D recordVideo --codec h264 --force /tmp/$2.mov & R=$!
-sleep 3; xcrun simctl launch $D com.intouch.look; sleep 62
+sleep 3; xcrun simctl launch $D com.intouch.look; sleep 72
 xcrun simctl io $D screenshot /tmp/$2.png || true
 kill -INT $R; wait $R || true
 cp /tmp/$2.mov look/out/; ls -la look/out

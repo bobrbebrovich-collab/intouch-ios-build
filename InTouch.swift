@@ -457,7 +457,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if let chat = nativeChat, chat.chatID == id { chat.apply(body); return }
         if let chat=retainedProfileChat,chat.chatID==id {
             retainedProfileChat=nil;nativeChat=chat;profileReturnPending=false;profileTransitionRunning=true
-            chatUnderlay=savedListUnderlay;savedListUnderlay=nil;pendingUnderlay=nil
+            chatUnderlay=savedListUnderlay;chatUnderlay?.isHidden=false;savedListUnderlay=nil;pendingUnderlay=nil
             chat.apply(body)
             if profilePopInProgress {profilePopInProgress=false;UIView.performWithoutAnimation{self.view.sendSubviewToBack(self.web);self.view.bringSubviewToFront(chat.view);chat.view.transform = .identity;self.web.transform = .identity};profileTransitionRunning=false;return}
             UIView.animate(withDuration:0.33,delay:0,options:[.curveEaseInOut,.beginFromCurrentState],animations:{self.web.transform=CGAffineTransform(translationX:self.view.bounds.width,y:0);chat.view.transform = .identity},completion:{_ in self.view.sendSubviewToBack(self.web);self.view.bringSubviewToFront(chat.view);self.web.transform = .identity;self.profileTransitionRunning=false});return
@@ -465,7 +465,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if let prior=retainedProfileChat,prior.chatID != id {
             prior.willMove(toParent:nil);prior.view.removeFromSuperview();prior.removeFromParent()
             retainedProfileChat=nil;profileReturnPending=false;profilePopInProgress=false
-            pendingUnderlay=savedListUnderlay;savedListUnderlay=nil
+            pendingUnderlay=savedListUnderlay;pendingUnderlay?.isHidden=false;savedListUnderlay=nil
         }
         removeNativeChat(animated:false)
         keyboardDisplayLink?.invalidate(); keyboardDisplayLink = nil
@@ -486,7 +486,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         nativeChat = chat
         let returningFromProfile=profileReturnPending
         let profilePreview=returningFromProfile ? pendingUnderlay:nil
-        let listPreview=returningFromProfile ? savedListUnderlay:pendingUnderlay
+        let listPreview=returningFromProfile ? savedListUnderlay:pendingUnderlay;listPreview?.isHidden=false
         profileReturnPending=false;savedListUnderlay=nil
         if let preview = listPreview {
             preview.frame = view.bounds
@@ -519,6 +519,13 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             animator.startAnimation()
         }
     }
+    // Calls back when the page has drawn its current content, or after a short limit.
+    private func whenWebPainted(_ run:@escaping()->Void){
+        var waiting=true
+        let once={if waiting {waiting=false;run()}}
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.25,execute:once)
+        web.callAsyncJavaScript("await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,0))))",arguments:[:],in:nil,in:.page){_ in once()}
+    }
     private func removeNativeChat(animated: Bool,profile:Bool=false) {
         guard let chat = nativeChat else { return }
         nativeChat = nil
@@ -527,13 +534,17 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         chatUnderlay = nil
         let done: (Bool)->Void = { _ in chat.willMove(toParent:nil);chat.view.removeFromSuperview(); chat.removeFromParent(); underlay?.removeFromSuperview() }
         if profile {
-            retainedProfileChat=chat;profileReturnPending=true;savedListUnderlay=underlay
-            view.bringSubviewToFront(web);let width=view.bounds.width
-            let target=CGAffineTransform(translationX:-width*0.24,y:0)
-            if animated && !UIAccessibility.isReduceMotionEnabled {
-                profileTransitionRunning=true;web.transform=CGAffineTransform(translationX:width,y:0)
+            retainedProfileChat=chat;profileReturnPending=true;savedListUnderlay=underlay;underlay?.isHidden=true
+            let width=view.bounds.width,target=CGAffineTransform(translationX:-width*0.24,y:0)
+            profileTransitionRunning=true
+            // The page still shows its previous screen for a few frames. It slides in only once the profile is really on it.
+            whenWebPainted {[weak self] in
+                guard let self=self,self.retainedProfileChat===chat else{self?.profileTransitionRunning=false;return}
+                self.view.bringSubviewToFront(self.web)
+                guard animated,!UIAccessibility.isReduceMotionEnabled else {self.web.transform = .identity;chat.view.transform=target;self.profileTransitionRunning=false;return}
+                self.web.transform=CGAffineTransform(translationX:width,y:0)
                 let animator=UIViewPropertyAnimator(duration:0.34,controlPoint1:CGPoint(x:0.30,y:0.55),controlPoint2:CGPoint(x:0.24,y:1)){self.web.transform = .identity;chat.view.transform=target};animator.addCompletion{_ in self.profileTransitionRunning=false};animator.startAnimation()
-            } else {web.transform = .identity;chat.view.transform=target}
+            }
             return
         } else if animated && !UIAccessibility.isReduceMotionEnabled {
             UIView.animate(withDuration:chat.dismissalDuration,delay:0,options:[.curveEaseOut,.beginFromCurrentState,.allowUserInteraction],animations:{
@@ -643,18 +654,22 @@ private struct NativeBubbleLayout {
         let inline=photo == nil && !value.contains("\n") && textNatural+6+timeW<=maxText
         var bw:CGFloat=0,bh:CGFloat=0,tr=CGRect.zero,mr=CGRect.zero,qr=CGRect.zero,pr=CGRect.zero
         if let img=photo {
-            bw=min(maxBubble,min(242,w*0.67))
-            let ratio=img.size.width/max(1,img.size.height)
-            let ph=min(280,max(88,bw/max(0.35,ratio)))
+            // The whole picture is shown: a tall one gets narrower instead of losing its top and bottom.
+            let limit=min(maxBubble,min(242,w*0.67)),iw=max(1,img.size.width),ih=max(1,img.size.height)
+            let k=min(limit/iw,max(340/ih,min(460/ih,80/iw)))
+            let pw=max(1,(iw*k).rounded()),ph=max(1,(ih*k).rounded())
+            bw=max(pw,timeW+18)
+            if quoteH>0 {bw=max(bw,min(limit,205))}
+            if !value.isEmpty {bw=max(bw,min(limit,max(textNatural,timeW)+20))}
             if quoteH>0 {qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
-            pr=CGRect(x:0,y:quoteH,width:bw,height:ph)
-            bh=pr.maxY
+            pr=CGRect(x:((bw-pw)/2).rounded(),y:quoteH,width:pw,height:ph)
+            bh=max(pr.maxY,quoteH+30)
             if !value.isEmpty {
                 let tw=bw-20
                 let h=max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
                 tr=CGRect(x:10,y:pr.maxY+6,width:tw,height:h);bh=tr.maxY+20
                 mr=CGRect(x:bw-10-timeW,y:bh-18,width:timeW,height:16)
-            } else {mr=CGRect(x:bw-8-timeW,y:pr.maxY-24,width:timeW,height:16)}
+            } else {mr=CGRect(x:bw-8-timeW,y:bh-24,width:timeW,height:16)}
         } else {
             let tw=inline ? textNatural:min(maxText,max(1,textNatural))
             let h=inline ? 22:max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
@@ -792,19 +807,29 @@ private final class NativeBubbleCell:UITableViewCell {
         outgoingGradient.startPoint=CGPoint(x:0.5,y:-top/h);outgoingGradient.endPoint=CGPoint(x:0.5,y:(height-top)/h)
         CATransaction.commit()
     }
-    private func endGrow(){
+    // The list moves up by some distance: the wash of a bubble glides with it instead of jumping to its new part at once.
+    func glideWash(by shift:CGFloat,duration:TimeInterval,timing:CAMediaTimingFunction){
+        guard !outgoingGradient.isHidden,bubble.bounds.height>1,abs(shift)>0.25 else{return}
+        let step=shift/bubble.bounds.height
+        for (key,point) in [("startPoint",outgoingGradient.startPoint),("endPoint",outgoingGradient.endPoint)] {
+            let a=CABasicAnimation(keyPath:key);a.fromValue=NSValue(cgPoint:CGPoint(x:point.x,y:point.y-step));a.toValue=NSValue(cgPoint:point);a.duration=duration;a.timingFunction=timing
+            outgoingGradient.add(a,forKey:"wash-"+key)
+        }
+    }
+    func stopWash(){for key in ["wash-startPoint","wash-endPoint"] {outgoingGradient.removeAnimation(forKey:key)}}
+    func endGrow(){
         guard !plate.isHidden else{return}
         CATransaction.begin();CATransaction.setDisableActions(true)
         plate.isHidden=true
         for l in [plate,tail,outgoingGradient,bodyLabel.layer,quoteBox.layer,timeLabel.layer,tick.layer] {for key in l.animationKeys() ?? [] where key.hasPrefix("grow-") {l.removeAnimation(forKey:key)}}
         CATransaction.commit()
     }
-    func restoreBubble(){
-        endGrow()
+    func restoreBubble(growing:Bool=false){
+        if !growing {endGrow()}
         if bubble.superview !== contentView {bubble.removeFromSuperview();contentView.insertSubview(bubble,belowSubview:dayLabel)}
         bubble.alpha=1;bubble.transform = .identity;setNeedsLayout();layoutIfNeeded()
     }
-    override func prepareForReuse(){super.prepareForReuse();item=nil;ready=nil;contentView.layer.removeAllAnimations();contentView.transform = .identity;bubble.layer.removeAllAnimations();restoreBubble()}
+    override func prepareForReuse(){super.prepareForReuse();item=nil;ready=nil;contentView.layer.removeAllAnimations();contentView.transform = .identity;bubble.layer.removeAllAnimations();stopWash();restoreBubble()}
     func configure(_ m:NativeMessage,day:Bool,start:Bool,end:Bool,inColor:UIColor,outColor:UIColor,ink:UIColor,accent:UIColor,outgoingMeta:UIColor,dark:Bool,wash:[CGColor]=[],animatedRead:Bool=false) {
         let same=item?.index==m.index
         item=m;showDay=day;runStart=start;runEnd=end
@@ -890,13 +915,13 @@ private final class NativeBubbleCell:UITableViewCell {
 
 private final class ITTypingDots:UIView {
     private let dots=[CALayer(),CALayer(),CALayer()]
-    override var intrinsicContentSize:CGSize { CGSize(width:20,height:10) }
+    override var intrinsicContentSize:CGSize { CGSize(width:17,height:10) }
     override init(frame:CGRect){
         super.init(frame:frame)
         isUserInteractionEnabled=false
         setContentCompressionResistancePriority(.required,for:.horizontal)
         for (i,d) in dots.enumerated(){
-            d.frame=CGRect(x:CGFloat(i)*7,y:2,width:6,height:6);d.cornerRadius=3
+            d.frame=CGRect(x:CGFloat(i)*6,y:2.5,width:5,height:5);d.cornerRadius=2.5
             layer.addSublayer(d)
         }
     }
@@ -1053,7 +1078,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             status.centerYAnchor.constraint(equalTo:statusLine.centerYAnchor,constant:-2),
             status.heightAnchor.constraint(equalToConstant:16),
             statusLimit,
-            typingDots.widthAnchor.constraint(equalToConstant:20),
+            typingDots.widthAnchor.constraint(equalToConstant:17),
             typingDots.heightAnchor.constraint(equalToConstant:10),
             typingDots.trailingAnchor.constraint(equalTo:status.leadingAnchor,constant:-4),
             typingDots.centerYAnchor.constraint(equalTo:status.centerYAnchor)
@@ -1195,9 +1220,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let timed = (data["typing"] as? Bool != true) && status.text?.rangeOfCharacter(from:.decimalDigits) != nil
         let targetSize:CGFloat = timed ? 12 : 13
         if status.font.pointSize != targetSize {status.font = .systemFont(ofSize:targetSize)}
-        // The dots and the word are centred as one group.
-        statusLimit.constant=(data["typing"] as? Bool == true) ? -24 : 0
-        statusCenter.constant=(data["typing"] as? Bool == true) ? 12 : 0
+        // The dots and the word are centred as one group; the dots are lighter than the word, so the group sits a touch left.
+        statusLimit.constant=(data["typing"] as? Bool == true) ? -21 : 0
+        statusCenter.constant=(data["typing"] as? Bool == true) ? 8 : 0
         typingDots.setActive(data["typing"] as? Bool == true,color:accent)
         let avatarRaw=data["avatarImage"] as? String ?? ""
         let nextAvatarKey="\(dark)|\(name.text ?? "")|\(avatarRaw.hashValue)"
@@ -1238,7 +1263,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 let oldGlassFrame=bottomGlass.layer.presentation()?.frame ?? bottomGlass.frame
                 let priorFlightRow=flyingRow,priorFlightFrame=flyingCell?.layer.presentation()?.frame ?? flyingCell?.frame
                 if let pending=deferredPayload, ((pending["rows"] as? [[String:Any]])?.count ?? 0)<next.count {deferredPayload=nil}
-                stopSendMotion()
+                stopSendMotion(growing:true)
                 preparingSendMotion=true
                 sendSource=nil
                 rows=next;lastRowsKey=key
@@ -1254,7 +1279,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 guard !UIAccessibility.isReduceMotionEnabled else {refreshSend();hasApplied=true;return}
                 var moving:[NativeBubbleCell]=[]
                 // Telegram's send curves: up along one, sideways along the other.
-                let duration:TimeInterval=0.38
+                let duration:TimeInterval=0.32
                 let timing=CAMediaTimingFunction(controlPoints:0.1992,0.0106,0.2792,0.9103),sideways=CAMediaTimingFunction(controlPoints:0.23,1,0.32,1)
                 func layerMotion(_ layer:CALayer,_ key:String,_ from:Any,_ to:Any){let a=CABasicAnimation(keyPath:key);a.fromValue=from;a.toValue=to;a.duration=duration;a.timingFunction=timing;a.preferredFrameRateRange=CAFrameRateRange(minimum:80,maximum:120,preferred:120);layer.add(a,forKey:"it257-send-"+key)}
                 let flightGeneration=sendSourceGeneration
@@ -1264,7 +1289,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                     UIView.performWithoutAnimation {
                         CATransaction.begin();CATransaction.setDisableActions(true)
                         // Handoff in one disabled-actions transaction: the same bubble view returns to its row.
-                        self.movingCells.removeAll();self.clearFlyingRow()
+                        for cell in self.movingCells {cell.endGrow()};self.movingCells.removeAll();self.clearFlyingRow()
                         self.flightQuoteBox?.alpha=1;self.flightQuoteBox=nil;self.flightQuoteTarget=nil
                         self.flyingCell?.removeFromSuperview();self.flyingCell=nil;self.replyGhost?.removeFromSuperview();self.replyGhost=nil
                         CATransaction.commit()
@@ -1283,7 +1308,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 for p in visible where p.row<old {
                     guard let cell=table.cellForRow(at:p) as? NativeBubbleCell else{continue}
                     // No view transforms: keep UIKit's real frames fixed and translate the presentation layer.
-                    if abs(listShift)>0.25 {layerMotion(cell.contentView.layer,"transform.translation.y",listShift,CGFloat(0))}
+                    if abs(listShift)>0.25 {layerMotion(cell.contentView.layer,"transform.translation.y",listShift,CGFloat(0));cell.glideWash(by:listShift,duration:duration,timing:timing)}
                     if p.row==priorFlightRow,let previous=priorFlightFrame {
                         let target=cell.bubble.convert(cell.bubble.bounds,to:view)
                         if target.width>0 {
@@ -1322,7 +1347,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                     }
                     host.bubble.removeFromSuperview();host.bubble.frame=flight.bounds;host.bubble.alpha=1;host.quoteBox.alpha=1;flight.addSubview(host.bubble)
                     let flightScale:CGFloat=isPhoto ? min(1,max(0.2,source.frame.width/end.width)):1
-                    flyingRow=old;flyingCell=flight;view.addSubview(flight)
+                    flyingRow=old;flyingCell=flight;view.addSubview(flight);host.paintWash()
                     let originTransform=CGAffineTransform(translationX:dx,y:dy).scaledBy(x:flightScale,y:flightScale)
                     layerMotion(flight.layer,"transform",NSValue(caTransform3D:CATransform3DMakeAffineTransform(originTransform)),NSValue(caTransform3D:CATransform3DIdentity))
                     if !isPhoto {
@@ -1503,20 +1528,20 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for (i,label) in [replyTitle,replyText].enumerated() {let copy=UILabel(frame:label.frame);copy.tag=902+i;copy.text=label.text;copy.font=label.font;copy.textColor=label.textColor;copy.lineBreakMode=label.lineBreakMode;ghost.addSubview(copy)}
         return ghost
     }
-    private func clearFlyingRow(){
+    private func clearFlyingRow(growing:Bool=false){
         CATransaction.begin();CATransaction.setDisableActions(true)
-        if let cell=hiddenBubbleCell,cell.bubble.superview === flyingCell {cell.restoreBubble()}
+        if let cell=hiddenBubbleCell,cell.bubble.superview === flyingCell {cell.restoreBubble(growing:growing)}
         if let n=flyingRow,let cell=table.cellForRow(at:IndexPath(row:n,section:0)) as? NativeBubbleCell {cell.bubble.alpha=1}
         flyingRow=nil;hiddenBubbleCell=nil
         CATransaction.commit()
     }
-    private func stopSendMotion() {
+    private func stopSendMotion(growing:Bool=false) {
         stopIncomingFollow()
         replyGhost?.removeFromSuperview();replyGhost=nil
         sendAnimator?.stopAnimation(true);sendAnimator=nil;bottomGlass.transform = .identity
         for v in [field,input,placeholder] {v.layer.removeAnimation(forKey:"it257-send-bounds");v.layer.removeAnimation(forKey:"it257-send-position")};placeholder.layer.removeAnimation(forKey:"it257-send-opacity")
-        clearFlyingRow();flightQuoteBox?.alpha=1;flightQuoteBox=nil;flightQuoteTarget=nil;flyingCell?.removeFromSuperview();flyingCell=nil
-        for cell in movingCells {cell.contentView.layer.removeAnimation(forKey:"it257-send-transform.translation.y");cell.bubble.layer.removeAnimation(forKey:"it257-send-transform");cell.contentView.transform = .identity;cell.bubble.transform = .identity;cell.bubble.alpha=1}
+        clearFlyingRow(growing:growing);flightQuoteBox?.alpha=1;flightQuoteBox=nil;flightQuoteTarget=nil;flyingCell?.removeFromSuperview();flyingCell=nil
+        for cell in movingCells {cell.contentView.layer.removeAnimation(forKey:"it257-send-transform.translation.y");cell.bubble.layer.removeAnimation(forKey:"it257-send-transform");cell.contentView.transform = .identity;cell.bubble.transform = .identity;cell.bubble.alpha=1;cell.stopWash();if !growing {cell.endGrow()}}
         movingCells.removeAll()
         for item in [field,attach,sendButton] {item.transform = .identity}
     }
@@ -1547,8 +1572,11 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         topMask.colors=[UIColor.black.cgColor,UIColor.black.withAlphaComponent(0.65).cgColor,UIColor.clear.cgColor];topMask.locations=[0,0.42,1]
         bottomMask.colors=[UIColor.clear.cgColor,UIColor.black.withAlphaComponent(0.65).cgColor,UIColor.black.cgColor];bottomMask.locations=[0,0.58,1]
         CATransaction.commit()
-        attachmentThumbnail.frame=CGRect(x:0,y:6,width:58,height:58)
-        attachmentClose.frame=CGRect(x:43,y:2,width:22,height:22)
+        // The chosen photo keeps its own shape here too.
+        var preview=CGSize(width:58,height:58)
+        if let img=attachmentThumbnail.image,img.size.width>0,img.size.height>0 {let k=min(140/img.size.width,58/img.size.height);preview=CGSize(width:(img.size.width*k).rounded(),height:(img.size.height*k).rounded())}
+        attachmentThumbnail.frame=CGRect(x:0,y:6+((58-preview.height)/2).rounded(),width:preview.width,height:preview.height)
+        attachmentClose.frame=CGRect(x:preview.width-15,y:2,width:22,height:22)
         let rw=replyBar.bounds.width
         replyBar.bringSubviewToFront(replyRail);let replyX:CGFloat=replyThumbnail.isHidden ? 15:57;replyThumbnail.frame=CGRect(x:14,y:5,width:35,height:35);replyTitle.frame=CGRect(x:replyX,y:4,width:max(0,rw-replyX-36),height:18);replyText.frame=CGRect(x:replyX,y:23,width:max(0,rw-replyX-36),height:18);replyClose.frame=CGRect(x:max(0,rw-34),y:0,width:34,height:46)
         let newDockHeight=max(0,tableBottom-dock.frame.minY)+8
@@ -1839,7 +1867,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let resized=UIGraphicsImageRenderer(size:size,format:format).image{_ in img.draw(in:CGRect(origin:.zero,size:size))}
         if let d=resized.jpegData(compressionQuality:0.75){
             pendingPhoto="data:image/jpeg;base64,"+d.base64EncodedString()
-            attachmentThumbnail.image=resized;attachmentBar.isHidden=false;attachmentHeight.constant=70
+            attachmentThumbnail.image=resized;attachmentThumbnail.layer.cornerRadius=min(10,max(4,min(resized.size.width*58/resized.size.height,58)*0.2));view.setNeedsLayout();attachmentBar.isHidden=false;attachmentHeight.constant=70
             bottomPinned=true;refreshSend()
             UIView.performWithoutAnimation{self.view.layoutIfNeeded();self.updateBottomInset();self.scrollBottom(animated:false)}
         }
@@ -1849,7 +1877,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
 
 
 private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGestureRecognizerDelegate {
-    private let scroll=UIScrollView(),photo=UIImageView(),close=UIButton(type:.system),shade=UIView()
+    private let scroll=UIScrollView(),page=UIView(),photo=UIImageView(),close=UIButton(type:.system),shade=UIView()
     private weak var source:UIImageView?
     private let closeLabel:String
     private let sourceRect:CGRect
@@ -1863,7 +1891,7 @@ private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGe
         super.viewDidLoad();view.backgroundColor = .clear
         shade.frame=view.bounds;shade.autoresizingMask=[.flexibleWidth,.flexibleHeight];shade.backgroundColor = .black;shade.alpha=0;view.addSubview(shade)
         scroll.translatesAutoresizingMaskIntoConstraints=false;scroll.delegate=self;scroll.minimumZoomScale=1;scroll.maximumZoomScale=4;scroll.showsVerticalScrollIndicator=false;scroll.showsHorizontalScrollIndicator=false;scroll.contentInsetAdjustmentBehavior = .never
-        scroll.backgroundColor = .clear;scroll.isHidden=true;view.addSubview(scroll);photo.contentMode = .scaleAspectFit;photo.isUserInteractionEnabled=true;scroll.addSubview(photo)
+        scroll.backgroundColor = .clear;scroll.isHidden=true;view.addSubview(scroll);photo.contentMode = .scaleAspectFit;photo.isUserInteractionEnabled=true;scroll.addSubview(page);page.addSubview(photo)
         close.translatesAutoresizingMaskIntoConstraints=false;close.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:20,weight:.semibold)),for:.normal);close.tintColor = .white;close.backgroundColor=UIColor(white:0.2,alpha:0.75);close.layer.cornerRadius=22;close.accessibilityLabel=closeLabel;close.addTarget(self,action:#selector(closeViewer),for:.touchUpInside);close.alpha=0;view.addSubview(close)
         NSLayoutConstraint.activate([scroll.leadingAnchor.constraint(equalTo:view.leadingAnchor),scroll.trailingAnchor.constraint(equalTo:view.trailingAnchor),scroll.topAnchor.constraint(equalTo:view.topAnchor),scroll.bottomAnchor.constraint(equalTo:view.bottomAnchor),close.topAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor,constant:8),close.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-14),close.widthAnchor.constraint(equalToConstant:44),close.heightAnchor.constraint(equalToConstant:44)])
         let tap=UITapGestureRecognizer(target:self,action:#selector(doubleTap(_:)));tap.numberOfTapsRequired=2;scroll.addGestureRecognizer(tap)
@@ -1871,9 +1899,16 @@ private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGe
     }
     override func viewDidLayoutSubviews(){
         super.viewDidLayoutSubviews()
-        if scroll.zoomScale==1 {photo.frame=CGRect(origin:.zero,size:scroll.bounds.size);scroll.contentSize=scroll.bounds.size}
+        if scroll.zoomScale==1 {page.frame=CGRect(origin:.zero,size:scroll.bounds.size);photo.frame=wholeRect();scroll.contentSize=scroll.bounds.size}
     }
     override func viewDidAppear(_ animated:Bool){super.viewDidAppear(animated);if !opened{opened=true;openFromThumbnail()}}
+    // A tall picture stays clear of the close button and of the home indicator.
+    private func wholeRect()->CGRect {
+        let all=CGRect(origin:.zero,size:scroll.bounds.size),full=imageRect(in:all,fill:false),safe=view.safeAreaInsets
+        let area=all.inset(by:UIEdgeInsets(top:safe.top+60,left:0,bottom:safe.bottom+8,right:0))
+        guard area.height>100,full.minY<area.minY || full.maxY>area.maxY else{return full}
+        return imageRect(in:area,fill:false)
+    }
     private func imageRect(in bounds:CGRect,fill:Bool)->CGRect {
         guard let image=photo.image,image.size.width>0,image.size.height>0,bounds.width>0,bounds.height>0 else{return bounds}
         let a=bounds.width/image.size.width,b=bounds.height/image.size.height,k=fill ? max(a,b):min(a,b)
@@ -1893,7 +1928,7 @@ private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGe
     }
     private func openFromThumbnail(){
         view.layoutIfNeeded()
-        let start=view.convert(sourceRect,from:nil),end=imageRect(in:scroll.bounds,fill:false)
+        let start=view.convert(sourceRect,from:nil),end=wholeRect()
         guard start.width>0,start.height>0,end.width>0,end.height>0,!UIAccessibility.isReduceMotionEnabled else {shade.alpha=1;scroll.isHidden=false;close.alpha=1;entering=false;return}
         let radius=actualSource()?.layer.cornerRadius ?? 14
         let (shell,image)=makeFlight(frame:start,inner:imageRect(in:CGRect(origin:.zero,size:start.size),fill:true),radius:radius)
@@ -1904,7 +1939,7 @@ private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGe
         animator.addCompletion{[weak self] _ in guard let self=self else{return};UIView.performWithoutAnimation{self.scroll.isHidden=false;shell.removeFromSuperview();self.flight=nil;self.restoreSource();self.entering=false};self.view.bringSubviewToFront(self.close)}
         animator.startAnimation()
     }
-    func viewForZooming(in scrollView:UIScrollView)->UIView?{photo}
+    func viewForZooming(in scrollView:UIScrollView)->UIView?{page}
     func gestureRecognizerShouldBegin(_ gestureRecognizer:UIGestureRecognizer)->Bool {
         guard !entering,!closing,scroll.zoomScale<=1.01,let p=gestureRecognizer as? UIPanGestureRecognizer else{return false}
         let v=p.velocity(in:view);return v.y>0 && v.y>abs(v.x)*1.15
@@ -1939,7 +1974,7 @@ private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGe
         animator.addCompletion{[weak self] _ in guard let self=self else{return};self.restoreSource();shell.removeFromSuperview();self.flight=nil;self.dismiss(animated:false)}
         animator.startAnimation()
     }
-    @objc private func doubleTap(_ gesture:UITapGestureRecognizer){guard !entering,!closing else{return};if scroll.zoomScale>1.01{scroll.setZoomScale(1,animated:true)}else{let p=gesture.location(in:photo),w=scroll.bounds.width/2.5,h=scroll.bounds.height/2.5;scroll.zoom(to:CGRect(x:p.x-w/2,y:p.y-h/2,width:w,height:h),animated:true)}}
+    @objc private func doubleTap(_ gesture:UITapGestureRecognizer){guard !entering,!closing else{return};if scroll.zoomScale>1.01{scroll.setZoomScale(1,animated:true)}else{let p=gesture.location(in:page),w=scroll.bounds.width/2.5,h=scroll.bounds.height/2.5;scroll.zoom(to:CGRect(x:p.x-w/2,y:p.y-h/2,width:w,height:h),animated:true)}}
 }
 
 // MARK: Telegram-like motion and controls

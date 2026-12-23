@@ -29,6 +29,9 @@ extension InTouchViewController {
         step("9 typing",2){js("look('typing',true)")}
         step("9 typing off",1){js("look('typing',false)")}
         step("10 photos",3){js("look('photos')")}
+        step("10 tall one open",2.5){chat.lookOpen()}
+        step("10 closed",1){chat.dismiss(animated:false)}
+        step("10 chosen",2){chat.lookChoose()}
         step("11 profile slow",5,slow){self.nativeAction("profile","")}
         step("12 back slow",5,slow){self.closeProfile()}
         step("13 profile real",1.5){self.nativeAction("profile","")}
@@ -39,4 +42,12 @@ extension InTouchViewController {
 extension NativeChatController {
     fileprivate func lookFocus(){input.becomeFirstResponder()}
     fileprivate func lookSend(_ t:String){input.text=t;refreshSend();sendText()}
+    fileprivate func lookOpen(){
+        for case let cell as NativeBubbleCell in table.visibleCells {if let image=cell.imageBox.image,image.size.height>image.size.width*3 {
+            let viewer=NativeMediaViewer(image:image,source:cell.imageBox,sourceRect:cell.imageBox.convert(cell.imageBox.bounds,to:nil),closeLabel:"x")
+            viewer.modalPresentationStyle = .overFullScreen;present(viewer,animated:false);return}}
+    }
+    fileprivate func lookChoose(){
+        for r in rows.reversed() where !r.photo.isEmpty {if let image=NativePhotoCache.image(r.photo),image.size.height>image.size.width*2 {attachmentThumbnail.image=image;attachmentBar.isHidden=false;attachmentHeight.constant=70;view.setNeedsLayout();return}}
+    }
 }
