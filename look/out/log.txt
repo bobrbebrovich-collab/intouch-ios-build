@@ -1,19 +1,4 @@
-20:53:06
+21:14:52
 Recording started
-com.intouch.look: 12998
-Dropping video frame because pixel transfer failed: -12905NOT RUNNING
-NOT RUNNING AT THE END
-Detected file type 'PNG' from extension
-Wrote screenshot to: /tmp/final.png
-Recording completed. Writing to disk.
-
-Wrote video to: /tmp/final.mov
-avconvert completed with error:0.
-
-total 400
-drwxr-xr-x  6 runner  staff     192 Dec 23 20:55 .
-drwxr-xr-x  8 runner  staff     256 Dec 23 20:44 ..
--rw-r--r--  1 runner  staff    9864 Dec 23 20:45 devices.txt
--rw-r--r--  1 runner  staff  129350 Dec 23 20:55 final.mov
--rw-r--r--@ 1 runner  staff   55401 Dec 23 20:55 final.png
--rw-r--r--  1 runner  staff     325 Dec 23 20:55 log.txt
+com.intouch.look: 12913
+12913	0	UIKitApplication:com.intouch.look[633d][rb-legacy]
