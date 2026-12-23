@@ -24,5 +24,5 @@ jobs:
         if: always()
         run: |
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -Af look/out && git commit -qm 'Look result [skip ci]'
-          for i in 1 2 3 4; do git pull -q --rebase origin main && git push origin HEAD:main && break; sleep 3; done
+          rm -rf /tmp/result; cp -R look/out /tmp/result
+          for i in 1 2 3 4; do git fetch -q origin main && git reset -q --hard origin/main && rm -rf look/out && cp -R /tmp/result look/out && git add -Af look/out && git commit -qm 'Look result [skip ci]' && git push origin HEAD:main && break; sleep 3; done
