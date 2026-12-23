@@ -22,4 +22,8 @@ sleep 20; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT 
 sleep 78; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING AT THE END"
 xcrun simctl io $D screenshot /tmp/$2.png || true
 kill -INT $R; wait $R || true
-cp /tmp/$2.mov look/out/; ls -la look/out
+# a moving wallpaper makes the raw recording too big for the repository
+rm -f /tmp/$2-small.m4v; avconvert -p Preset1280x720 -s /tmp/$2.mov -o /tmp/$2-small.m4v --replace || true
+rm -f look/out/$2.mov; if [ -s /tmp/$2-small.m4v ]; then cp /tmp/$2-small.m4v look/out/$2.mov; else cp /tmp/$2.mov look/out/; fi
+[ $(stat -f %z look/out/$2.mov) -lt 95000000 ] || rm -f look/out/$2.mov
+cp /tmp/$2.png look/out/ || true; ls -la look/out
