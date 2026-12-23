@@ -2,7 +2,7 @@ name: Look
 on:
   push:
     branches: [main]
-    paths: ['look/*', '.github/workflows/look.yml']
+    paths: ['InTouch.swift', 'look/*', '.github/workflows/look.yml']
 permissions:
   contents: write
 jobs:
@@ -18,7 +18,7 @@ jobs:
           D=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}"); export D
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -2
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          bash look/run.sh InTouch.swift new 2>&1 | tee look/out/log.txt
+          bash look/run.sh InTouch.swift fixed 2>&1 | tee look/out/log.txt
       - name: Hand the result back
         if: always()
         run: |

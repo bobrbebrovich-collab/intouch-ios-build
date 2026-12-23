@@ -702,7 +702,14 @@ private enum NativePhotoCache {
         return nil
     }
 }
+// While a row is being inserted the table cuts every cell to its own frame. The bubbles are gliding from their
+// old places at that moment, so short ones vanished for a few frames. These cells can not be cut.
+private final class NativeOpenLayer:CALayer {
+    override var masksToBounds:Bool {get{false} set{}}
+}
 private final class NativeBubbleCell:UITableViewCell {
+    override class var layerClass:AnyClass {NativeOpenLayer.self}
+    override var clipsToBounds:Bool {get{false} set{}}
     let bubble=UIView(), bodyLabel=UILabel(), timeLabel=UILabel(), quoteLabel=UILabel(), dayLabel=UILabel(), imageBox=UIImageView(), tick=NativeTickView(), metaPill=UIView()
     let quoteBox=UIView(), quoteRail=UIView(), quoteName=UILabel(), quoteThumbnail=UIImageView()
     private let tail=CAShapeLayer(), gradientMask=CAShapeLayer()
