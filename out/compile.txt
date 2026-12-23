@@ -1,10 +1,3 @@
-InTouch.swift:883:13: warning: initialization of immutable value 'photo' was never used; consider replacing with assignment to '_' or removing it
- 881 |         guard bubble.superview === contentView else{return}
- 882 |         bubble.bounds=CGRect(origin:.zero,size:l.bubble.size);bubble.center=CGPoint(x:l.bubble.midX,y:l.bubble.midY);bodyLabel.frame=l.text;quoteBox.frame=l.quote;quoteRail.frame=CGRect(x:0,y:0,width:4,height:l.quote.height);quoteBox.bringSubviewToFront(quoteRail);let quoteX:CGFloat=quoteThumbnail.isHidden ? 12:52;quoteThumbnail.frame=CGRect(x:10,y:4,width:35,height:35);quoteName.frame=CGRect(x:quoteX,y:4,width:max(0,l.quote.width-quoteX-7),height:17);quoteLabel.frame=CGRect(x:quoteX,y:22,width:max(0,l.quote.width-quoteX-7),height:17);imageBox.frame=l.photo
- 883 |         let photo = !imageBox.isHidden
-     |             `- warning: initialization of immutable value 'photo' was never used; consider replacing with assignment to '_' or removing it
- 884 |         let mw=l.meta.width-(m.mine ? 22:0)
- 885 |         timeLabel.frame=CGRect(x:l.meta.minX,y:l.meta.minY,width:mw,height:l.meta.height)
 out/InTouch:
 Load command 41
       cmd LC_BUILD_VERSION
