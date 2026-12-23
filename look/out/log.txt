@@ -1,8 +1,8 @@
-18:14:53
 Recording started
-com.intouch.look: 12388
-12388	0	UIKitApplication:com.intouch.look[9688][rb-legacy]
-12388	0	UIKitApplication:com.intouch.look[9688][rb-legacy]
+18:46:12
+com.intouch.look: 10240
+10240	0	UIKitApplication:com.intouch.look[902e][rb-legacy]
+10240	0	UIKitApplication:com.intouch.look[902e][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -10,10 +10,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 58040
-drwxr-xr-x  6 runner  staff       192 Dec 23 18:26 .
-drwxr-xr-x  7 runner  staff       224 Dec 23 18:06 ..
--rw-r--r--  1 runner  staff      9864 Dec 23 18:06 devices.txt
--rw-r--r--  1 runner  staff  28376854 Dec 23 18:26 final.mov
--rw-r--r--@ 1 runner  staff   1322809 Dec 23 18:26 final.png
--rw-r--r--  1 runner  staff       350 Dec 23 18:26 log.txt
+total 10952
+drwxr-xr-x  6 runner  staff      192 Dec 23 18:48 .
+drwxr-xr-x  8 runner  staff      256 Dec 23 18:38 ..
+-rw-r--r--  1 runner  staff     9864 Dec 23 18:38 devices.txt
+-rw-r--r--  1 runner  staff  4943862 Dec 23 18:48 final.mov
+-rw-r--r--@ 1 runner  staff   645687 Dec 23 18:48 final.png
+-rw-r--r--  1 runner  staff      350 Dec 23 18:48 log.txt
