@@ -979,6 +979,17 @@ private final class ITTypingDots:UIView {
         CATransaction.commit()
     }
 }
+// Wallpapers in the package: HEIC (or JPEG), each picture once; same.json names the walls that share one.
+private let nativeSameWallpapers:[String:String]={
+    guard let url=Bundle.main.url(forResource:"same",withExtension:"json",subdirectory:"Web/NativeWalls"),let data=try? Data(contentsOf:url) else {return [:]}
+    return (try? JSONSerialization.jsonObject(with:data)) as? [String:String] ?? [:]
+}()
+private func nativeWallpaper(_ key:String)->URL? {
+    let name=nativeSameWallpapers[key] ?? key
+    for type in ["heic","jpg"] {if let url=Bundle.main.url(forResource:name,withExtension:type,subdirectory:"Web/NativeWalls") {return url}}
+    return nil
+}
+
 // A wallpaper that moves: a silent loop over the still picture. It rests whenever nobody can see it.
 private final class LiveWallpaperView:UIView {
     override class var layerClass:AnyClass {AVPlayerLayer.self}
@@ -1276,8 +1287,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let neutralBorder=UIColor(white:dark ? 0.38:0.72,alpha:0.65).cgColor
         field.layer.borderColor=neutralBorder;replyBar.layer.borderWidth=0
         if wallpaperKey != wallKey {
-            wallKey=wallpaperKey;let bundle=Bundle.main
-            let url=bundle.url(forResource:wallpaperKey,withExtension:"jpg",subdirectory:"Web/NativeWalls") ?? bundle.url(forResource:"\(dark ? "dark":"light")-\(wall)-1",withExtension:"jpg",subdirectory:"Web/NativeWalls")
+            wallKey=wallpaperKey
+            let url=nativeWallpaper(wallpaperKey) ?? nativeWallpaper("\(dark ? "dark":"light")-\(wall)-1")
             wallpaper.image=url.flatMap{UIImage(contentsOfFile:$0.path)}
         }
         }

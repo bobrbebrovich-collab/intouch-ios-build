@@ -2,7 +2,7 @@ name: Look
 on:
   push:
     branches: [main]
-    paths: ['InTouch.swift', 'look/*', '.github/workflows/look.yml']
+    paths: ['InTouch.swift', 'look/**', '!look/out/**', '.github/workflows/look.yml']
 permissions:
   contents: write
 concurrency: {group: look, cancel-in-progress: true}

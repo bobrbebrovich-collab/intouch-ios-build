@@ -45,6 +45,9 @@ extension InTouchViewController {
         step("16 back",3){self.closeProfile()}
         step("17 live off",2){js("look('live',false)")}
         step("17 live on",3){js("look('live',true)")}
+        step("18 heic",2){js("look('wall',77)")}
+        step("19 jpg",2){js("look('wall',79)")}
+        step("20 heic shared",2){js("look('wall',78)")}
         step("END",1){}
     }
 }
