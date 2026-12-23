@@ -1277,7 +1277,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for (i,surface) in [back, name.superview ?? name, attach, field, sendButton].enumerated() {
             surface.backgroundColor = .clear
             surface.layer.borderWidth=0.5;surface.layer.borderColor=(dark ? UIColor.white.withAlphaComponent(0.10):UIColor.white.withAlphaComponent(0.65)).cgColor
-            if i<glassViews.count { glassViews[i].effect=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight);glassViews[i].contentView.backgroundColor=i>1 ? controlTint:glassTint }
+            if i<glassViews.count { glassViews[i].effect=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight);glassViews[i].contentView.backgroundColor=glassTint }
         }
         jump.style(dark:dark,tint:glassTint);datePill.backgroundColor=nativePill(dark);replyMark.style(nativePill(dark))
         backGlyph.tintColor=nativeColor("#8E8E93",.gray)
@@ -1793,15 +1793,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         refreshSend()
         draftTimer?.invalidate();draftTimer=Timer.scheduledTimer(withTimeInterval:0.15,repeats:false){[weak self] _ in guard let self=self else{return};self.action?("draft",self.input.text ?? "")}
     }
-    private var glassTint:UIColor {darkMode ? UIColor(red:40/255,green:41/255,blue:45/255,alpha:0.36):UIColor.white.withAlphaComponent(0.36)}
-    // The writing row is grey on the light theme, or it would vanish on a white wallpaper.
-    private var controlTint:UIColor {darkMode ? glassTint:UIColor(red:0.40,green:0.42,blue:0.47,alpha:0.19)}
+    // Every button is grey on the light theme, or it would vanish on a white wallpaper.
+    private var glassTint:UIColor {darkMode ? UIColor(red:40/255,green:41/255,blue:45/255,alpha:0.36):UIColor(red:0.40,green:0.42,blue:0.47,alpha:0.19)}
     private var sendLit=false
     private func refreshSend(){
         let empty=(input.text ?? "").trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && pendingPhoto.isEmpty
         placeholder.isHidden = !(input.text ?? "").isEmpty
         sendButton.isEnabled = !empty
-        let glyph:UIColor=empty ? (darkMode ? UIColor(white:0.66,alpha:1):UIColor(white:0.43,alpha:1)):.white,plate:UIColor=empty ? controlTint:accent
+        let glyph:UIColor=empty ? (darkMode ? UIColor(white:0.66,alpha:1):UIColor(white:0.43,alpha:1)):.white,plate:UIColor=empty ? glassTint:accent
         let changed=sendLit != !empty,soft=changed && hasApplied && view.window != nil && !UIAccessibility.isReduceMotionEnabled
         sendLit = !empty
         guard glassViews.count>4 else{sendGlyph.tintColor=glyph;return}
