@@ -490,6 +490,8 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         }
         nativeChat = chat
         let returningFromProfile=profileReturnPending
+        // Opened by something other than a tap on a row: the page has not drawn its own chat yet, so this is still the screen before it.
+        if pendingUnderlay==nil && !returningFromProfile {pendingUnderlay=web.snapshotView(afterScreenUpdates:false)}
         let profilePreview=returningFromProfile ? pendingUnderlay:nil
         let listPreview=returningFromProfile ? savedListUnderlay:pendingUnderlay;listPreview?.isHidden=false
         profileReturnPending=false;savedListUnderlay=nil
@@ -1172,9 +1174,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         input.translatesAutoresizingMaskIntoConstraints=false;input.backgroundColor = .clear;input.font = .systemFont(ofSize:17)
         input.textContainerInset=UIEdgeInsets(top:9,left:12,bottom:9,right:12);input.textContainer.lineFragmentPadding=0
         input.isScrollEnabled=false;input.delegate=self;input.inputAssistantItem.leadingBarButtonGroups=[];input.inputAssistantItem.trailingBarButtonGroups=[]
-        input.autocorrectionType = .no;input.spellCheckingType = .no
-        if #available(iOS 17.0, *) { input.inlinePredictionType = .no }
-        input.smartInsertDeleteType = .no
+        // The person's own keyboard settings decide: word suggestions, corrections, capitals.
+        input.autocorrectionType = .default;input.spellCheckingType = .default;input.autocapitalizationType = .sentences
         field.addSubview(input)
         placeholder.translatesAutoresizingMaskIntoConstraints=false;placeholder.font = .systemFont(ofSize:17);placeholder.textColor = .placeholderText;placeholder.isUserInteractionEnabled=false;field.addSubview(placeholder)
         attach.translatesAutoresizingMaskIntoConstraints=false;attachGlyph.image=UIImage(systemName:"paperclip",withConfiguration:UIImage.SymbolConfiguration(pointSize:23,weight:.medium))?.withRenderingMode(.alwaysTemplate);attach.layer.cornerRadius=20;attach.addTarget(self,action:#selector(chooseAttachment),for:.touchUpInside);dock.contentView.addSubview(attach)
@@ -1270,13 +1271,13 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let metaPalette=["#14668A","#356379","#386233","#80502A","#315E91","#515975","#28723B","#286591","#895025","#2B713D","#136970","#704399","#974728","#176957","#805218","#903658","#286E38","#654399","#904D25","#156670","#316D39","#913E68","#477557","#326D67","#866E48","#456C63","#7B654A","#356789","#79538E","#426A3C","#477557","#386A76","#805A36","#536A7C"]
         wash=(data["mineWash"] as? [String] ?? []).map{nativeColor($0,outColor).cgColor}
         outgoingMeta=nativeIsDark(outColor) ? UIColor.white.withAlphaComponent(0.94):nativeColor(metaPalette[tone],accent)
-                placeholder.textColor=dark ? UIColor.white.withAlphaComponent(0.48):UIColor.black.withAlphaComponent(0.38)
+                placeholder.textColor=dark ? UIColor.white.withAlphaComponent(0.48):UIColor.black.withAlphaComponent(0.46)
         input.textColor=ink;input.tintColor=accent;input.keyboardAppearance=dark ? .dark:.light
         back.tintColor=accent;attach.tintColor=dark ? UIColor(white:0.95,alpha:1):UIColor(red:0.27,green:0.32,blue:0.37,alpha:1)
         for (i,surface) in [back, name.superview ?? name, attach, field, sendButton].enumerated() {
             surface.backgroundColor = .clear
             surface.layer.borderWidth=0.5;surface.layer.borderColor=(dark ? UIColor.white.withAlphaComponent(0.10):UIColor.white.withAlphaComponent(0.65)).cgColor
-            if i<glassViews.count { glassViews[i].effect=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight);glassViews[i].contentView.backgroundColor=glassTint }
+            if i<glassViews.count { glassViews[i].effect=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight);glassViews[i].contentView.backgroundColor=i>1 ? controlTint:glassTint }
         }
         jump.style(dark:dark,tint:glassTint);datePill.backgroundColor=nativePill(dark);replyMark.style(nativePill(dark))
         backGlyph.tintColor=nativeColor("#8E8E93",.gray)
@@ -1793,12 +1794,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         draftTimer?.invalidate();draftTimer=Timer.scheduledTimer(withTimeInterval:0.15,repeats:false){[weak self] _ in guard let self=self else{return};self.action?("draft",self.input.text ?? "")}
     }
     private var glassTint:UIColor {darkMode ? UIColor(red:40/255,green:41/255,blue:45/255,alpha:0.36):UIColor.white.withAlphaComponent(0.36)}
+    // The writing row is grey on the light theme, or it would vanish on a white wallpaper.
+    private var controlTint:UIColor {darkMode ? glassTint:UIColor(red:0.40,green:0.42,blue:0.47,alpha:0.19)}
     private var sendLit=false
     private func refreshSend(){
         let empty=(input.text ?? "").trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && pendingPhoto.isEmpty
         placeholder.isHidden = !(input.text ?? "").isEmpty
         sendButton.isEnabled = !empty
-        let glyph:UIColor=empty ? (darkMode ? UIColor(white:0.66,alpha:1):UIColor(white:0.43,alpha:1)):.white,plate:UIColor=empty ? glassTint:accent
+        let glyph:UIColor=empty ? (darkMode ? UIColor(white:0.66,alpha:1):UIColor(white:0.43,alpha:1)):.white,plate:UIColor=empty ? controlTint:accent
         let changed=sendLit != !empty,soft=changed && hasApplied && view.window != nil && !UIAccessibility.isReduceMotionEnabled
         sendLit = !empty
         guard glassViews.count>4 else{sendGlyph.tintColor=glyph;return}

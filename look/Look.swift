@@ -48,6 +48,14 @@ extension InTouchViewController {
         step("18 heic",2){js("look('wall',77)")}
         step("19 jpg",2){js("look('wall',79)")}
         step("20 heic shared",2){js("look('wall',78)")}
+        step("21 light",2){js("look('wall',1);look('light')")}
+        step("21 light keys",3){chat.lookFocus()}
+        step("22 list",2){js("look('list')")}
+        step("23 open old way",3){js("look('open','late')")}
+        step("24 list",2){js("look('list')")}
+        step("25 open",3){js("look('open')")}
+        step("26 list",2){js("look('list')")}
+        step("27 open again",3){js("look('open')")}
         step("END",1){}
     }
 }

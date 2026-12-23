@@ -1,14 +1,20 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#c01818;color:#fff;font:40px -apple-system}</style><body>OLD SCREEN<script>
 // A stand-in page: speaks to the native chat the way the messenger does. Made-up messages only.
-window.it211Installed=true;let rows=[],screenName='chat',typing=false,wall=0,live=true;
+window.it211Installed=true;let rows=[],screenName='chat',typing=false,wall=0,live=true,dark=true;
 const two=n=>String(n).padStart(2,'0'),now=()=>{const d=new Date();return two(d.getHours())+':'+two(d.getMinutes())},day=()=>{const d=new Date();return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
 const post=v=>webkit.messageHandlers.intouch.postMessage(v);
 function add(text,mine,o={}){rows.push({text,mine,time:now(),date:day(),day:'Сегодня',read:false,photo:'',quote:'',quoteImage:'',system:'',author:mine?'Me':'Alex',...o})}
-function publish(){if(screenName!=='chat'){post({type:'profileState',active:true});post({type:'nativeChat',active:false,screen:'profile'});return}
+function publish(){if(screenName==='list'){post({type:'profileState',active:false});post({type:'nativeChat',active:false,screen:'messages'});return}
+ if(screenName!=='chat'){post({type:'profileState',active:true});post({type:'nativeChat',active:false,screen:'profile'});return}
  post({type:'profileState',active:false});
- post({type:'nativeChat',active:true,uiLanguage:'ru',uiWords:{},id:1,name:'Alex',status:typing?'печатает':'в сети',typing,live:true,selfName:'Me',photoLabel:'Photo',today:'Сегодня',dark:true,wall,liveWall:live,wallIcons:true,draft:'',placeholder:'Сообщение',back:'Назад',theirFill:'#212126',mineFill:'#1e6dba',mineWash:['#1b8bb0','#1e6dba','#214fc4'],accent:'#43A4EB',avatarColor:'#7296bd',avatarImage:'',rows:rows.map((m,i)=>({i,...m}))})}
+ post({type:'nativeChat',active:true,uiLanguage:'ru',uiWords:{},id:1,name:'Alex',status:typing?'печатает':'в сети',typing,live:true,selfName:'Me',photoLabel:'Photo',today:'Сегодня',dark,wall,liveWall:live,wallIcons:true,draft:'',placeholder:'Сообщение',back:'Назад',theirFill:dark?'#212126':'#e9ecf1',mineFill:'#1e6dba',mineWash:['#1b8bb0','#1e6dba','#214fc4'],accent:'#43A4EB',avatarColor:'#7296bd',avatarImage:'',rows:rows.map((m,i)=>({i,...m}))})}
 function photo(w,h){const k=document.createElement('canvas');k.width=w;k.height=h;const x=k.getContext('2d');x.fillStyle='#e8b04a';x.fillRect(0,0,w,h);x.fillStyle='#c02020';x.fillRect(0,0,w,h*.08);x.fillStyle='#2050c0';x.fillRect(0,h*.92,w,h*.08);x.fillStyle='#fff';x.fillRect(w*.1,h*.45,w*.8,h*.1);return k.toDataURL('image/jpeg',.8)}photo(8,8);
-window.look=(what,v)=>{if(what==='fill')for(let i=0;i<16;i++)add(['Привет! Как дела?','Нормально, а у тебя?','Длинное сообщение, которое переносится на вторую строку пузыря'][i%3]+' '+i,i%4<2,{read:true});
+window.look=(what,v)=>{
+ if(what==='light')dark=false;
+ if(what==='list'){screenName='list';document.body.style.background='#1840c0';document.body.firstChild.data='LIST'}
+ // the page draws its own open chat (red): the message goes out before that can be seen, or two frames later as it used to
+ if(what==='open'){screenName='chat';document.body.style.background='#e01010';document.body.firstChild.data='PAGE CHAT';if(v==='late'){requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(publish,0)));return}}
+if(what==='fill')for(let i=0;i<16;i++)add(['Привет! Как дела?','Нормально, а у тебя?','Длинное сообщение, которое переносится на вторую строку пузыря'][i%3]+' '+i,i%4<2,{read:true});
  if(what==='typing')typing=v;if(what==='wall')wall=v;if(what==='live')live=v;if(what==='in')add('Ответ '+rows.length,false);if(what==='photos'){add('',true,{photo:photo(500,1700)});add('Подпись к высокой',false,{photo:photo(400,1300)});add('',false,{photo:photo(1600,400)})}publish()};
 window.it211Action=(a,p)=>{if(a==='send'){add(String(p.text||''),true,{time:p.time,date:p.date,photo:p.photo||''});publish();const m=rows.at(-1);setTimeout(()=>{m.time=now();publish()},140);setTimeout(()=>{m.read=true;publish()},320)}
  else if(a==='profile'){screenName='profile';document.body.style.background='#187018';document.body.firstChild.data='PROFILE';publish()}
