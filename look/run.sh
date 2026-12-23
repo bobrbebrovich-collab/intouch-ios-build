@@ -15,7 +15,11 @@ codesign -s - $B
 xcrun simctl uninstall $D com.intouch.look || true
 xcrun simctl install $D $B
 xcrun simctl io $D recordVideo --codec h264 --force /tmp/$2.mov & R=$!
-sleep 3; xcrun simctl launch $D com.intouch.look; sleep 76
+trap 'kill -INT $R 2>/dev/null; cp ~/Library/Logs/DiagnosticReports/InTouch*.ips look/out/ 2>/dev/null' EXIT
+sleep 3; ok=; for i in 1 2 3; do date +%T; if xcrun simctl launch $D com.intouch.look; then ok=1; break; fi; sleep 12; ls ~/Library/Logs/DiagnosticReports | tail -5; done
+[ -n "$ok" ] || exit 1
+sleep 20; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING"
+sleep 56; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING AT THE END"
 xcrun simctl io $D screenshot /tmp/$2.png || true
 kill -INT $R; wait $R || true
 cp /tmp/$2.mov look/out/; ls -la look/out
