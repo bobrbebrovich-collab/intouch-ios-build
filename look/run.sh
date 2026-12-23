@@ -7,7 +7,7 @@ s=open(sys.argv[1]).read();a='        w.makeKeyAndVisible()\n';assert s.count(a)
 open(sys.argv[2],'w').write(s.replace(a,a+'        Look.start(w)\n')+open('look/Look.swift').read())
 P
 xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -module-name InTouch -target x86_64-apple-ios15.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit -framework WebKit /tmp/$2.swift -o $B/InTouch 2>&1 | grep -E "error" || true
-cp look/index.html $B/Web/
+cp look/index.html $B/Web/; mkdir -p $B/Web/NativeWalls; cp look/live-62.mp4 $B/Web/NativeWalls/
 cat > $B/Info.plist <<'P'
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>InTouch</string><key>CFBundleIdentifier</key><string>com.intouch.look</string><key>CFBundleName</key><string>InTouch</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>MinimumOSVersion</key><string>15.0</string><key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>
 P
@@ -19,7 +19,7 @@ trap 'kill -INT $R 2>/dev/null; cp ~/Library/Logs/DiagnosticReports/InTouch*.ips
 sleep 3; ok=; for i in 1 2 3; do date +%T; if xcrun simctl launch $D com.intouch.look; then ok=1; break; fi; sleep 12; ls ~/Library/Logs/DiagnosticReports | tail -5; done
 [ -n "$ok" ] || exit 1
 sleep 20; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING"
-sleep 56; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING AT THE END"
+sleep 78; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING AT THE END"
 xcrun simctl io $D screenshot /tmp/$2.png || true
 kill -INT $R; wait $R || true
 cp /tmp/$2.mov look/out/; ls -la look/out

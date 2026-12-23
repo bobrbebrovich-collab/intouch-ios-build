@@ -2,6 +2,7 @@ import UIKit
 import WebKit
 import Security
 import ObjectiveC.runtime
+import AVFoundation
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -365,7 +366,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
           const v = {type:'nativeChat',active:true,uiLanguage:itxLanguage,
             uiWords:{reply:itxT('Reply'),copy:itxT('Copy'),forward:itxT('Forward'),delete:itxT('Delete'),cancel:itxT('Cancel'),camera:itxT('Camera'),photos:itxT('Gallery'),more:itxT('More'),view:itxT('View Photo'),remove:itxT('Remove photo'),close:itxT('Close')},
             id:c.id,name:c.name,status:presence(c),typing:typeof it268Active==='function'?it268Active(c):typing.has(c.id),live:presenceIsLive(c,presence(c)),
-            selfName,photoLabel,today:demoDateLabel(localCalendarDate()),dark:!!db.prefs.darkMode, wall:Number(db.prefs.wallpaper)||0, wallIcons:hasIcons(Number(db.prefs.wallpaper)||0), draft:c.draft||'', placeholder:itxT('Message'), back:itxT('Back'),
+            selfName,photoLabel,today:demoDateLabel(localCalendarDate()),dark:!!db.prefs.darkMode, liveWall:db.prefs.liveWall!==false, wall:Number(db.prefs.wallpaper)||0, wallIcons:hasIcons(Number(db.prefs.wallpaper)||0), draft:c.draft||'', placeholder:itxT('Message'), back:itxT('Back'),
             rows, inColor:color('.message:not(.mine) .bubble','backgroundColor',''),outColor:color('.message.mine .bubble','backgroundColor',''),
             textColor:getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), fieldColor:color('.itx-composer-field','backgroundColor',''),
             accent: getComputedStyle(document.documentElement).getPropertyValue('--blue').trim(),
@@ -460,7 +461,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         guard !nativeSuppressed else { return }
         if let chat = nativeChat, chat.chatID == id { chat.apply(body); return }
         if let chat=retainedProfileChat,chat.chatID==id {
-            retainedProfileChat=nil;nativeChat=chat;profileReturnPending=false;profileTransitionRunning=true
+            retainedProfileChat=nil;chat.wallpaperRests=false;nativeChat=chat;profileReturnPending=false;profileTransitionRunning=true
             chatUnderlay=savedListUnderlay;chatUnderlay?.isHidden=false;savedListUnderlay=nil;pendingUnderlay=nil
             chat.apply(body)
             if profilePopInProgress {profilePopInProgress=false;UIView.performWithoutAnimation{self.view.sendSubviewToBack(self.web);self.view.bringSubviewToFront(chat.view);chat.view.transform = .identity;self.web.transform = .identity};profileTransitionRunning=false;return}
@@ -542,7 +543,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         chatUnderlay = nil
         let done: (Bool)->Void = { _ in chat.willMove(toParent:nil);chat.view.removeFromSuperview(); chat.removeFromParent(); underlay?.removeFromSuperview() }
         if profile {
-            retainedProfileChat=chat;profileReturnPending=true;savedListUnderlay=underlay;underlay?.isHidden=true
+            retainedProfileChat=chat;chat.wallpaperRests=true;profileReturnPending=true;savedListUnderlay=underlay;underlay?.isHidden=true
             let width=view.bounds.width,target=CGAffineTransform(translationX:-width*0.24,y:0)
             profileTransitionRunning=true
             // The page still shows its previous screen for a few frames. It slides in only once the profile is really on it.
@@ -978,6 +979,38 @@ private final class ITTypingDots:UIView {
         CATransaction.commit()
     }
 }
+// A wallpaper that moves: a silent loop over the still picture. It rests whenever nobody can see it.
+private final class LiveWallpaperView:UIView {
+    override class var layerClass:AnyClass {AVPlayerLayer.self}
+    private let player=AVQueuePlayer()
+    private var looper:AVPlayerLooper?,ready:NSKeyValueObservation?
+    var paused=false {didSet {if paused != oldValue {refresh()}}}
+    init(url:URL){
+        super.init(frame:.zero)
+        isUserInteractionEnabled=false;alpha=0
+        // Leave the music of other apps alone.
+        let session=AVAudioSession.sharedInstance();if session.category == .soloAmbient {try? session.setCategory(.ambient)}
+        player.isMuted=true;player.preventsDisplaySleepDuringVideoPlayback=false;player.allowsExternalPlayback=false
+        player.automaticallyWaitsToMinimizeStalling=false
+        looper=AVPlayerLooper(player:player,templateItem:AVPlayerItem(url:url))
+        let video=layer as! AVPlayerLayer;video.videoGravity = .resizeAspectFill;video.player=player
+        ready=video.observe(\.isReadyForDisplay,options:[.initial,.new]){[weak self] layer,_ in
+            guard layer.isReadyForDisplay else{return}
+            DispatchQueue.main.async{guard let self=self,self.alpha==0 else{return};UIView.animate(withDuration:0.5,delay:0,options:[.allowUserInteraction,.curveEaseOut]){self.alpha=1}}
+        }
+        for name in [UIApplication.didBecomeActiveNotification,UIApplication.didEnterBackgroundNotification,Notification.Name.NSProcessInfoPowerStateDidChange,UIAccessibility.reduceMotionStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(self,selector:#selector(changed),name:name,object:nil)
+        }
+    }
+    required init?(coder:NSCoder){fatalError()}
+    deinit {NotificationCenter.default.removeObserver(self);ready?.invalidate();looper?.disableLooping();player.pause()}
+    @objc private func changed(){DispatchQueue.main.async{[weak self] in self?.refresh()}}
+    override func didMoveToWindow(){super.didMoveToWindow();refresh()}
+    private func refresh(){
+        let rest=paused || window==nil || UIApplication.shared.applicationState == .background || ProcessInfo.processInfo.isLowPowerModeEnabled || UIAccessibility.isReduceMotionEnabled
+        if rest {player.pause()} else {player.play()}
+    }
+}
 private final class NativeChatController:UIViewController, UITableViewDataSource,UITableViewDelegate,UITextViewDelegate,UIGestureRecognizerDelegate,UIImagePickerControllerDelegate,UINavigationControllerDelegate {
     let chatID:Int
     var action:((String,Any)->Void)?
@@ -1014,6 +1047,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var rows:[NativeMessage]=[]
     private var stableRunEnds:[Bool]=[]
     private let table=UITableView(frame:.zero,style:.plain), header=UIVisualEffectView(effect:nil)
+    private var liveWallpaper:LiveWallpaperView?
+    var wallpaperRests=false {didSet {liveWallpaper?.paused=wallpaperRests}}
     private let wallpaper=UIImageView(), topGlass=UIVisualEffectView(effect:nil), bottomGlass=UIVisualEffectView(effect:nil)
     private var lastDockHeight:CGFloat=0
     private var backPanStart:CGFloat=0
@@ -1245,6 +1280,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             let url=bundle.url(forResource:wallpaperKey,withExtension:"jpg",subdirectory:"Web/NativeWalls") ?? bundle.url(forResource:"\(dark ? "dark":"light")-\(wall)-1",withExtension:"jpg",subdirectory:"Web/NativeWalls")
             wallpaper.image=url.flatMap{UIImage(contentsOfFile:$0.path)}
         }
+        }
+        let liveURL=(data["liveWall"] as? Bool ?? false) ? Bundle.main.url(forResource:"live-\(wall)",withExtension:"mp4",subdirectory:"Web/NativeWalls"):nil
+        if (liveURL != nil) != (liveWallpaper != nil) {
+            liveWallpaper?.removeFromSuperview();liveWallpaper=nil
+            if let liveURL=liveURL {
+                let moving=LiveWallpaperView(url:liveURL);moving.paused=wallpaperRests
+                moving.frame=wallpaper.bounds;moving.autoresizingMask=[.flexibleWidth,.flexibleHeight];wallpaper.addSubview(moving);liveWallpaper=moving
+            }
         }
         name.text=data["name"] as? String;name.textColor=ink
         let nextStatus=data["status"] as? String ?? "",nextTyping=data["typing"] as? Bool == true

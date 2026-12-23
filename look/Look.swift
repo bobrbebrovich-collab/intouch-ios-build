@@ -39,6 +39,12 @@ extension InTouchViewController {
         step("12 back slow",5,slow){self.closeProfile()}
         step("13 profile real",1.5){self.nativeAction("profile","")}
         step("14 back real",1.5){self.closeProfile()}
+        step("15 live wall on",5){js("look('wall',62)")}
+        step("15 send over it",2){chat.lookSend("Вода")}
+        step("16 profile over it",3){self.nativeAction("profile","")}
+        step("16 back",3){self.closeProfile()}
+        step("17 live off",2){js("look('live',false)")}
+        step("17 live on",3){js("look('live',true)")}
         step("END",1){}
     }
 }
