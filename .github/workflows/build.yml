@@ -1,0 +1,29 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    paths: ['InTouch.swift', '.github/workflows/build.yml']
+permissions:
+  contents: write
+concurrency: {group: build, cancel-in-progress: true}
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile for iPhone
+        run: |
+          rm -rf out; mkdir -p out
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          set -o pipefail
+          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -O -module-name InTouch -target arm64-apple-ios15.0 -sdk "$SDK" -framework UIKit -framework WebKit InTouch.swift -o out/InTouch 2>&1 | tee out/compile.txt
+          # keep the system look of the iOS 18 SDK whatever Xcode is on the machine
+          xcrun vtool -set-build-version ios 15.0 18.5 -replace -output out/InTouch out/InTouch
+          xcrun vtool -show-build out/InTouch | tee -a out/compile.txt
+      - name: Hand the result back
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -Af out && git commit -qm 'Build result [skip ci]'
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push origin HEAD:main && break; sleep 3; done
