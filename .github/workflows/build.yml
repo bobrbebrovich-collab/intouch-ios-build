@@ -21,6 +21,9 @@ jobs:
           # keep the system look of the iOS 18 SDK whatever Xcode is on the machine
           xcrun vtool -set-build-version ios 15.0 18.5 -replace -output out/InTouch out/InTouch
           xcrun vtool -show-build out/InTouch | tee -a out/compile.txt
+          # every system library the app needs at launch
+          xcrun otool -L out/InTouch | tee -a out/compile.txt
+          ! xcrun otool -L out/InTouch | grep -q libswiftWebKit
       - name: Hand the result back
         if: always()
         run: |

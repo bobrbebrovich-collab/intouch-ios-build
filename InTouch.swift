@@ -296,6 +296,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             return
         }
         if body["type"] as? String == "nativeChat" { receiveNativeChat(body); return }
+        if body["type"] as? String == "painted",let id=(body["id"] as? NSNumber)?.intValue { webPainted(id); return }
         if body["type"] as? String == "profileClose" { closeProfile(); return }
         if body["type"] as? String == "profileState" { webIsChatProfile=body["active"] as? Bool == true;return }
         guard body["type"] as? String == "theme", let value = body["dark"] as? Bool else { return }
@@ -520,12 +521,16 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         }
     }
     // Calls back when the page has drawn its current content, or after a short limit.
+    // The page reports by a message: WebKit's Swift call for this would add a system library to the launch of the app.
+    private var paintWaits:[Int:()->Void]=[:],paintCount=0
     private func whenWebPainted(_ run:@escaping()->Void){
-        var waiting=true
-        let once={if waiting {waiting=false;run()}}
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.25,execute:once)
-        web.callAsyncJavaScript("await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,0))))",arguments:[:],in:nil,in:.page){_ in once()}
+        paintCount += 1
+        let id=paintCount
+        paintWaits[id]=run
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.25){[weak self] in self?.webPainted(id)}
+        web.evaluateJavaScript("requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>window.webkit.messageHandlers.intouch.postMessage({type:'painted',id:\(id)}),0)));0",completionHandler:nil)
     }
+    private func webPainted(_ id:Int){paintWaits.removeValue(forKey:id)?()}
     private func removeNativeChat(animated: Bool,profile:Bool=false) {
         guard let chat = nativeChat else { return }
         nativeChat = nil
