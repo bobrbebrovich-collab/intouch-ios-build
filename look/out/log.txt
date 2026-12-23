@@ -1,7 +1,0 @@
-Recording started
-An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=3):
-Simulator device failed to launch com.intouch.look.
-The process did launch, but has since exited or crashed.
-Underlying error (domain=FBSOpenApplicationServiceErrorDomain, code=3):
-	The request to open "com.intouch.look" failed. The process did launch, but has since exited or crashed.
-	The process did launch, but has since exited or crashed.
