@@ -32,6 +32,9 @@ extension InTouchViewController {
         step("10 tall one open",2.5){chat.lookOpen()}
         step("10 closed",1){chat.dismiss(animated:false)}
         step("10 chosen",2){chat.lookChoose()}
+        step("10 number",0.8){chat.lookUp()}
+        step("10 number 1",1){js("look('in')")}
+        step("10 number 2",2){js("look('in')")}
         step("11 profile slow",5,slow){self.nativeAction("profile","")}
         step("12 back slow",5,slow){self.closeProfile()}
         step("13 profile real",1.5){self.nativeAction("profile","")}
@@ -42,6 +45,7 @@ extension InTouchViewController {
 extension NativeChatController {
     fileprivate func lookFocus(){input.becomeFirstResponder()}
     fileprivate func lookSend(_ t:String){input.text=t;refreshSend();sendText()}
+    fileprivate func lookUp(){attachmentBar.isHidden=true;attachmentHeight.constant=0;attachmentThumbnail.image=nil;view.layoutIfNeeded();bottomPinned=false;table.setContentOffset(CGPoint(x:0,y:table.contentOffset.y-420),animated:false)}
     fileprivate func lookOpen(){
         for case let cell as NativeBubbleCell in table.visibleCells {if let image=cell.imageBox.image,image.size.height>image.size.width*3 {
             let viewer=NativeMediaViewer(image:image,source:cell.imageBox,sourceRect:cell.imageBox.convert(cell.imageBox.bounds,to:nil),closeLabel:"x")

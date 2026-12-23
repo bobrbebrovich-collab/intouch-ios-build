@@ -602,6 +602,16 @@ private func nativePlane(_ side:CGFloat)->UIImage {
     path.close();path.apply(CGAffineTransform(scaleX:side/20,y:side/20))
     return UIGraphicsImageRenderer(size:CGSize(width:side,height:side)).image{_ in UIColor.black.setFill();path.fill()}.withRenderingMode(.alwaysTemplate)
 }
+// A rectangle with its own radius in each corner: top left, top right, bottom right, bottom left.
+private func nativeRounded(_ b:CGRect,_ r:(CGFloat,CGFloat,CGFloat,CGFloat))->UIBezierPath {
+    let most=min(b.width,b.height)/2,a=min(r.0,most),c=min(r.1,most),d=min(r.2,most),e=min(r.3,most),p=UIBezierPath()
+    p.move(to:CGPoint(x:b.minX+a,y:b.minY));p.addLine(to:CGPoint(x:b.maxX-c,y:b.minY))
+    p.addArc(withCenter:CGPoint(x:b.maxX-c,y:b.minY+c),radius:c,startAngle:-.pi/2,endAngle:0,clockwise:true)
+    p.addLine(to:CGPoint(x:b.maxX,y:b.maxY-d));p.addArc(withCenter:CGPoint(x:b.maxX-d,y:b.maxY-d),radius:d,startAngle:0,endAngle:.pi/2,clockwise:true)
+    p.addLine(to:CGPoint(x:b.minX+e,y:b.maxY));p.addArc(withCenter:CGPoint(x:b.minX+e,y:b.maxY-e),radius:e,startAngle:.pi/2,endAngle:.pi,clockwise:true)
+    p.addLine(to:CGPoint(x:b.minX,y:b.minY+a));p.addArc(withCenter:CGPoint(x:b.minX+a,y:b.minY+a),radius:a,startAngle:.pi,endAngle:.pi*1.5,clockwise:true)
+    p.close();return p
+}
 private struct NativeMessage {
     let index:Int, text:String,time:String,date:String,day:String,photo:String,quote:String,quoteImage:String,system:String,author:String
     let mine:Bool,read:Bool
@@ -658,18 +668,19 @@ private struct NativeBubbleLayout {
             let limit=min(maxBubble,min(242,w*0.67)),iw=max(1,img.size.width),ih=max(1,img.size.height)
             let k=min(limit/iw,max(340/ih,min(460/ih,80/iw)))
             let pw=max(1,(iw*k).rounded()),ph=max(1,(ih*k).rounded())
-            bw=max(pw,timeW+18)
+            let edge:CGFloat=2
+            bw=max(pw+edge*2,timeW+26)
             if quoteH>0 {bw=max(bw,min(limit,205))}
             if !value.isEmpty {bw=max(bw,min(limit,max(textNatural,timeW)+20))}
             if quoteH>0 {qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
-            pr=CGRect(x:((bw-pw)/2).rounded(),y:quoteH,width:pw,height:ph)
-            bh=max(pr.maxY,quoteH+30)
+            pr=CGRect(x:((bw-pw)/2).rounded(),y:quoteH+edge,width:pw,height:ph)
+            bh=max(pr.maxY+edge,quoteH+30)
             if !value.isEmpty {
                 let tw=bw-20
                 let h=max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
                 tr=CGRect(x:10,y:pr.maxY+6,width:tw,height:h);bh=tr.maxY+20
                 mr=CGRect(x:bw-10-timeW,y:bh-18,width:timeW,height:16)
-            } else {mr=CGRect(x:bw-8-timeW,y:bh-24,width:timeW,height:16)}
+            } else {mr=CGRect(x:bw-13-timeW,y:bh-25,width:timeW,height:16)}
         } else {
             let tw=inline ? textNatural:min(maxText,max(1,textNatural))
             let h=inline ? 22:max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
@@ -712,6 +723,7 @@ private final class NativeBubbleCell:UITableViewCell {
     override var clipsToBounds:Bool {get{false} set{}}
     let bubble=UIView(), bodyLabel=UILabel(), timeLabel=UILabel(), quoteLabel=UILabel(), dayLabel=UILabel(), imageBox=UIImageView(), tick=NativeTickView(), metaPill=UIView()
     let quoteBox=UIView(), quoteRail=UIView(), quoteName=UILabel(), quoteThumbnail=UIImageView()
+    private let photoShape=CAShapeLayer()
     private let tail=CAShapeLayer(), gradientMask=CAShapeLayer()
     private let outgoingGradient=CAGradientLayer(),plate=CAGradientLayer()
     private var item:NativeMessage?, showDay=false, runEnd=true, runStart=true
@@ -727,7 +739,7 @@ private final class NativeBubbleCell:UITableViewCell {
         quoteBox.layer.cornerRadius=6;quoteBox.clipsToBounds=true;quoteThumbnail.contentMode = .scaleAspectFill;quoteThumbnail.clipsToBounds=true;quoteThumbnail.layer.cornerRadius=5;quoteThumbnail.isUserInteractionEnabled=false;quoteRail.isUserInteractionEnabled=false;quoteName.font = .systemFont(ofSize:14,weight:.semibold);quoteName.lineBreakMode = .byTruncatingTail;quoteLabel.font = .systemFont(ofSize:14);quoteLabel.numberOfLines=1;quoteLabel.lineBreakMode = .byTruncatingTail
         timeLabel.font=NativeBubbleLayout.timeFont;timeLabel.textAlignment = .right;timeLabel.lineBreakMode = .byClipping;timeLabel.numberOfLines=1
         dayLabel.font = NativeBubbleLayout.dayFont;dayLabel.textAlignment = .center;dayLabel.textColor = .white;dayLabel.layer.cornerRadius=11;dayLabel.clipsToBounds=true
-        imageBox.contentMode = .scaleAspectFill;imageBox.clipsToBounds=true;imageBox.layer.cornerRadius=15
+        imageBox.contentMode = .scaleAspectFill;imageBox.clipsToBounds=true;imageBox.layer.mask=photoShape
         metaPill.layer.cornerRadius=10;metaPill.backgroundColor=UIColor.black.withAlphaComponent(0.3)
     }
     required init?(coder:NSCoder){fatalError()}
@@ -910,6 +922,13 @@ private final class NativeBubbleCell:UITableViewCell {
         p.addArc(withCenter:CGPoint(x:r,y:r),radius:r,startAngle:.pi,endAngle:.pi*1.5,clockwise:true);p.close()
         if !m.mine {p.apply(CGAffineTransform(scaleX:-1,y:1).concatenating(CGAffineTransform(translationX:w,y:0)))}
         outline=p
+        if photo {
+            // The corners of the picture follow the corners of the bubble around it.
+            let side=l.photo.minX<3,top:CGFloat=l.quote.height>0 ? 4:14,low:CGFloat=bodyLabel.isHidden ? 14:4
+            let inTop:CGFloat=l.quote.height>0 || runStart || !side ? top:6,inLow:CGFloat = !bodyLabel.isHidden || runEnd || !side ? low:6
+            let box=CGRect(origin:.zero,size:l.photo.size)
+            photoShape.path=nativeRounded(box,m.mine ? (top,inTop,inLow,low):(inTop,top,low,inLow)).cgPath
+        }
         CATransaction.begin();CATransaction.setDisableActions(true)
         tail.frame=bubble.bounds;tail.path=p.cgPath;tail.isHidden = !outgoingGradient.isHidden
         outgoingGradient.frame=bubble.bounds.insetBy(dx:-6,dy:0)
@@ -1937,7 +1956,7 @@ private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGe
         view.layoutIfNeeded()
         let start=view.convert(sourceRect,from:nil),end=wholeRect()
         guard start.width>0,start.height>0,end.width>0,end.height>0,!UIAccessibility.isReduceMotionEnabled else {shade.alpha=1;scroll.isHidden=false;close.alpha=1;entering=false;return}
-        let radius=actualSource()?.layer.cornerRadius ?? 14
+        let radius=actualSource().map{$0.layer.cornerRadius>0 ? $0.layer.cornerRadius:14} ?? 14
         let (shell,image)=makeFlight(frame:start,inner:imageRect(in:CGRect(origin:.zero,size:start.size),fill:true),radius:radius)
         hideSource()
         let animator=UIViewPropertyAnimator(duration:0.36,controlPoint1:CGPoint(x:0.24,y:0.66),controlPoint2:CGPoint(x:0.24,y:1)){
@@ -1974,7 +1993,7 @@ private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGe
         guard !UIAccessibility.isReduceMotionEnabled,!start.isNull,!start.isEmpty,target.width>0,target.height>0 else{restoreSource();dismiss(animated:false);return}
         let (shell,image)=makeFlight(frame:start,inner:full.offsetBy(dx:-start.minX,dy:-start.minY),radius:0)
         hideSource();scroll.isHidden=true
-        let radius=actualSource()?.layer.cornerRadius ?? 14
+        let radius=actualSource().map{$0.layer.cornerRadius>0 ? $0.layer.cornerRadius:14} ?? 14
         let animator=UIViewPropertyAnimator(duration:0.33,controlPoint1:CGPoint(x:0.24,y:0.60),controlPoint2:CGPoint(x:0.25,y:1)){
             self.shade.alpha=0;self.close.alpha=0;shell.frame=target;shell.layer.cornerRadius=radius;image.frame=self.imageRect(in:CGRect(origin:.zero,size:target.size),fill:true)
         }
@@ -2007,7 +2026,7 @@ private final class NativeJumpButton:UIControl {
             return
         }
         let text=count>999 ? "999+":"\(count)"
-        let w=max(18,ceil((text as NSString).size(withAttributes:[.font:badge.font as Any]).width)+10)
+        let w=count<10 ? 20:max(20,ceil((text as NSString).size(withAttributes:[.font:badge.font as Any]).width)+11)
         let fresh=plate.isHidden || oldValue==0
         if fresh || !live {
             UIView.performWithoutAnimation{
@@ -2026,14 +2045,14 @@ private final class NativeJumpButton:UIControl {
     }}
     // Bounds and centre, so a running scale never distorts the frame.
     private func place(_ w:CGFloat){
-        plate.bounds=CGRect(x:0,y:0,width:w,height:18);plate.center=CGPoint(x:45-w/2,y:4);badge.frame=plate.bounds
+        plate.bounds=CGRect(x:0,y:0,width:w,height:20);plate.center=CGPoint(x:20,y:3);badge.frame=plate.bounds
     }
     init(){
         super.init(frame:CGRect(x:0,y:0,width:40,height:40))
         glass.frame=bounds;glass.layer.cornerRadius=20;glass.clipsToBounds=true;glass.isUserInteractionEnabled=false;glass.layer.borderWidth=0.5;addSubview(glass)
         let p=UIBezierPath();p.move(to:CGPoint(x:12.8,y:17.3));p.addLine(to:CGPoint(x:20,y:24.5));p.addLine(to:CGPoint(x:27.2,y:17.3))
         arrow.path=p.cgPath;arrow.fillColor=nil;arrow.lineWidth=1.8;arrow.lineCap = .round;arrow.lineJoin = .round;layer.addSublayer(arrow)
-        badge.font = .systemFont(ofSize:13);badge.textColor = .white;badge.textAlignment = .center;plate.layer.cornerRadius=9;plate.clipsToBounds=true;plate.isHidden=true;plate.isUserInteractionEnabled=false;plate.addSubview(badge);addSubview(plate)
+        badge.font = .systemFont(ofSize:13);badge.textColor = .white;badge.textAlignment = .center;plate.layer.cornerRadius=10;plate.clipsToBounds=true;plate.isHidden=true;plate.isUserInteractionEnabled=false;plate.addSubview(badge);addSubview(plate)
         accessibilityIdentifier="jump";isAccessibilityElement=true;accessibilityTraits = .button
     }
     required init?(coder:NSCoder){fatalError()}
