@@ -496,10 +496,20 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         let listPreview=returningFromProfile ? savedListUnderlay:pendingUnderlay;listPreview?.isHidden=false
         profileReturnPending=false;savedListUnderlay=nil
         if let preview = listPreview {
-            preview.frame = view.bounds
-            preview.autoresizingMask = [.flexibleWidth,.flexibleHeight]
+            // Taken while the keyboard was up, the picture is shorter than the screen: it keeps its size and a full one follows.
+            let short = preview.bounds.height < view.bounds.height-1
+            preview.frame = short ? CGRect(origin:.zero,size:preview.bounds.size):view.bounds
+            preview.autoresizingMask = short ? [.flexibleWidth]:[.flexibleWidth,.flexibleHeight]
             view.addSubview(preview)
             chatUnderlay = preview
+            if short {
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.8) { [weak self,weak preview,weak chat] in
+                    guard let self=self,let old=preview,let chat=chat,self.nativeChat===chat,self.chatUnderlay===old,let full=self.web.snapshotView(afterScreenUpdates:false) else{return}
+                    let shift=old.transform;old.transform = .identity
+                    full.frame=self.view.bounds;full.autoresizingMask=[.flexibleWidth,.flexibleHeight]
+                    self.view.insertSubview(full,belowSubview:old);full.transform=shift;old.removeFromSuperview();self.chatUnderlay=full
+                }
+            }
         }
         pendingUnderlay = nil
         chat.onPanProgress = { [weak self] fraction in
