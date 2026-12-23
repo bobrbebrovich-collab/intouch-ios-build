@@ -1,0 +1,27 @@
+name: Look
+on:
+  push:
+    branches: [main]
+    paths: ['look/*', '.github/workflows/look.yml']
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Play the script in the simulator
+        run: |
+          rm -rf look/out; mkdir -p look/out
+          xcrun simctl list devices available | tee look/out/devices.txt
+          D=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}"); export D
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -2
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          bash look/run.sh InTouch.swift now 2>&1 | tee look/out/log.txt
+      - name: Hand the result back
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -Af look/out && git commit -qm 'Look result [skip ci]'
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push origin HEAD:main && break; sleep 3; done

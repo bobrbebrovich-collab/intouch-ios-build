@@ -1,0 +1,42 @@
+
+// Simulator only: plays a short script in slow motion so that every frame can be looked at.
+final class Look {
+    static var mark:UILabel!
+    static func start(_ w:UIWindow){
+        let l=UILabel(frame:CGRect(x:4,y:0,width:220,height:14));l.font = .boldSystemFont(ofSize:11);l.textColor = .yellow;l.backgroundColor = .black;l.layer.zPosition=9999;w.addSubview(l);mark=l
+        (w.rootViewController as! InTouchViewController).play(w)
+    }
+}
+extension InTouchViewController {
+    fileprivate func play(_ w:UIWindow){
+        guard let chat=nativeChat else {DispatchQueue.main.asyncAfter(deadline:.now()+0.3){self.play(w)};return}
+        var at=1.5
+        func step(_ name:String,_ wait:Double,_ speed:Float=1,_ run:@escaping()->Void){
+            DispatchQueue.main.asyncAfter(deadline:.now()+at){w.bringSubviewToFront(Look.mark);Look.mark.text=name;w.layer.speed=speed;NSLog("LOOK %@",name);run()};at+=wait
+        }
+        func js(_ s:String){self.web.evaluateJavaScript(s,completionHandler:nil)}
+        let slow:Float=0.12
+        step("1 focus",2.5){chat.lookFocus()}
+        step("2 first ever",5,slow){chat.lookSend("Привет")}
+        step("3 reply in",4,slow){js("look('in')")}
+        step("4 second",5,slow){chat.lookSend("Как дела, что делаешь сегодня вечером после работы?")}
+        step("5 fill",2){js("look('fill')")}
+        step("6 long chat",5,slow){chat.lookSend("Ок")}
+        step("7 two quick a",1.2,slow){chat.lookSend("Раз")}
+        step("7 two quick b",5,slow){chat.lookSend("Два")}
+        step("8 real speed",1){chat.lookSend("Быстро")}
+        step("8 real speed 2",1.5){chat.lookSend("Ещё раз быстро")}
+        step("9 typing",2){js("look('typing',true)")}
+        step("9 typing off",1){js("look('typing',false)")}
+        step("10 photos",3){js("look('photos')")}
+        step("11 profile slow",5,slow){self.nativeAction("profile","")}
+        step("12 back slow",5,slow){self.closeProfile()}
+        step("13 profile real",1.5){self.nativeAction("profile","")}
+        step("14 back real",1.5){self.closeProfile()}
+        step("END",1){}
+    }
+}
+extension NativeChatController {
+    fileprivate func lookFocus(){input.becomeFirstResponder()}
+    fileprivate func lookSend(_ t:String){input.text=t;refreshSend();sendText()}
+}
