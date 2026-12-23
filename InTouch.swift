@@ -428,7 +428,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         let width=max(1,view.bounds.width)
         if UIAccessibility.isReduceMotionEnabled {web.transform=CGAffineTransform(translationX:width,y:0);chat.view.transform = .identity;profilePopInProgress=true;nativeAction("profileBack");return}
         let animator=UIViewPropertyAnimator(duration:0.33,controlPoint1:CGPoint(x:0.28,y:0.54),controlPoint2:CGPoint(x:0.24,y:1)) {self.web.transform=CGAffineTransform(translationX:width,y:0);chat.view.transform = .identity}
-        animator.addCompletion{[weak self] _ in guard let self=self else{return};self.profilePopInProgress=true;self.nativeAction("profileBack")}
+        animator.addCompletion{[weak self] _ in guard let self=self else{return};self.view.bringSubviewToFront(chat.view);self.profilePopInProgress=true;self.nativeAction("profileBack")}
         animator.startAnimation()
     }
     @objc private func profilePanBack(_ g:UIPanGestureRecognizer){
@@ -442,7 +442,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             let end=commit ? w:0;profileTransitionRunning=true
             let duration=UIAccessibility.isReduceMotionEnabled ? 0 : TimeInterval(min(0.34,max(0.15,abs(end-x)/max(700,abs(v)))))
             let animator=UIViewPropertyAnimator(duration:max(0.001,duration),controlPoint1:CGPoint(x:0.25,y:0.50),controlPoint2:CGPoint(x:0.25,y:1)){self.web.transform=CGAffineTransform(translationX:end,y:0);chat.view.transform=CGAffineTransform(translationX:(end-w)*0.24,y:0)}
-            animator.addCompletion{[weak self] _ in guard let self=self else{return};if commit{self.profilePopInProgress=true;self.nativeAction("profileBack")}else{self.profileTransitionRunning=false}}
+            animator.addCompletion{[weak self] _ in guard let self=self else{return};if commit{self.view.bringSubviewToFront(chat.view);self.profilePopInProgress=true;self.nativeAction("profileBack")}else{self.profileTransitionRunning=false}}
             animator.startAnimation()
         default:break
         }
