@@ -49,6 +49,10 @@ extension InTouchViewController {
         step("19 jpg",2){js("look('wall',79)")}
         step("20 heic shared",2){js("look('wall',78)")}
         step("21 light",2){js("look('wall',1);look('light')")}
+        step("22 quotes dark",1.6){js("look('quotes',{dark:true,green:false})")}
+        step("23 quotes dark green",1.6){js("look('quotes',{dark:true,green:true})")}
+        step("24 quotes green",1.6){js("look('quotes',{dark:false,green:true})")}
+        step("25 quotes light",1.6){js("look('quotes',{dark:false,green:false})")}
         step("21 light keys",3){chat.lookFocus()}
         step("22 list",2){js("look('list')")}
         step("23 open old way",3){js("look('open','late')")}

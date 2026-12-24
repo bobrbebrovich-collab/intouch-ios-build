@@ -7,9 +7,11 @@ function add(text,mine,o={}){rows.push({text,mine,time:now(),date:day(),day:'С�
 function publish(){if(screenName==='list'){post({type:'profileState',active:false});post({type:'nativeChat',active:false,screen:'messages'});return}
  if(screenName!=='chat'){post({type:'profileState',active:true});post({type:'nativeChat',active:false,screen:'profile'});return}
  post({type:'profileState',active:false});
- post({type:'nativeChat',active:true,uiLanguage:'ru',uiWords:{},id:1,name:'Alex',status:typing?'печатает':'в сети',typing,live:true,selfName:'Me',photoLabel:'Photo',today:'Сегодня',dark,wall,liveWall:live,wallIcons:true,draft:'',placeholder:'Сообщение',back:'Назад',theirFill:dark?'#212126':'#e9ecf1',mineFill:'#1e6dba',mineWash:['#1b8bb0','#1e6dba','#214fc4'],accent:'#43A4EB',avatarColor:'#7296bd',avatarImage:'',rows:rows.map((m,i)=>({i,...m}))})}
+ post({type:'nativeChat',active:true,uiLanguage:'ru',uiWords:{},id:1,name:'Alex',status:typing?'печатает':'в сети',typing,live:true,selfName:'Me',photoLabel:'Photo',today:'Сегодня',dark,wall,liveWall:live,wallIcons:true,draft:'',placeholder:'Сообщение',back:'Назад',theirFill:dark?'#212126':'#e9ecf1',mineFill:green?(dark?'#386E43':'#E3FACC'):'#1e6dba',mineWash:green?[]:['#1b8bb0','#1e6dba','#214fc4'],accent:'#43A4EB',avatarColor:'#7296bd',avatarImage:'',rows:rows.map((m,i)=>({i,...m}))})}
 function photo(w,h){const k=document.createElement('canvas');k.width=w;k.height=h;const x=k.getContext('2d');x.fillStyle='#e8b04a';x.fillRect(0,0,w,h);x.fillStyle='#c02020';x.fillRect(0,0,w,h*.08);x.fillStyle='#2050c0';x.fillRect(0,h*.92,w,h*.08);x.fillStyle='#fff';x.fillRect(w*.1,h*.45,w*.8,h*.1);return k.toDataURL('image/jpeg',.8)}photo(8,8);
+let green=false;
 window.look=(what,v)=>{
+ if(what==='quotes'){dark=!!v.dark;green=!!v.green;wall=green?6:1;rows.length=0;add('Когда?',true);add('Ты где?',false);add('Скоро буду дома',false,{quote:'Me: Когда?',quoteOwn:true});add('Тут',true,{quote:'Alex: Ты где?'});add('Да, я сам себе',true,{quote:'Me: Тут',quoteOwn:true});add('И я',false,{quote:'Alex: Скоро буду дома'})}
  if(what==='light')dark=false;
  if(what==='list'){screenName='list';document.body.style.background='#1840c0';document.body.firstChild.data='LIST'}
  // the page draws its own open chat (red): the message goes out before that can be seen, or two frames later as it used to

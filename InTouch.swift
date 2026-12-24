@@ -362,7 +362,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
           const photoLabel=typeof it251PhotoLabel==='function'?it251PhotoLabel():itxT('Photo');
           const rows = c.m.map((m,i)=>({i, author:m.mine?selfName:(c.group?groupSender(c,m)?.name||c.name:c.name), text:m.system==='group-created'?itxT('Group created'):typeof it268Body==='function'?it268Body(m):String(m.t||''), time:String(m.at||''), mine:!!m.mine, read:!!m.mine&&(m.read===true||(!m.local&&m.read!==false)),
             date:String(m.date||''), day:demoDateLabel(m.date||'2013-08-14'), system:m.system||'',
-            photo:typeof m.image==='string'?m.image:'', quoteImage:typeof m.quote?.image==='string'?m.quote.image:'', quote:m.quote?String(m.quote.name||'')+': '+String(m.quote.image?photoLabel:typeof it268Quote==='function'?it268Quote(m.quote):(m.quote.text||'')):''}));
+            photo:typeof m.image==='string'?m.image:'', quoteImage:typeof m.quote?.image==='string'?m.quote.image:'', quoteOwn:!!m.quote?.self296, quote:m.quote?String(m.quote.name||'')+': '+String(m.quote.image?photoLabel:typeof it268Quote==='function'?it268Quote(m.quote):(m.quote.text||'')):''}));
           const v = {type:'nativeChat',active:true,uiLanguage:itxLanguage,
             uiWords:{reply:itxT('Reply'),copy:itxT('Copy'),forward:itxT('Forward'),delete:itxT('Delete'),cancel:itxT('Cancel'),camera:itxT('Camera'),photos:itxT('Gallery'),more:itxT('More'),view:itxT('View Photo'),remove:itxT('Remove photo'),close:itxT('Close')},
             id:c.id,name:c.name,status:presence(c),typing:typeof it268Active==='function'?it268Active(c):typing.has(c.id),live:presenceIsLive(c,presence(c)),
@@ -598,6 +598,12 @@ private func nativeIsDark(_ color:UIColor)->Bool {
     var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=0
     return color.getRed(&r,green:&g,blue:&b,alpha:&a) && 0.2126*r+0.7152*g+0.0722*b<0.56
 }
+// The same shade as the page's quotes: 72% of the colour, the rest a cool grey.
+private func nativeMuted(_ color:UIColor)->UIColor {
+    var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=0
+    guard color.getRed(&r,green:&g,blue:&b,alpha:&a) else {return color}
+    return UIColor(red:r*0.72+138/255*0.28,green:g*0.72+151/255*0.28,blue:b*0.72+165/255*0.28,alpha:1)
+}
 private func nativePill(_ dark:Bool)->UIColor {
     dark ? UIColor(red:66/255,green:68/255,blue:74/255,alpha:0.8):UIColor(red:112/255,green:124/255,blue:137/255,alpha:0.78)
 }
@@ -635,8 +641,9 @@ private func nativeRounded(_ b:CGRect,_ r:(CGFloat,CGFloat,CGFloat,CGFloat))->UI
 }
 private struct NativeMessage {
     let index:Int, text:String,time:String,date:String,day:String,photo:String,quote:String,quoteImage:String,system:String,author:String
-    let mine:Bool,read:Bool
+    let mine:Bool,read:Bool,quoteOwn:Bool
     init(_ d:[String:Any]) {
+        quoteOwn=d["quoteOwn"] as? Bool ?? false
         index=(d["i"] as? NSNumber)?.intValue ?? 0; text=d["text"] as? String ?? ""; time=d["time"] as? String ?? ""
         date=d["date"] as? String ?? ""; day=d["day"] as? String ?? ""; photo=d["photo"] as? String ?? ""
         quote=d["quote"] as? String ?? "";quoteImage=d["quoteImage"] as? String ?? "";system=d["system"] as? String ?? ""; mine=d["mine"] as? Bool ?? false;read=d["read"] as? Bool ?? false;author=d["author"] as? String ?? ""
@@ -888,8 +895,9 @@ private final class NativeBubbleCell:UITableViewCell {
         let meta:UIColor = m.mine ? outgoingMeta.resolvedColor(with:traits) : (darkFill ? UIColor.white.withAlphaComponent(0.55) : nativeColor("#8E8E93",.secondaryLabel))
         CATransaction.begin();CATransaction.setDisableActions(true);tail.fillColor=fill.cgColor;CATransaction.commit()
         renderBody(m.text,ink:stableInk,blue:darkFill ? UIColor(red:0.43,green:0.83,blue:1,alpha:1):UIColor(red:0,green:0.38,blue:0.77,alpha:1))
-        let quoted=m.quote.components(separatedBy:": ");let qColor:UIColor = lit ? .white : UIColor(white:dark ? 0.76:0.38,alpha:1);let railColor:UIColor=lit ? UIColor.white.withAlphaComponent(0.95):stableAccent
-        quoteName.text=quoted.count>1 ? quoted[0]:"Reply";quoteLabel.text=quoted.count>1 ? quoted.dropFirst().joined(separator:": "):m.quote;quoteName.textColor=dark || lit ? qColor:railColor;quoteLabel.textColor=stableInk;quoteRail.backgroundColor=railColor;quoteBox.backgroundColor=qColor.withAlphaComponent(dark ? 0.13:0.09);quoteBox.isHidden=m.quote.isEmpty;quoteThumbnail.image=NativePhotoCache.image(m.quoteImage);quoteThumbnail.isHidden=quoteThumbnail.image==nil
+        let quoted=m.quote.components(separatedBy:": ");// The stripe, the name and the quiet wash behind them are one colour: blue for my words, grey for the other person's own, a muted shade of the bubble's ink in mine.
+        let qColor:UIColor=m.mine ? (lit ? .white:nativeMuted(meta)):m.quoteOwn ? nativeColor(dark ? "#6DBDF7":"#1A74B8",stableAccent):nativeColor(dark ? "#B4BAC2":"#5F6B78",stableAccent)
+        quoteName.text=quoted.count>1 ? quoted[0]:"Reply";quoteLabel.text=quoted.count>1 ? quoted.dropFirst().joined(separator:": "):m.quote;quoteName.textColor=qColor;quoteLabel.textColor=stableInk;quoteRail.backgroundColor=qColor;quoteBox.backgroundColor=qColor.withAlphaComponent(m.mine && lit ? 0.14:dark ? 0.11:0.09);quoteBox.isHidden=m.quote.isEmpty;quoteThumbnail.image=NativePhotoCache.image(m.quoteImage);quoteThumbnail.isHidden=quoteThumbnail.image==nil
         timeLabel.text=m.time;timeLabel.textColor=meta
         dayLabel.text=m.day;dayLabel.isHidden = !day;dayLabel.backgroundColor=nativePill(dark)
         let image=NativePhotoCache.image(m.photo);imageBox.image=image;imageBox.isHidden=image==nil
