@@ -41,6 +41,10 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     private let keyboardDriver = UIView(frame: CGRect(x: 0, y: -2, width: 1, height: 1))
     private var keyboardGeneration = 0
     private var keyboardTo: CGFloat = 0
+    // On the lists the page glides the tabs itself, on the render server, and changes its height once, out of sight.
+    private var webTabs = false, riding = false, rideStart: CFTimeInterval = 0, rideFrom: CGFloat = 0, rideLength = 0.0
+    private var rideSeen: [(Double, Double)] = []
+    private var rideCurve = UserDefaults.standard.array(forKey: "itKeyboardCurve") as? [Double] ?? []
     private var dark = UserDefaults.standard.object(forKey:"itDarkMode") as? Bool ?? (UITraitCollection.current.userInterfaceStyle == .dark)
     private var lastGeometry = ""
     override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
@@ -174,7 +178,8 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     private func sendKeyboard(_ duration: Double, curve: Int) {
         guard ready, web.bounds.height > 100 else { return }
         let now = Int64(Date().timeIntervalSince1970 * 1000)
-        let js = "window.itKeyboardFrame?.(\(keyboardInset),\(duration),\(web.bounds.height),\(now),\(curve));"
+        let glide = riding && duration > 10 ? "[" + rideCurve.map{String(format:"%.4f",$0)}.joined(separator:",") + "]" : "null"
+        let js = "window.itKeyboardFrame?.(\(keyboardInset),\(duration),\(web.bounds.height),\(now),\(curve),\(glide));"
         web.evaluateJavaScript(js, completionHandler: nil)
     }
     private func updateInset(_ n: Notification) -> Bool {
@@ -209,11 +214,32 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         guard generation == keyboardGeneration else { return }
         keyboardDisplayLink?.invalidate()
         keyboardDisplayLink = nil
+        if riding { riding = false; learnKeyboard() }
         setKeyboardViewport(keyboardTo)
         sendKeyboard(0, curve: 0)
     }
+    // The system's own curve as it was seen on this phone: the next glide follows it exactly.
+    private func learnKeyboard() {
+        let seen = rideSeen; rideSeen = []
+        guard rideLength > 0.1, seen.count > 9, let last = seen.last, last.0 > 0.8, last.1 > 0.97 else { return }
+        var curve: [Double] = [], at = 0
+        for i in 0...24 {
+            let t = Double(i) / 24
+            while at < seen.count && seen[at].0 < t { at += 1 }
+            let a = at == 0 ? (0.0, 0.0) : seen[at-1], b = at < seen.count ? seen[at] : (1.0, 1.0)
+            curve.append(min(1, max(curve.last ?? 0, b.0 - a.0 < 0.0001 ? b.1 : a.1 + (b.1 - a.1) * (t - a.0) / (b.0 - a.0))))
+        }
+        curve[0] = 0; curve[24] = 1; rideCurve = curve
+        UserDefaults.standard.set(curve, forKey: "itKeyboardCurve")
+    }
     @objc private func keyboardTick(_ link: CADisplayLink) {
         guard let position = keyboardDriver.layer.presentation()?.position.y else { return }
+        if riding {
+            if web.scrollView.contentOffset != .zero { web.scrollView.setContentOffset(.zero, animated: false) }
+            let t = (CACurrentMediaTime() - rideStart) / max(0.01, rideLength), way = keyboardTo - rideFrom
+            if t > 0, t <= 1, abs(way) > 100 { rideSeen.append((t, Double((position - rideFrom) / way))) }
+            return
+        }
         setKeyboardViewport(position)
     }
     @objc private func keyboardWillChange(_ n: Notification) {
@@ -227,13 +253,17 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         let generation = keyboardGeneration
         keyboardDisplayLink?.invalidate()
         keyboardDisplayLink = nil
-        let from = -webBottom.constant
+        let from = riding ? keyboardDriver.layer.presentation()?.position.y ?? -webBottom.constant : -webBottom.constant
         keyboardDriver.layer.removeAllAnimations()
         UIView.performWithoutAnimation {
             self.keyboardDriver.center.y = from
         }
         keyboardTo = keyboardInset
+        riding = webTabs && duration > 0.01 && !UIAccessibility.isReduceMotionEnabled && abs(from - keyboardTo) >= 0.5 && (webBottom.constant > -0.5 || keyboardTo < 0.5)
+        rideSeen = []; rideStart = CACurrentMediaTime(); rideFrom = from; rideLength = duration
+        // The page hears of it first and is ready when it gets its full height back under the leaving keyboard.
         sendKeyboard(duration * 1000, curve: curve)
+        if riding && keyboardTo < 0.5 { setKeyboardViewport(0) }
         if duration <= 0.01 || UIAccessibility.isReduceMotionEnabled || abs(from - keyboardTo) < 0.5 {
             keyboardDriver.center.y = keyboardTo
             finishKeyboard(generation)
@@ -301,6 +331,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         }
         if body["type"] as? String == "nativeChat" { receiveNativeChat(body); return }
         if body["type"] as? String == "painted",let id=(body["id"] as? NSNumber)?.intValue { webPainted(id); return }
+        if body["type"] as? String == "tabs" { webTabs = body["on"] as? Bool == true; return }
         if body["type"] as? String == "profileClose" { closeProfile(); return }
         if body["type"] as? String == "profileState" { webIsChatProfile=body["active"] as? Bool == true;return }
         guard body["type"] as? String == "theme", let value = body["dark"] as? Bool else { return }
@@ -1812,7 +1843,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         draftTimer?.invalidate();draftTimer=Timer.scheduledTimer(withTimeInterval:0.15,repeats:false){[weak self] _ in guard let self=self else{return};self.action?("draft",self.input.text ?? "")}
     }
     // Every button is grey on the light theme, or it would vanish on a white wallpaper.
-    private var glassTint:UIColor {darkMode ? UIColor(red:40/255,green:41/255,blue:45/255,alpha:0.36):UIColor(red:0.40,green:0.42,blue:0.47,alpha:0.19)}
+    private var glassTint:UIColor {darkMode ? UIColor(red:40/255,green:41/255,blue:45/255,alpha:0.36):UIColor(red:0.40,green:0.42,blue:0.47,alpha:0.15)}
     private var sendLit=false
     private func refreshSend(){
         let empty=(input.text ?? "").trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && pendingPhoto.isEmpty
