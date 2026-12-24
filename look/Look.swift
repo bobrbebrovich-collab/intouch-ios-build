@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let barOnly=true // only the bar with the keyboard; false plays the whole script
+    static let barOnly=false // only the bar with the keyboard; false plays the whole script
     static func start(_ w:UIWindow){
         let l=UILabel(frame:CGRect(x:4,y:0,width:220,height:14));l.font = .boldSystemFont(ofSize:11);l.textColor = .yellow;l.backgroundColor = .black;l.layer.zPosition=9999;w.addSubview(l);mark=l
         (w.rootViewController as! InTouchViewController).play(w)
