@@ -1519,10 +1519,10 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 // Preserve real material sampling: never scale the live blur layer during send.
                 let finalGlassFrame=bottomGlass.frame
                 if oldGlassFrame.height>1 && finalGlassFrame.height>1 && abs(oldGlassFrame.minY-finalGlassFrame.minY)>0.5 {
-                    bottomGlass.frame=oldGlassFrame;bottomGlass.mask?.frame=bottomGlass.bounds;bottomMask.frame=bottomGlass.bounds
+                    bottomGlass.frame=oldGlassFrame;fitBottomMask()
                 }
                 let animator=UIViewPropertyAnimator(duration:duration,controlPoint1:CGPoint(x:0.1992,y:0.0106),controlPoint2:CGPoint(x:0.2792,y:0.9103)) {
-                    self.bottomGlass.frame=finalGlassFrame;self.bottomGlass.mask?.frame=self.bottomGlass.bounds;self.bottomMask.frame=self.bottomGlass.bounds
+                    self.bottomGlass.frame=finalGlassFrame;self.fitBottomMask()
                     for item in [self.attach,self.sendButton] {item.transform = .identity}
                 }
                 sendAnimator=animator;animator.startAnimation()
@@ -1704,13 +1704,19 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let animator=UIViewPropertyAnimator(duration:0.29,controlPoint1:CGPoint(x:0.18,y:0.78),controlPoint2:CGPoint(x:0.24,y:1)) { moving.transform = .identity }
         animator.addCompletion{_ in cell.bubble.alpha=1;moving.removeFromSuperview()};animator.startAnimation()
     }
+    // The mask reaches far below the blur: while a tall field is shrinking the bottom of the screen stays blurred.
+    private func fitBottomMask(){
+        let height=max(1,bottomGlass.bounds.height),box=CGRect(x:0,y:0,width:bottomGlass.bounds.width,height:height+260)
+        bottomGlass.mask?.frame=box;bottomMask.frame=box
+        bottomMask.locations=[0,NSNumber(value:Double(0.58*height/box.height)),NSNumber(value:Double(height/box.height))]
+    }
     override func viewDidLayoutSubviews(){
         super.viewDidLayoutSubviews()
         CATransaction.begin();CATransaction.setDisableActions(true)
-        topGlass.mask?.frame=topGlass.bounds;bottomGlass.mask?.frame=bottomGlass.bounds
-        topMask.frame=topGlass.bounds;bottomMask.frame=bottomGlass.bounds
+        topGlass.mask?.frame=topGlass.bounds;fitBottomMask()
+        topMask.frame=topGlass.bounds
         topMask.colors=[UIColor.black.cgColor,UIColor.black.withAlphaComponent(0.65).cgColor,UIColor.clear.cgColor];topMask.locations=[0,0.42,1]
-        bottomMask.colors=[UIColor.clear.cgColor,UIColor.black.withAlphaComponent(0.65).cgColor,UIColor.black.cgColor];bottomMask.locations=[0,0.58,1]
+        bottomMask.colors=[UIColor.clear.cgColor,UIColor.black.withAlphaComponent(0.65).cgColor,UIColor.black.cgColor]
         CATransaction.commit()
         // The chosen photo keeps its own shape here too.
         var preview=CGSize(width:58,height:58)
