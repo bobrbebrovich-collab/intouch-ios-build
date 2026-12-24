@@ -767,11 +767,13 @@ private enum NativePhotoCache {
         let u=FileManager.default.temporaryDirectory.appendingPathComponent("chat-photos",isDirectory:true)
         try? FileManager.default.removeItem(at:u);try? FileManager.default.createDirectory(at:u,withIntermediateDirectories:true);return u
     }()
-    // Length plus a few short slices identifies a data URL without walking all of it. The page counts it the same way.
+    // Its length and three thousand letters spread over it name a picture without walking all of it. The page counts it the same way.
     private static func name(_ raw:String)->String {
         let n=raw as NSString,length=n.length
         guard length>400 else{return "k:"+raw}
-        return "k:\(length)"+(0..<6).map{n.substring(with:NSRange(location:(length-40)*$0/5,length:40))}.joined()
+        var h:UInt32=7
+        for i in 0..<3000 {h=h &* 31 &+ UInt32(n.character(at:i<2000 ? i*length/2000:min(length-1,i-1200)))}
+        return "k:\(length):"+String(h,radix:16)+n.substring(from:length-24)
     }
     static func keep(_ raw:String)->String {
         guard raw.hasPrefix("data:") else{return raw}

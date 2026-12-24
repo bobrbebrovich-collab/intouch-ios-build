@@ -4,7 +4,7 @@ window.it211Installed=true;let rows=[],screenName='chat',typing=false,wall=0,liv
 const two=n=>String(n).padStart(2,'0'),now=()=>{const d=new Date();return two(d.getHours())+':'+two(d.getMinutes())},day=()=>{const d=new Date();return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
 const post=v=>webkit.messageHandlers.intouch.postMessage(v);
 function add(text,mine,o={}){rows.push({text,mine,time:now(),date:day(),day:'Сегодня',read:false,photo:'',quote:'',quoteImage:'',system:'',author:mine?'Me':'Alex',...o})}
-const key=raw=>{const n=raw.length;if(n<=400)return 'k:'+raw;let k='k:'+n;for(let i=0;i<6;i++){const at=Math.floor((n-40)*i/5);k+=raw.slice(at,at+40)}return k},given=new Set(),once=p=>{if(!p.startsWith('data:'))return p;const k=key(p);if(given.has(k))return k;given.add(k);return p};
+const key=raw=>{const n=raw.length;if(n<=400)return 'k:'+raw;let h=7;for(let i=0;i<3000;i++)h=Math.imul(h,31)+raw.charCodeAt(i<2000?Math.floor(i*n/2000):Math.min(n-1,i-1200))|0;return 'k:'+n+':'+(h>>>0).toString(16)+raw.slice(-24)},given=new Set(),once=p=>{if(!p.startsWith('data:'))return p;const k=key(p);if(given.has(k))return k;given.add(k);return p};
 function publish(){if(screenName==='list'){post({type:'profileState',active:false});post({type:'nativeChat',active:false,screen:'messages'});return}
  if(screenName!=='chat'){post({type:'profileState',active:true});post({type:'nativeChat',active:false,screen:'profile'});return}
  post({type:'profileState',active:false});
