@@ -19,7 +19,7 @@ trap 'kill -INT $R 2>/dev/null; cp ~/Library/Logs/DiagnosticReports/InTouch*.ips
 sleep 3; ok=; for i in 1 2 3; do date +%T; if xcrun simctl launch $D com.intouch.look; then ok=1; break; fi; sleep 12; ls ~/Library/Logs/DiagnosticReports | tail -5; done
 [ -n "$ok" ] || exit 1
 sleep 20; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING"
-sleep 95; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING AT THE END"
+sleep 118; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING AT THE END"
 xcrun simctl io $D screenshot /tmp/$2.png || true
 kill -INT $R; wait $R || true
 # a moving wallpaper makes the raw recording too big for the repository
