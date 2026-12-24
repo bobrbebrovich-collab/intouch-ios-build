@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import Security
+import ImageIO
 import ObjectiveC.runtime
 import AVFoundation
 
@@ -676,8 +677,8 @@ private struct NativeMessage {
     init(_ d:[String:Any]) {
         quoteOwn=d["quoteOwn"] as? Bool ?? false
         index=(d["i"] as? NSNumber)?.intValue ?? 0; text=d["text"] as? String ?? ""; time=d["time"] as? String ?? ""
-        date=d["date"] as? String ?? ""; day=d["day"] as? String ?? ""; photo=d["photo"] as? String ?? ""
-        quote=d["quote"] as? String ?? "";quoteImage=d["quoteImage"] as? String ?? "";system=d["system"] as? String ?? ""; mine=d["mine"] as? Bool ?? false;read=d["read"] as? Bool ?? false;author=d["author"] as? String ?? ""
+        date=d["date"] as? String ?? ""; day=d["day"] as? String ?? ""; photo=NativePhotoCache.keep(d["photo"] as? String ?? "")
+        quote=d["quote"] as? String ?? "";quoteImage=NativePhotoCache.keep(d["quoteImage"] as? String ?? "");system=d["system"] as? String ?? ""; mine=d["mine"] as? Bool ?? false;read=d["read"] as? Bool ?? false;author=d["author"] as? String ?? ""
     }
 }
 
@@ -713,7 +714,7 @@ private struct NativeBubbleLayout {
     static let dayRow:CGFloat=34,dayPill:CGFloat=22
     static func calculate(_ m:NativeMessage,width:CGFloat,showDay:Bool,start:Bool)->NativeBubbleLayout {
         let w=max(100,width), maxBubble=min(w-28,w*0.83), maxText=maxBubble-20
-        let photo=NativePhotoCache.image(m.photo)
+        let photo=NativePhotoCache.size(m.photo)
         let system = !m.system.isEmpty
         let value=m.text
         let textNatural=ceil((value as NSString).size(withAttributes:[.font:font]).width)
@@ -724,7 +725,7 @@ private struct NativeBubbleLayout {
         var bw:CGFloat=0,bh:CGFloat=0,tr=CGRect.zero,mr=CGRect.zero,qr=CGRect.zero,pr=CGRect.zero
         if let img=photo {
             // The whole picture is shown: a tall one gets narrower instead of losing its top and bottom.
-            let limit=min(maxBubble,min(242,w*0.67)),iw=max(1,img.size.width),ih=max(1,img.size.height)
+            let limit=min(maxBubble,min(242,w*0.67)),iw=max(1,img.width),ih=max(1,img.height)
             let k=min(limit/iw,max(340/ih,min(460/ih,80/iw)))
             let pw=max(1,(iw*k).rounded()),ph=max(1,(ih*k).rounded())
             let edge:CGFloat=2
@@ -756,20 +757,47 @@ private struct NativeBubbleLayout {
         return NativeBubbleLayout(bubble:CGRect(x:x,y:dayH+gap,width:bw,height:bh),text:tr,meta:mr,quote:qr,photo:pr,date:showDay ? CGRect(x:(w-dateW)/2,y:6,width:dateW,height:dayPill):.zero,height:dayH+gap+bh)
     }
 }
+// Photos of the chat. The page gives every picture once and later only names it ("k:…"); a picture that is
+// still on its way is "wait:width,height,colour". The files live as long as the app is open.
 private enum NativePhotoCache {
-    static let cache=NSCache<NSString,UIImage>()
-    // Length plus a few short slices identifies a data URL without walking all of it.
-    private static func sample(_ raw:String)->String {
+    private static let cache:NSCache<NSString,UIImage>={let c=NSCache<NSString,UIImage>();c.totalCostLimit=160*1024*1024;return c}()
+    private static var sizes:[String:CGSize]=[:],fresh:[String:Data]=[:],files:[String:URL]=[:]
+    private static let queue=DispatchQueue(label:"intouch.photos",qos:.utility)
+    private static let folder:URL={
+        let u=FileManager.default.temporaryDirectory.appendingPathComponent("chat-photos",isDirectory:true)
+        try? FileManager.default.removeItem(at:u);try? FileManager.default.createDirectory(at:u,withIntermediateDirectories:true);return u
+    }()
+    // Length plus a few short slices identifies a data URL without walking all of it. The page counts it the same way.
+    private static func name(_ raw:String)->String {
         let n=raw as NSString,length=n.length
-        guard length>400 else{return raw}
-        return "\(length)"+(0..<6).map{n.substring(with:NSRange(location:(length-40)*$0/5,length:40))}.joined()
+        guard length>400 else{return "k:"+raw}
+        return "k:\(length)"+(0..<6).map{n.substring(with:NSRange(location:(length-40)*$0/5,length:40))}.joined()
     }
-    static func image(_ raw:String)->UIImage? {
-        guard !raw.isEmpty else{return nil}
-        let key=sample(raw) as NSString
-        if let v=cache.object(forKey:key){return v}
-        if let v=nativeImage(raw){cache.setObject(v,forKey:key);return v}
-        return nil
+    static func keep(_ raw:String)->String {
+        guard raw.hasPrefix("data:") else{return raw}
+        let key=name(raw)
+        if sizes[key] != nil {return key}
+        guard raw.hasPrefix("data:image/"),let i=raw.firstIndex(of:","),let data=Data(base64Encoded:String(raw[raw.index(after:i)...])),
+              let source=CGImageSourceCreateWithData(data as CFData,nil),let info=CGImageSourceCopyPropertiesAtIndex(source,0,nil) as? [CFString:Any],
+              let w=(info[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,let h=(info[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,w>0,h>0 else{return ""}
+        let turned=((info[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1)>4
+        sizes[key]=turned ? CGSize(width:h,height:w):CGSize(width:w,height:h);fresh[key]=data
+        let url=folder.appendingPathComponent("\(sizes.count)")
+        queue.async{if (try? data.write(to:url)) != nil {DispatchQueue.main.async{files[key]=url;fresh[key]=nil}}}
+        return key
+    }
+    static func waiting(_ photo:String)->(CGSize,UIColor)? {
+        guard photo.hasPrefix("wait:") else{return nil}
+        let p=photo.dropFirst(5).split(separator:",");guard p.count==3,let w=Double(p[0]),let h=Double(p[1]),w>0,h>0 else{return nil}
+        return (CGSize(width:w,height:h),nativeColor("#"+p[2],.systemGray))
+    }
+    static func size(_ photo:String)->CGSize? {photo.isEmpty ? nil:sizes[photo] ?? waiting(photo)?.0}
+    static func image(_ photo:String)->UIImage? {
+        guard sizes[photo] != nil else{return nil}
+        if let v=cache.object(forKey:photo as NSString){return v}
+        guard let data=fresh[photo] ?? files[photo].flatMap({try? Data(contentsOf:$0)}),let source=CGImageSourceCreateWithData(data as CFData,nil),
+              let picture=CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:1600,kCGImageSourceShouldCacheImmediately:true] as CFDictionary) else{return nil}
+        let v=UIImage(cgImage:picture);cache.setObject(v,forKey:photo as NSString,cost:picture.bytesPerRow*picture.height);return v
     }
 }
 // While a row is being inserted the table cuts every cell to its own frame. The bubbles are gliding from their
@@ -894,6 +922,19 @@ private final class NativeBubbleCell:UITableViewCell {
             outgoingGradient.add(a,forKey:"wash-"+key)
         }
     }
+    // An empty place for a photo that is still loading: its main colour and a turning ring.
+    private var waitRing:UIView?
+    private func showWait(_ on:Bool){
+        guard on else{waitRing?.removeFromSuperview();waitRing=nil;return}
+        if waitRing == nil {
+            let v=UIView(frame:CGRect(x:0,y:0,width:46,height:46));v.backgroundColor=UIColor(white:0,alpha:0.34);v.layer.cornerRadius=23;v.isUserInteractionEnabled=false
+            let ring=CAShapeLayer();ring.frame=v.bounds;ring.path=UIBezierPath(arcCenter:CGPoint(x:23,y:23),radius:16.5,startAngle:0,endAngle:.pi*1.5,clockwise:true).cgPath
+            ring.fillColor=nil;ring.strokeColor=UIColor.white.cgColor;ring.lineWidth=2.5;ring.lineCap = .round;v.layer.addSublayer(ring)
+            imageBox.addSubview(v);waitRing=v
+        }
+        guard let ring=waitRing?.layer.sublayers?.first,ring.animation(forKey:"turn")==nil else{return}
+        let a=CABasicAnimation(keyPath:"transform.rotation.z");a.fromValue=0;a.toValue=Double.pi*2;a.duration=0.9;a.repeatCount = .infinity;a.isRemovedOnCompletion=false;ring.add(a,forKey:"turn")
+    }
     func stopWash(){for key in ["wash-startPoint","wash-endPoint"] {outgoingGradient.removeAnimation(forKey:key)}}
     func endGrow(){
         guard !plate.isHidden else{return}
@@ -907,7 +948,7 @@ private final class NativeBubbleCell:UITableViewCell {
         if bubble.superview !== contentView {bubble.removeFromSuperview();contentView.insertSubview(bubble,belowSubview:dayLabel)}
         bubble.alpha=1;bubble.transform = .identity;setNeedsLayout();layoutIfNeeded()
     }
-    override func prepareForReuse(){super.prepareForReuse();item=nil;ready=nil;contentView.layer.removeAllAnimations();contentView.transform = .identity;bubble.layer.removeAllAnimations();stopWash();restoreBubble()}
+    override func prepareForReuse(){super.prepareForReuse();item=nil;ready=nil;showWait(false);imageBox.layer.removeAnimation(forKey:"come");contentView.layer.removeAllAnimations();contentView.transform = .identity;bubble.layer.removeAllAnimations();stopWash();restoreBubble()}
     func configure(_ m:NativeMessage,day:Bool,start:Bool,end:Bool,inColor:UIColor,outColor:UIColor,ink:UIColor,accent:UIColor,outgoingMeta:UIColor,dark:Bool,wash:[CGColor]=[],animatedRead:Bool=false) {
         let same=item?.index==m.index
         item=m;showDay=day;runStart=start;runEnd=end
@@ -931,8 +972,10 @@ private final class NativeBubbleCell:UITableViewCell {
         quoteName.text=quoted.count>1 ? quoted[0]:"Reply";quoteLabel.text=quoted.count>1 ? quoted.dropFirst().joined(separator:": "):m.quote;quoteName.textColor=qColor;quoteLabel.textColor=stableInk;quoteRail.backgroundColor=qColor;quoteBox.backgroundColor=qColor.withAlphaComponent(m.mine && lit ? 0.14:dark ? 0.11:0.09);quoteBox.isHidden=m.quote.isEmpty;quoteThumbnail.image=NativePhotoCache.image(m.quoteImage);quoteThumbnail.isHidden=quoteThumbnail.image==nil
         timeLabel.text=m.time;timeLabel.textColor=meta
         dayLabel.text=m.day;dayLabel.isHidden = !day;dayLabel.backgroundColor=nativePill(dark)
-        let image=NativePhotoCache.image(m.photo);imageBox.image=image;imageBox.isHidden=image==nil
-        bodyLabel.isHidden=m.text.isEmpty && image != nil;metaPill.isHidden=image==nil || !m.text.isEmpty
+        let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
+        if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
+        imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
+        bodyLabel.isHidden=m.text.isEmpty && shown;metaPill.isHidden = !shown || !m.text.isEmpty
         if !metaPill.isHidden {timeLabel.textColor = .white}
         tick.isHidden = !m.mine;tick.configure(read:m.read,color:metaPill.isHidden ? meta:.white,animated:animatedRead && same)
         setNeedsLayout()
@@ -983,6 +1026,7 @@ private final class NativeBubbleCell:UITableViewCell {
         if !m.mine {p.apply(CGAffineTransform(scaleX:-1,y:1).concatenating(CGAffineTransform(translationX:w,y:0)))}
         outline=p
         if photo {
+            waitRing?.center=CGPoint(x:l.photo.width/2,y:l.photo.height/2)
             // The corners of the picture follow the corners of the bubble around it.
             let side=l.photo.minX<3,top:CGFloat=l.quote.height>0 ? 4:14,low:CGFloat=bodyLabel.isHidden ? 14:4
             let inTop:CGFloat=l.quote.height>0 || runStart || !side ? top:6,inLow:CGFloat = !bodyLabel.isHidden || runEnd || !side ? low:6
@@ -1150,7 +1194,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private let sendHaptic=UIImpactFeedbackGenerator(style:.soft),swipeHaptic=UIImpactFeedbackGenerator(style:.medium),menuHaptic=UIImpactFeedbackGenerator(style:.light)
     private let attachmentBar=UIView(),attachmentThumbnail=UIImageView(),attachmentClose=UIButton(type:.system)
     private var attachmentHeight:NSLayoutConstraint!
-    private var pendingPhoto=""
+    private var pendingPhoto="",photoTint=""
     private var replying=false
     private var exactReplyQuote="",exactReplyImage=""
     // Persist the user's scroll intent across UIKit's intermediate keyboard layouts.
@@ -1374,7 +1418,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         placeholder.text=data["placeholder"] as? String ?? "Message"
         if !hasApplied {input.text=data["draft"] as? String ?? "";refreshSend()}
         let next=rawRows.map(NativeMessage.init)
-        let key=wallpaperKey + "|" + next.map{"\($0.index)|\($0.text)|\($0.time)|\($0.date)|\($0.read)|\($0.photo.count)|\($0.quote)|\($0.quoteImage.count)"}.joined(separator:"\u{1F}")
+        let key=wallpaperKey + "|" + next.map{"\($0.index)|\($0.text)|\($0.time)|\($0.date)|\($0.read)|\($0.photo)|\($0.quote)|\($0.quoteImage)"}.joined(separator:"\u{1F}")
         if key != lastRowsKey || !hasApplied || themeChanged {
             let previousRows=rows
             let old=rows.count, wasFollowing=bottomPinned || isNearBottom() || !hasApplied
@@ -1551,9 +1595,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                     guard let self=self else{return};self.updateBottomInset()
                     if follow {self.scrollBottom(animated:true)}
                 })
-            } else if hasApplied && !themeChanged && previousRows.count == next.count && zip(previousRows,next).allSatisfy({$0.0.index == $0.1.index && $0.0.text == $0.1.text && $0.0.photo == $0.1.photo && $0.0.quote.isEmpty == $0.1.quote.isEmpty && $0.0.date == $0.1.date}) {
+            } else if hasApplied && !themeChanged && previousRows.count == next.count && zip(previousRows,next).allSatisfy({$0.0.index == $0.1.index && $0.0.text == $0.1.text && ($0.0.photo == $0.1.photo || $0.0.photo.hasPrefix("wait:") && NativePhotoCache.size($0.0.photo) == NativePhotoCache.size($0.1.photo)) && $0.0.quote.isEmpty == $0.1.quote.isEmpty && $0.0.date == $0.1.date}) {
                 rows=next;lastRowsKey=key
-                for p in table.indexPathsForVisibleRows ?? [] where previousRows.indices.contains(p.row) && next.indices.contains(p.row) {let a=previousRows[p.row],b=next[p.row];if a.read != b.read || a.quote != b.quote || a.quoteImage != b.quoteImage || a.time != b.time || a.author != b.author {if let cell=table.cellForRow(at:p) as? NativeBubbleCell {configureCell(cell,p.row,animatedRead:true)}}}
+                for p in table.indexPathsForVisibleRows ?? [] where previousRows.indices.contains(p.row) && next.indices.contains(p.row) {let a=previousRows[p.row],b=next[p.row];if a.read != b.read || a.photo != b.photo || a.quote != b.quote || a.quoteImage != b.quoteImage || a.time != b.time || a.author != b.author {if let cell=table.cellForRow(at:p) as? NativeBubbleCell {configureCell(cell,p.row,animatedRead:true)}}}
             } else {rows=next;lastRowsKey=key;table.reloadData();table.layoutIfNeeded();updateBottomInset();if follow {scrollBottom(animated:false)}}
         }
         refreshSend();hasApplied=true;rowsChanged()
@@ -1810,9 +1854,16 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     }
     func scrollViewWillBeginDragging(_ scrollView:UIScrollView){if scrollView===table {stopIncomingFollow();jumping=false;dateGeneration += 1;dateActive=true;animateArrivingBubbles(force:true);incomingPending.removeAll()}}
     func tableView(_ tableView:UITableView,numberOfRowsInSection section:Int)->Int{rows.count}
+    // Photos are loaded when their place comes to the screen.
+    private var askedPhotos:[Int]=[]
+    private func askPhoto(_ row:Int){
+        guard rows.indices.contains(row),rows[row].photo.hasPrefix("wait:") else{return}
+        if askedPhotos.isEmpty {DispatchQueue.main.asyncAfter(deadline:.now()+0.03){[weak self] in guard let self=self else{return};let list=self.askedPhotos;self.askedPhotos=[];self.action?("photos",list)}}
+        askedPhotos.append(rows[row].index)
+    }
     func tableView(_ tableView:UITableView,cellForRowAt indexPath:IndexPath)->UITableViewCell{
         let cell=tableView.dequeueReusableCell(withIdentifier:"bubble",for:indexPath) as! NativeBubbleCell
-        configureCell(cell,indexPath.row);cell.bubble.alpha=flyingRow==indexPath.row ? 0:1;cell.bubble.transform = .identity;if incomingPending.contains(indexPath.row){incomingBubbleMotion(cell,holding:true)};return cell
+        askPhoto(indexPath.row);configureCell(cell,indexPath.row);cell.bubble.alpha=flyingRow==indexPath.row ? 0:1;cell.bubble.transform = .identity;if incomingPending.contains(indexPath.row){incomingBubbleMotion(cell,holding:true)};return cell
     }
     private func flags(_ index:Int)->(Bool,Bool,Bool){let m=rows[index];let day=index==0 || rows[index-1].date != m.date;let start=day || rows[index-1].mine != m.mine;let end=stableRunEnds.indices.contains(index) ? stableRunEnds[index] : true;return(day,start,end)}
     private func configureCell(_ cell:NativeBubbleCell,_ index:Int,animatedRead:Bool=false){guard rows.indices.contains(index) else{return};let (day,start,end)=flags(index);cell.ready=layoutCache[index].map{(layoutCacheWidth,$0)};cell.dayLabel.alpha=coveredRow==index ? 0:1;cell.washSpace=view;cell.configure(rows[index],day:day,start:start,end:end,inColor:inColor,outColor:outColor,ink:ink,accent:accent,outgoingMeta:outgoingMeta,dark:darkMode,wash:wash,animatedRead:animatedRead)}
@@ -1904,9 +1955,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             raw.append(["i":raw.count,"text":t,"time":stamp,"mine":true,"read":false,"date":day,"day":today,"system":"","quote":quoted,"quoteImage":quoteImage,"photo":photo,"author":latestPayload["selfName"] as? String ?? "You"])
             var local=latestPayload;local["rows"]=raw;local["draft"]="";pendingNativeCount=raw.count;pendingNativeDeadline=Date().timeIntervalSince1970+2
             apply(local,optimistic:true)
-            action?("send",["text":t,"time":stamp,"date":day,"photo":photo])
+            action?("send",["text":t,"time":stamp,"date":day,"photo":photo,"tint":photoTint])
             DispatchQueue.main.asyncAfter(deadline:.now()+2.1){[weak self] in guard let self=self,self.pendingNativeCount>0,Date().timeIntervalSince1970>=self.pendingNativeDeadline else{return};self.pendingNativeCount=0;self.action?("sync","")}
-        } else {clearAttachmentPreview();action?("send",["text":t,"photo":photo])}
+        } else {clearAttachmentPreview();action?("send",["text":t,"photo":photo,"tint":photoTint])}
     }
     @objc private func goBack(){holdGeometry(true);DispatchQueue.main.asyncAfter(deadline:.now()+1){[weak self] in self?.releaseGeometry()};draftTimer?.invalidate();action?("draft",input.text ?? "");action?("back","")}
     @objc private func openProfile(){action?("profile","")}
@@ -2008,10 +2059,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     func imagePickerControllerDidCancel(_ picker:UIImagePickerController){picker.dismiss(animated:true)}
     func imagePickerController(_ picker:UIImagePickerController,didFinishPickingMediaWithInfo info:[UIImagePickerController.InfoKey:Any]){
         guard let img=info[.originalImage] as? UIImage,img.size.width>0,img.size.height>0 else{picker.dismiss(animated:true);return}
-        let scale=min(1,1200/max(img.size.width,img.size.height)),size=CGSize(width:img.size.width*scale,height:img.size.height*scale)
+        let scale=min(1,1280/max(img.size.width,img.size.height)),size=CGSize(width:(img.size.width*scale).rounded(),height:(img.size.height*scale).rounded())
         let format=UIGraphicsImageRendererFormat();format.scale=1
         let resized=UIGraphicsImageRenderer(size:size,format:format).image{_ in img.draw(in:CGRect(origin:.zero,size:size))}
-        if let d=resized.jpegData(compressionQuality:0.75){
+        if let d=resized.jpegData(compressionQuality:0.8){
+            // Its main colour fills the friend's screen until the photo has loaded.
+            var dot=[UInt8](repeating:0,count:4)
+            if let c=CGContext(data:&dot,width:1,height:1,bitsPerComponent:8,bytesPerRow:4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue),let g=resized.cgImage {c.interpolationQuality = .medium;c.draw(g,in:CGRect(x:0,y:0,width:1,height:1))}
+            photoTint=String(format:"%02x%02x%02x",dot[0],dot[1],dot[2])
             pendingPhoto="data:image/jpeg;base64,"+d.base64EncodedString()
             attachmentThumbnail.image=resized;attachmentThumbnail.layer.cornerRadius=min(10,max(4,min(resized.size.width*58/resized.size.height,58)*0.2));view.setNeedsLayout();attachmentBar.isHidden=false;attachmentHeight.constant=70
             bottomPinned=true;refreshSend()

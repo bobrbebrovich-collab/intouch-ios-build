@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="glass" // "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="photos" // "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static func start(_ w:UIWindow){
         let l=UILabel(frame:CGRect(x:4,y:0,width:220,height:14));l.font = .boldSystemFont(ofSize:11);l.textColor = .yellow;l.backgroundColor = .black;l.layer.zPosition=9999;w.addSubview(l);mark=l
         (w.rootViewController as! InTouchViewController).play(w)
@@ -17,6 +17,18 @@ extension InTouchViewController {
         }
         func js(_ s:String){self.web.evaluateJavaScript(s,completionHandler:nil)}
         let slow:Float=0.12
+        if Look.part=="photos" {
+            step("P fill",1.5){js("look('fill')")}
+            step("P waits",6){js("look('waits')")}
+            step("P own chosen",1.5){chat.lookPick("")}
+            step("P own sent slow",4,0.2){chat.lookSend("")}
+            step("P words chosen",1.5){chat.lookPick("С подписью")}
+            step("P words sent slow",4,0.2){chat.lookSend("С подписью")}
+            step("P read",1.5){js("look('in')")}
+            step("P up",2){chat.lookUp()}
+            step("P light",12){js("look('light');look('wall',12)")}
+            return
+        }
         if Look.part=="glass" {
             step("G fill",2){js("look('face');look('fill')")}
             step("G green",3){js("look('light');look('wall',12)")}
@@ -88,6 +100,12 @@ extension InTouchViewController {
 }
 extension NativeChatController {
     fileprivate func lookFocus(){input.becomeFirstResponder()}
+    fileprivate func lookPick(_ words:String){
+        let f=UIGraphicsImageRendererFormat();f.scale=1
+        let img=UIGraphicsImageRenderer(size:CGSize(width:1600,height:words.isEmpty ? 1100:2000),format:f).image{c in
+            UIColor(red:0.16,green:0.55,blue:0.5,alpha:1).setFill();c.fill(CGRect(x:0,y:0,width:1600,height:2000));UIColor.white.setFill();c.cgContext.fillEllipse(in:CGRect(x:500,y:300,width:500,height:500))}
+        input.text=words;imagePickerController(UIImagePickerController(),didFinishPickingMediaWithInfo:[.originalImage:img])
+    }
     fileprivate func lookType(_ t:String){input.text=t;textViewDidChange(input)}
     fileprivate func lookSend(_ t:String){input.text=t;refreshSend();sendText()}
     fileprivate func lookUp(){attachmentBar.isHidden=true;attachmentHeight.constant=0;attachmentThumbnail.image=nil;view.layoutIfNeeded();bottomPinned=false;table.setContentOffset(CGPoint(x:0,y:table.contentOffset.y-420),animated:false)}
