@@ -2,6 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
+    static let barOnly=true // only the bar with the keyboard; false plays the whole script
     static func start(_ w:UIWindow){
         let l=UILabel(frame:CGRect(x:4,y:0,width:220,height:14));l.font = .boldSystemFont(ofSize:11);l.textColor = .yellow;l.backgroundColor = .black;l.layer.zPosition=9999;w.addSubview(l);mark=l
         (w.rootViewController as! InTouchViewController).play(w)
@@ -16,6 +17,15 @@ extension InTouchViewController {
         }
         func js(_ s:String){self.web.evaluateJavaScript(s,completionHandler:nil)}
         let slow:Float=0.12
+        // the bar of a list with the keyboard: the first time on the built-in curve, then on the learned one
+        let field=UITextField(frame:CGRect(x:0,y:60,width:10,height:10));field.alpha=0.02
+        step("28 bar",1.5){js("look('bar')");self.view.addSubview(field)}
+        for (name,slowly) in [("a",Float(1)),("b",1),("c slow",0.2)] {
+            step("29 bar up "+name,slowly<1 ? 4:1.6,slowly){field.becomeFirstResponder()}
+            step("30 bar down "+name,slowly<1 ? 4:1.6,slowly){field.resignFirstResponder()}
+        }
+        step("31 bar report",1){js("look('barReport')")}
+        if Look.barOnly {step("END",6){};return}
         step("1 focus",2.5){chat.lookFocus()}
         step("2 first ever",5,slow){chat.lookSend("Привет")}
         step("3 reply in",4,slow){js("look('in')")}
@@ -60,14 +70,6 @@ extension InTouchViewController {
         step("25 open",3){js("look('open')")}
         step("26 list",2){js("look('list')")}
         step("27 open again",3){js("look('open')")}
-        // the bar of a list with the keyboard: the first time on the built-in curve, then on the learned one
-        let field=UITextField(frame:CGRect(x:0,y:60,width:10,height:10));field.alpha=0.02
-        step("28 bar",1.5){js("look('bar')");self.view.addSubview(field)}
-        for (name,slowly) in [("a",Float(1)),("b",1),("c slow",0.2)] {
-            step("29 bar up "+name,slowly<1 ? 4:1.6,slowly){field.becomeFirstResponder()}
-            step("30 bar down "+name,slowly<1 ? 4:1.6,slowly){field.resignFirstResponder()}
-        }
-        step("31 bar report",1){js("look('barReport')")}
         step("END",6){}
     }
 }
