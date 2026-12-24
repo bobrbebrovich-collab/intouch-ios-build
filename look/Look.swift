@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let barOnly=false // only the bar with the keyboard; false plays the whole script
+    static let part="glass" // "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static func start(_ w:UIWindow){
         let l=UILabel(frame:CGRect(x:4,y:0,width:220,height:14));l.font = .boldSystemFont(ofSize:11);l.textColor = .yellow;l.backgroundColor = .black;l.layer.zPosition=9999;w.addSubview(l);mark=l
         (w.rootViewController as! InTouchViewController).play(w)
@@ -17,6 +17,19 @@ extension InTouchViewController {
         }
         func js(_ s:String){self.web.evaluateJavaScript(s,completionHandler:nil)}
         let slow:Float=0.12
+        if Look.part=="glass" {
+            step("G fill",2){js("look('face');look('fill')")}
+            step("G green",3){js("look('light');look('wall',12)")}
+            step("G green up",3){chat.lookUp()}
+            step("G blue",3){js("look('wall',11)")}
+            step("G words",2){chat.lookType("Привет")}
+            step("G lines",2){chat.lookType("Привет\nвторая строка\nтретья")}
+            step("G empty",2){chat.lookType("")}
+            step("G white",3){js("look('wall',1)")}
+            step("G dark",3){js("look('dark');look('wall',77)")}
+            step("G green again",20){js("look('light');look('wall',12)")}
+            return
+        }
         // the bar of a list with the keyboard: the first time on the built-in curve, then on the learned one
         let field=UITextField(frame:CGRect(x:0,y:60,width:10,height:10));field.alpha=0.02
         step("28 bar",1.5){js("look('bar')");self.view.addSubview(field)}
@@ -25,7 +38,7 @@ extension InTouchViewController {
             step("30 bar down "+name,slowly<1 ? 4:1.6,slowly){field.resignFirstResponder()}
         }
         step("31 bar report",1){js("look('barReport')")}
-        if Look.barOnly {step("END",6){};return}
+        if Look.part=="bar" {step("END",6){};return}
         step("1 focus",2.5){chat.lookFocus()}
         step("2 first ever",5,slow){chat.lookSend("Привет")}
         step("3 reply in",4,slow){js("look('in')")}
@@ -75,6 +88,7 @@ extension InTouchViewController {
 }
 extension NativeChatController {
     fileprivate func lookFocus(){input.becomeFirstResponder()}
+    fileprivate func lookType(_ t:String){input.text=t;textViewDidChange(input)}
     fileprivate func lookSend(_ t:String){input.text=t;refreshSend();sendText()}
     fileprivate func lookUp(){attachmentBar.isHidden=true;attachmentHeight.constant=0;attachmentThumbnail.image=nil;view.layoutIfNeeded();bottomPinned=false;table.setContentOffset(CGPoint(x:0,y:table.contentOffset.y-420),animated:false)}
     fileprivate func lookOpen(){
