@@ -1,0 +1,11 @@
+name: probe
+on:
+  push:
+    paths: ['probe/probe.swift']
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O probe/probe.swift -o /tmp/probe && /tmp/probe
