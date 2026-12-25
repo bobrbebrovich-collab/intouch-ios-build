@@ -1,27 +1,28 @@
-13:07:48
 Recording started
-com.intouch.look: 14943
-S wait: 2.09 s, main thread 0.04 s
-S days: 3.03 s, main thread 0.42 s
-S search: 6.71 s, main thread 1.70 s
-S words: 3.20 s, main thread 0.22 s
-S far slow: 8.40 s, main thread 0.22 s
-S far there: 2.10 s, main thread 0.01 s
-S near slow: 23.67 s, main thread 0.20 s
-S search off: 2.26 s, main thread 0.26 s
-S far again: 6.17 s, main thread 1.35 s
-S off: 2.35 s, main thread 0.35 s
-S jump slow: 8.52 s, main thread 0.23 s
-S jump there: 2.10 s, main thread 0.00 s
-S light: 4.20 s, main thread 0.36 s
-S light search: 9.19 s, main thread 0.39 s
-S light far slow: 8.42 s, main thread 0.43 s
-S light off: 2.17 s, main thread 0.25 s
-S light jump slow: 8.48 s, main thread 0.15 s
-S menu: 10.99 s, main thread 0.37 s
-S end: 2.09 s, main thread 0.15 s
+13:27:18
+com.intouch.look: 13300
+S wait: 2.09 s, main thread 0.03 s
+S days: 3.15 s, main thread 0.36 s
+S search: 8.47 s, main thread 1.33 s
+S words: 14.07 s, main thread 0.21 s
+S far slow: 8.53 s, main thread 0.72 s
+S far there: 2.05 s, main thread 0.01 s
+S near slow: 8.43 s, main thread 0.38 s
+S search off: 2.30 s, main thread 0.34 s
+S far again: 3.31 s, main thread 0.63 s
+S off: 2.24 s, main thread 0.27 s
+S jump slow: 8.65 s, main thread 0.40 s
+S jump there: 2.08 s, main thread 0.00 s
+S light: 4.18 s, main thread 0.42 s
+S light search: 5.27 s, main thread 0.63 s
+S light words: 4.20 s, main thread 0.23 s
+S light far slow: 8.40 s, main thread 0.35 s
+S light off: 2.32 s, main thread 0.31 s
+S light jump slow: 8.57 s, main thread 0.20 s
+S menu: 3.39 s, main thread 0.57 s
+S end: 2.09 s, main thread 0.03 s
 DONE
-14943	0	UIKitApplication:com.intouch.look[10b0][rb-legacy]
+13300	0	UIKitApplication:com.intouch.look[f095][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -29,10 +30,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 16504
-drwxr-xr-x  6 runner  staff      192 Dec 25 13:10 .
-drwxr-xr-x  8 runner  staff      256 Dec 25 12:56 ..
--rw-r--r--  1 runner  staff     9864 Dec 25 12:56 devices.txt
--rw-r--r--  1 runner  staff  7315939 Dec 25 13:10 final.mov
--rw-r--r--@ 1 runner  staff  1110263 Dec 25 13:10 final.png
--rw-r--r--  1 runner  staff     1035 Dec 25 13:10 log.txt
+total 19728
+drwxr-xr-x  6 runner  staff      192 Dec 25 13:29 .
+drwxr-xr-x  8 runner  staff      256 Dec 25 13:18 ..
+-rw-r--r--  1 runner  staff     9864 Dec 25 13:18 devices.txt
+-rw-r--r--  1 runner  staff  8971754 Dec 25 13:29 final.mov
+-rw-r--r--@ 1 runner  staff  1107000 Dec 25 13:29 final.png
+-rw-r--r--  1 runner  staff     1076 Dec 25 13:29 log.txt
