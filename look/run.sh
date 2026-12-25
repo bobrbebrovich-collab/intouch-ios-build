@@ -18,8 +18,9 @@ xcrun simctl io $D recordVideo --codec h264 --force /tmp/$2.mov & R=$!
 trap 'kill -INT $R 2>/dev/null; cp ~/Library/Logs/DiagnosticReports/InTouch*.ips look/out/ 2>/dev/null' EXIT
 sleep 3; ok=; for i in 1 2 3; do date +%T; if xcrun simctl launch $D com.intouch.look; then ok=1; break; fi; sleep 12; ls ~/Library/Logs/DiagnosticReports | tail -5; done
 [ -n "$ok" ] || exit 1
-sleep 20; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING"
-sleep 34; xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING AT THE END"
+T="$(xcrun simctl get_app_container $D com.intouch.look data)/Documents/steps.txt"
+for i in $(seq 90); do sleep 2; grep -q DONE "$T" 2>/dev/null && break; done; cat "$T" || true
+xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING"
 xcrun simctl io $D screenshot /tmp/$2.png || true
 kill -INT $R; wait $R || true
 # a moving wallpaper makes the raw recording too big for the repository

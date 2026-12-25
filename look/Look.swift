@@ -4,6 +4,22 @@ final class Look {
     static var mark:UILabel!
     static let part="pill" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
+    // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
+    static var plan:[(String,Double,Float,()->Void)]=[]
+    static var notes="",before=("",0.0,0.0)
+    static func busy()->Double {var t=timespec();clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t);return Double(t.tv_sec)+Double(t.tv_nsec)/1e9}
+    static func note(_ next:String){
+        let wall=CACurrentMediaTime(),cpu=busy()
+        if !before.0.isEmpty {notes += String(format:"%@: %.2f s, main thread %.2f s\n",before.0,wall-before.1,cpu-before.2)}
+        before=(next,wall,cpu)
+        try? notes.write(toFile:NSHomeDirectory()+"/Documents/steps.txt",atomically:true,encoding:.utf8)
+    }
+    static func run(_ w:UIWindow){
+        guard !plan.isEmpty else{note("");notes += "DONE\n";note("");return}
+        let (name,wait,speed,go)=plan.removeFirst()
+        note(name);w.bringSubviewToFront(mark);mark.text=name;w.layer.speed=speed;go()
+        DispatchQueue.main.asyncAfter(deadline:.now()+wait){run(w)}
+    }
     // A finger cannot be faked here, so the list is told that it is being dragged.
     static func handOverScrolling(){
         let m=class_getInstanceMethod(UIScrollView.self,#selector(getter:UIScrollView.isDragging))!
@@ -18,9 +34,9 @@ final class Look {
 extension InTouchViewController {
     fileprivate func play(_ w:UIWindow){
         guard let chat=nativeChat else {DispatchQueue.main.asyncAfter(deadline:.now()+0.3){self.play(w)};return}
-        var at=1.5
+        DispatchQueue.main.async{Look.run(w)}
         func step(_ name:String,_ wait:Double,_ speed:Float=1,_ run:@escaping()->Void){
-            DispatchQueue.main.asyncAfter(deadline:.now()+at){w.bringSubviewToFront(Look.mark);Look.mark.text=name;w.layer.speed=speed;NSLog("LOOK %@",name);run()};at+=wait
+            Look.plan.append((name,wait,speed,run))
         }
         func js(_ s:String){self.web.evaluateJavaScript(s,completionHandler:nil)}
         let slow:Float=0.12
@@ -43,36 +59,32 @@ extension InTouchViewController {
         }
         if Look.part=="pill" {
             Look.handOverScrolling()
-            step("S days",2){js("look('dark');look('wall',1);look('days')")}
-            step("S typing slow",2.5,0.3){js("look('typing',true)")}
-            step("S typing off",1){js("look('typing',false)")}
-            step("S letter",1.2){chat.lookType("П")}
-            step("S no letter",1){chat.lookType("")}
-            step("S fling up",2.5){chat.lookFling(-5200)}
-            step("S fling down",2){chat.lookFling(5200)}
-            step("S sent slow",3.5,0.2){chat.lookSend("Привет, как дела?")}
-            step("S menu",2.5){chat.lookMenu()}
-            step("S menu off",1){chat.dismiss(animated:true)}
-            step("S search",2.5){chat.dismiss(animated:false);chat.startHunt()}
-            step("S words",2){chat.lookHunt("погода")}
-            step("S older",1.2){chat.lookStep(1)}
-            step("S older 2",1.2){chat.lookStep(1)}
-            step("S newer",1.2){chat.lookStep(-1)}
-            step("S far",2){chat.lookHunt("старое")}
-            step("S nothing",1.5){chat.lookHunt("ффф")}
-            step("S search off",1.5){chat.endHunt()}
-            step("S walls",2){self.nativeAction("wallpapers","")}
-            step("S walls back",2){self.closeProfile()}
-            step("S light",2){js("look('light');look('wall',12)")}
-            step("S light letter",1.5){chat.lookType("Привет")}
-            step("S light menu",2){chat.lookMenu()}
-            step("S light search",2.5){chat.dismiss(animated:false);chat.startHunt();chat.lookHunt("погода")}
-            step("S light search off",1.5){chat.endHunt()}
-            step("S light up",1.5){chat.lookUp()}
-            step("S wipe",1.5){self.nativeAction("wipe","")}
-            step("S block",2){self.nativeAction("block","")}
-            step("S unblock",2){js("look('unblock')")}
-            step("S end",20){}
+            step("S wait",2){}
+            step("S days",3){js("look('dark');look('wall',1);look('days')")}
+            step("S typing",2){js("look('typing',true)")}
+            step("S typing off",1.5){js("look('typing',false)")}
+            step("S letter",2){chat.lookType("П")}
+            step("S no letter",1.5){chat.lookType("")}
+            step("S menu",3){chat.lookMenu()}
+            step("S menu off",2){chat.dismiss(animated:true)}
+            step("S search",4){chat.startHunt()}
+            step("S words",3){chat.lookHunt("погода")}
+            step("S older",2.5){chat.lookStep(1)}
+            step("S older 2",2.5){chat.lookStep(1)}
+            step("S newer",2.5){chat.lookStep(-1)}
+            step("S far",3){chat.lookHunt("старое")}
+            step("S nothing",2.5){chat.lookHunt("ффф")}
+            step("S search off",2){chat.endHunt()}
+            step("S walls",2.5){self.nativeAction("wallpapers","")}
+            step("S walls back",3){self.closeProfile()}
+            step("S light",4){js("look('light');look('wall',12)")}
+            step("S light search",3){chat.startHunt()}
+            step("S light words",3){chat.lookHunt("погода")}
+            step("S light search off",2){chat.endHunt()}
+            step("S light menu",3){chat.lookMenu()}
+            step("S light menu off",2){chat.dismiss(animated:true)}
+            step("S wipe",2.5){self.nativeAction("wipe","")}
+            step("S end",2){}
             return
         }
         if Look.part=="photos" {
