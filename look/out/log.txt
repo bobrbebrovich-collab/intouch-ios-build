@@ -1,8 +1,34 @@
-12:08:39
-com.intouch.look: 17338
+12:29:15
+com.intouch.look: 12203
 Recording started
-17338	0	UIKitApplication:com.intouch.look[f68a][rb-legacy]
-17338	0	UIKitApplication:com.intouch.look[f68a][rb-legacy]
+S wait: 2.14 s, main thread 0.13 s
+S days: 3.13 s, main thread 0.88 s
+S typing: 2.09 s, main thread 0.03 s
+S typing off: 1.51 s, main thread 0.08 s
+S letter: 2.29 s, main thread 0.20 s
+S no letter: 1.59 s, main thread 0.05 s
+S menu: 4.79 s, main thread 0.90 s
+S menu off: 2.22 s, main thread 0.43 s
+S search: 20.26 s, main thread 1.73 s
+S words: 3.20 s, main thread 0.27 s
+S older: 2.60 s, main thread 0.22 s
+S older 2: 2.60 s, main thread 0.23 s
+S newer: 2.64 s, main thread 0.22 s
+S far: 17.81 s, main thread 0.22 s
+S nothing: 2.67 s, main thread 0.08 s
+S search off: 2.49 s, main thread 0.48 s
+S walls: 2.63 s, main thread 0.08 s
+S walls back: 3.15 s, main thread 0.07 s
+S light: 4.20 s, main thread 0.63 s
+S light search: 3.41 s, main thread 0.83 s
+S light words: 3.17 s, main thread 0.51 s
+S light search off: 2.36 s, main thread 0.36 s
+S light menu: 3.20 s, main thread 0.49 s
+S light menu off: 2.08 s, main thread 0.19 s
+S wipe: 2.52 s, main thread 0.04 s
+S end: 2.10 s, main thread 0.00 s
+DONE
+12203	0	UIKitApplication:com.intouch.look[cb1a][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -10,10 +36,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 6520
-drwxr-xr-x  6 runner  staff      192 Dec 25 12:10 .
-drwxr-xr-x  8 runner  staff      256 Dec 25 11:55 ..
--rw-r--r--  1 runner  staff     9864 Dec 25 11:55 devices.txt
--rw-r--r--  1 runner  staff  2233723 Dec 25 12:10 final.mov
--rw-r--r--@ 1 runner  staff  1085138 Dec 25 12:10 final.png
--rw-r--r--  1 runner  staff      350 Dec 25 12:10 log.txt
+total 10568
+drwxr-xr-x  6 runner  staff      192 Dec 25 12:31 .
+drwxr-xr-x  8 runner  staff      256 Dec 25 12:17 ..
+-rw-r--r--  1 runner  staff     9864 Dec 25 12:17 devices.txt
+-rw-r--r--  1 runner  staff  4306761 Dec 25 12:31 final.mov
+-rw-r--r--@ 1 runner  staff  1084083 Dec 25 12:31 final.png
+-rw-r--r--  1 runner  staff     1293 Dec 25 12:31 log.txt
