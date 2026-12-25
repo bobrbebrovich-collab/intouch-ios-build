@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="pill" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="looks" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -55,6 +55,34 @@ extension InTouchViewController {
             step("I light fling",2){chat.lookFling(-4000)}
             step("I green",2){js("look('wall',12)")}
             step("I blue",20){js("look('wall',11)")}
+            return
+        }
+        if Look.part=="looks" {
+            Look.handOverScrolling()
+            step("L days",3){js("look('dark');look('wall',1);look('days')")}
+            step("L plus",3){chat.lookPlus()}
+            step("L plus off",1.5){chat.dismiss(animated:true)}
+            step("L sent slow",3.5,0.2){chat.lookSend("С полётом")}
+            step("L reply bar",2){chat.lookReply()}
+            step("L reply off",1){chat.lookReplyOff()}
+            step("L theme",2){js("look('extra',{theme:'berry',mineFill:'#8a28e6'})")}
+            step("L fling",2){chat.lookFling(-3000)}
+            step("L back",2){chat.lookFling(5200)}
+            step("L still",2){js("look('extra',{sway:false,bounce:false})")}
+            step("L still fling",2.5){chat.lookFling(-3000)}
+            step("L still back",2.5){chat.lookFling(5200)}
+            step("L still older",3){chat.startHunt()}
+            step("L still older off",2){chat.endHunt()}
+            step("L side",1){js("look('extra',{motion:false})")}
+            step("L side mine slow",3.5,0.2){chat.lookSend("Выезжает сбоку, и это сообщение длиннее одной строки")}
+            step("L side theirs slow",3.5,0.2){js("look('in')")}
+            step("L side real",1.5){chat.lookSend("Ок")}
+            step("L side real in",1.5){js("look('in')")}
+            step("L side photo",1.5){chat.lookPick("")}
+            step("L side photo slow",3.5,0.2){chat.lookSend("")}
+            step("L light",2){js("look('light')")}
+            step("L light plus",3){chat.lookPlus()}
+            step("L end",1){chat.dismiss(animated:false)}
             return
         }
         if Look.part=="pill" {
@@ -163,6 +191,9 @@ extension InTouchViewController {
     }
 }
 extension NativeChatController {
+    fileprivate func lookPlus(){chooseAttachment()}
+    fileprivate func lookReply(){if let p=table.indexPathsForVisibleRows?.last {reply(rows[p.row])}}
+    fileprivate func lookReplyOff(){cancelReply()}
     fileprivate func lookMenu(){if #available(iOS 17.4,*) {dots.performPrimaryAction()}}
     fileprivate func lookHunt(_ t:String){huntInput.text=t;huntTyped()}
     fileprivate func lookStep(_ n:Int){if n>0 {huntOlder()} else {huntNewer()}}

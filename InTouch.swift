@@ -1020,9 +1020,19 @@ private final class NativeBubbleCell:UITableViewCell {
     }
     // One light blue to blue wash lies over the whole screen; the bubble shows its part of it.
     weak var washSpace:UIView?
+    // Standing still: the colours go down and back up again along the list, so a message keeps its own shade while it is scrolled.
+    var washRest:(()->CGFloat?)?,washAll:[CGColor]=[]
     func paintWash(){
         guard !outgoingGradient.isHidden,bubble.bounds.height>1,let space=washSpace,space.bounds.height>1 else{return}
         let height=space.bounds.height
+        if let rest=washRest {
+            guard let at=rest() else{return}
+            let part=(at/height).rounded(.down),size=bubble.bounds.height,back=Array(washAll.reversed()),odd=Int(part)%2 != 0
+            CATransaction.begin();CATransaction.setDisableActions(true)
+            outgoingGradient.locations=nil;outgoingGradient.colors=odd ? back+washAll:washAll+back
+            outgoingGradient.startPoint=CGPoint(x:0.5,y:(part*height-at)/size);outgoingGradient.endPoint=CGPoint(x:0.5,y:((part+2)*height-at)/size)
+            CATransaction.commit();return
+        }
         let top=bubble.convert(CGPoint.zero,to:space).y,h=bubble.bounds.height
         CATransaction.begin();CATransaction.setDisableActions(true)
         outgoingGradient.startPoint=CGPoint(x:0.5,y:-top/h);outgoingGradient.endPoint=CGPoint(x:0.5,y:(height-top)/h)
@@ -1030,7 +1040,7 @@ private final class NativeBubbleCell:UITableViewCell {
     }
     // The list moves up by some distance: the wash of a bubble glides with it instead of jumping to its new part at once.
     func glideWash(by shift:CGFloat,duration:TimeInterval,timing:CAMediaTimingFunction){
-        guard !outgoingGradient.isHidden,bubble.bounds.height>1,abs(shift)>0.25 else{return}
+        guard !outgoingGradient.isHidden,washRest==nil,bubble.bounds.height>1,abs(shift)>0.25 else{return}
         let step=shift/bubble.bounds.height
         for (key,point) in [("startPoint",outgoingGradient.startPoint),("endPoint",outgoingGradient.endPoint)] {
             let a=CABasicAnimation(keyPath:key);a.fromValue=NSValue(cgPoint:CGPoint(x:point.x,y:point.y-step));a.toValue=NSValue(cgPoint:point);a.duration=duration;a.timingFunction=timing
@@ -1287,6 +1297,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var swipeMessage:NativeMessage?, swipeReady=false
     private let topMask=CAGradientLayer(), bottomMask=CAGradientLayer()
     private var appearanceKey=""
+    // Chosen on the "Animations" page: the jelly while scrolling, the flight of messages, the gradient that moves with the screen.
+    private var bounce=true,flyMotion=true,sway=true,stayShift:CGFloat=0
     private var latestPayload:[String:Any]=[:]
     private var pendingNativeCount=0
     private var pendingNativeDeadline:TimeInterval=0
@@ -1497,13 +1509,15 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if !optimistic && sendAnimator != nil {deferredPayload=data;return}
         if !optimistic {pendingNativeCount=0}
         latestPayload=data
+        bounce=data["bounce"] as? Bool ?? true;flyMotion=data["motion"] as? Bool ?? true;if !bounce {calmJelly()}
+        sway=data["sway"] as? Bool ?? true
         attachmentThumbnail.accessibilityLabel=word("view","Preview photo")
         attachmentClose.accessibilityLabel=word("remove","Remove photo")
         let dark=data["dark"] as? Bool ?? false
         let wall=(data["wall"] as? NSNumber)?.intValue ?? 0
         let icons=(data["wallIcons"] as? Bool ?? true) ? 1:0
         let wallpaperKey="\(dark ? "dark":"light")-\(wall)-\(icons)"
-        let themeKey=wallpaperKey+"|"+(data["accent"] as? String ?? "")
+        let themeKey=wallpaperKey+"|"+(data["accent"] as? String ?? "")+"|"+(data["theme"] as? String ?? "")+(sway ? "":"|still")
         let themeChanged=themeKey != appearanceKey
         if themeChanged {
         appearanceKey=themeKey
@@ -1540,7 +1554,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if glassViews.count==surfaces.count {
             for (i,r) in [(1,CGFloat(22)),(3,20),(4,20),(6,21),(8,20)] where nativeLiquid(glassViews[i],radius:r) {surfaces[i].layer.borderWidth=0;glassRims[i].isHidden=true}
         }
-        replyBar.backgroundColor = .clear;replyRail.backgroundColor=accent;replyTitle.textColor=accent;replyText.textColor=ink.withAlphaComponent(0.82);replyClose.setImage(nativeCross(18,dark),for:.normal);attachmentClose.setImage(nativeCross(20,true),for:.normal)
+        replyBar.backgroundColor = .clear;replyRail.backgroundColor=accent;replyTitle.textColor=accent;replyText.textColor=ink.withAlphaComponent(0.82);replyClose.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:13,weight:.semibold)),for:.normal);replyClose.tintColor = .secondaryLabel;attachmentClose.setImage(nativeCross(20,true),for:.normal)
         let material=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight)
         for glass in [topGlass,bottomGlass] {glass.backgroundColor = .clear;glass.effect=material;glass.alpha=1}
         // The bar is a blur; a light tint keeps the name readable when messages pass under it.
@@ -1632,8 +1646,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 guard !UIAccessibility.isReduceMotionEnabled else {refreshSend();hasApplied=true;return}
                 var moving:[NativeBubbleCell]=[]
                 // Telegram's send curves: up along one, sideways along the other.
-                let duration:TimeInterval=0.32
-                let timing=CAMediaTimingFunction(controlPoints:0.1992,0.0106,0.2792,0.9103),sideways=CAMediaTimingFunction(controlPoints:0.23,1,0.32,1)
+                // Without the animation the message comes from its own side of the screen, together with the list.
+                let duration:TimeInterval=flyMotion ? 0.32:0.3,rise=flyMotion ? (CGPoint(x:0.1992,y:0.0106),CGPoint(x:0.2792,y:0.9103)):(CGPoint(x:0.3,y:0.15),CGPoint(x:0.15,y:1))
+                let timing=CAMediaTimingFunction(controlPoints:Float(rise.0.x),Float(rise.0.y),Float(rise.1.x),Float(rise.1.y)),sideways=CAMediaTimingFunction(controlPoints:0.23,1,0.32,1)
                 func layerMotion(_ layer:CALayer,_ key:String,_ from:Any,_ to:Any){let a=CABasicAnimation(keyPath:key);a.fromValue=from;a.toValue=to;a.duration=duration;a.timingFunction=timing;a.preferredFrameRateRange=CAFrameRateRange(minimum:80,maximum:120,preferred:120);layer.add(a,forKey:"it257-send-"+key)}
                 let flightGeneration=sendSourceGeneration
                 CATransaction.begin()
@@ -1682,8 +1697,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 if end.width>0 && end.height>0 {
                     let isPhoto = !rows[old].photo.isEmpty
                     // Text: the field and the bubble share their bottom edge at the start. Photo: it grows from its preview.
-                    let dx:CGFloat=isPhoto ? source.frame.midX-end.midX:0
-                    let dy:CGFloat=isPhoto ? source.frame.midY-end.midY:source.frame.maxY-end.maxY
+                    let dx:CGFloat = !flyMotion ? view.bounds.width-end.minX+12:isPhoto ? source.frame.midX-end.midX:0
+                    let dy:CGFloat = !flyMotion ? listShift:isPhoto ? source.frame.midY-end.midY:source.frame.maxY-end.maxY
                     lastFlightDX=dx;lastFlightDY=dy
                     // Move the real, fully rendered bubble above the composer. Never replace it with a second
                     // rendered copy at the finish. This preserves the exact text, quote, tick and tail.
@@ -1699,11 +1714,11 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                         host=template
                     }
                     host.bubble.removeFromSuperview();host.bubble.frame=flight.bounds;host.bubble.alpha=1;host.quoteBox.alpha=1;flight.addSubview(host.bubble)
-                    let flightScale:CGFloat=isPhoto ? min(1,max(0.2,source.frame.width/end.width)):1
-                    flyingRow=old;flyingCell=flight;view.addSubview(flight);host.paintWash()
+                    let flightScale:CGFloat=isPhoto && flyMotion ? min(1,max(0.2,source.frame.width/end.width)):1
+                    flyingRow=old;flyingCell=flight;if flyMotion {view.addSubview(flight)} else {view.insertSubview(flight,aboveSubview:table)};host.paintWash()
                     let originTransform=CGAffineTransform(translationX:dx,y:dy).scaledBy(x:flightScale,y:flightScale)
                     layerMotion(flight.layer,"transform",NSValue(caTransform3D:CATransform3DMakeAffineTransform(originTransform)),NSValue(caTransform3D:CATransform3DIdentity))
-                    if !isPhoto {
+                    if !isPhoto && flyMotion {
                         let from:CGRect=source.frame.offsetBy(dx:-end.minX,dy:-end.minY-dy)
                         let textX:CGFloat=from.minX+12-textFrame.minX,textY:CGFloat=from.minY+9-textFrame.minY
                         var quoteFrom:CGPoint?=nil
@@ -1734,7 +1749,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 if oldGlassFrame.height>1 && finalGlassFrame.height>1 && abs(oldGlassFrame.minY-finalGlassFrame.minY)>0.5 {
                     bottomGlass.frame=oldGlassFrame;fitBottomMask()
                 }
-                let animator=UIViewPropertyAnimator(duration:duration,controlPoint1:CGPoint(x:0.1992,y:0.0106),controlPoint2:CGPoint(x:0.2792,y:0.9103)) {
+                let animator=UIViewPropertyAnimator(duration:duration,controlPoint1:rise.0,controlPoint2:rise.1) {
                     self.bottomGlass.frame=finalGlassFrame;self.fitBottomMask()
                     for item in [self.attach,self.sendButton] {item.transform = .identity}
                 }
@@ -1747,7 +1762,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 rows=next;lastRowsKey=key;coveredRow=nil;huntHits=huntHits.map{$0+grown}
                 UIView.performWithoutAnimation {
                     self.table.reloadData();self.table.layoutIfNeeded();self.updateBottomInset()
-                    self.table.setContentOffset(CGPoint(x:0,y:self.table.contentSize.height-below),animated:false);self.table.layoutIfNeeded()
+                    if !self.sway {self.stayShift -= self.table.rectForRow(at:IndexPath(row:grown,section:0)).minY}
+                    self.table.setContentOffset(CGPoint(x:0,y:self.table.contentSize.height-below),animated:false);self.table.layoutIfNeeded();self.paintWashes()
                 }
             } else if hasApplied && next.count>old && prefixStable && next[old...].allSatisfy({!$0.mine}) {
                 // Keep the new rows in the actual table; never animate independent bubbles.
@@ -1847,7 +1863,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var jellyLink:CADisplayLink?,jellyStretch:CGFloat=0,jellySpeed:CGFloat=0,jellyPull:CGFloat=0,jellyOffset:CGFloat=0,jellyTime:CFTimeInterval=0
     private var scrolledByHand:Bool {table.isDragging || table.isDecelerating}
     private func wakeJelly(){
-        guard jellyLink==nil,scrolledByHand,sendAnimator==nil,!jumping,view.window != nil,!UIAccessibility.isReduceMotionEnabled else{return}
+        guard bounce,jellyLink==nil,scrolledByHand,sendAnimator==nil,!jumping,view.window != nil,!UIAccessibility.isReduceMotionEnabled else{return}
         jellyOffset=table.contentOffset.y;jellyTime=0;jellyPull=0
         let link=CADisplayLink(target:self,selector:#selector(jellyFrame(_:)))
         link.preferredFrameRateRange=CAFrameRateRange(minimum:80,maximum:120,preferred:120)
@@ -2222,8 +2238,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private func incomingBubbleMotion(_ cell:NativeBubbleCell,holding:Bool){
         // Presentation-only translation keeps layoutSubviews from ever modifying bubble geometry.
         let duration:CFTimeInterval=holding ? 1:0.36
-        let x=CABasicAnimation(keyPath:"transform.translation.x");x.fromValue = -4;x.toValue=holding ? -4:0;x.duration=duration
-        let y=CABasicAnimation(keyPath:"transform.translation.y");y.fromValue = 12;y.toValue=holding ? 12:0;y.duration=duration
+        let x=CABasicAnimation(keyPath:"transform.translation.x");let away:CGFloat=flyMotion ? -4:-(holding || cell.bubble.frame.maxX<1 ? view.bounds.width:cell.bubble.frame.maxX+12);x.fromValue=away;x.toValue=holding ? away:0;x.duration=duration
+        let y=CABasicAnimation(keyPath:"transform.translation.y");let low:CGFloat=flyMotion ? 12:0;y.fromValue=low;y.toValue=holding ? low:0;y.duration=duration
         let group=CAAnimationGroup();group.animations=[x,y];group.duration=duration;group.timingFunction=CAMediaTimingFunction(controlPoints:0.22,0.60,0.24,1)
         if holding {group.fillMode = .both;group.isRemovedOnCompletion=false}
         cell.bubble.layer.removeAnimation(forKey:"it255-incoming");cell.bubble.layer.add(group,forKey:"it255-incoming")
@@ -2241,8 +2257,12 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let cell=tableView.dequeueReusableCell(withIdentifier:"bubble",for:indexPath) as! NativeBubbleCell
         askPhoto(indexPath.row);configureCell(cell,indexPath.row);cell.bubble.alpha=flyingRow==indexPath.row ? 0:1;cell.bubble.transform = .identity;if incomingPending.contains(indexPath.row){incomingBubbleMotion(cell,holding:true)};return cell
     }
+    private func restTop(_ index:Int)->CGFloat? {
+        guard rows.indices.contains(index),table.numberOfRows(inSection:0)==rows.count,let l=layoutCache[index] else{return nil}
+        return table.rectForRow(at:IndexPath(row:index,section:0)).minY+l.bubble.minY+stayShift
+    }
     private func flags(_ index:Int)->(Bool,Bool,Bool){let m=rows[index];let day=index==0 || m.parted(from:rows[index-1]);let start=day || rows[index-1].mine != m.mine;let end=stableRunEnds.indices.contains(index) ? stableRunEnds[index] : true;return(day,start,end)}
-    private func configureCell(_ cell:NativeBubbleCell,_ index:Int,animatedRead:Bool=false){guard rows.indices.contains(index) else{return};let (day,start,end)=flags(index);cell.ready=layoutCache[index].map{(layoutCacheWidth,$0)};cell.dayLabel.alpha=coveredRow==index ? 0:1;cell.washSpace=view;cell.configure(rows[index],day:day,start:start,end:end,inColor:inColor,outColor:outColor,ink:ink,accent:accent,outgoingMeta:outgoingMeta,dark:darkMode,wash:wash,animatedRead:animatedRead)}
+    private func configureCell(_ cell:NativeBubbleCell,_ index:Int,animatedRead:Bool=false){guard rows.indices.contains(index) else{return};let (day,start,end)=flags(index);cell.ready=layoutCache[index].map{(layoutCacheWidth,$0)};cell.dayLabel.alpha=coveredRow==index ? 0:1;cell.washSpace=view;cell.washAll=wash;cell.washRest=sway ? nil:{[weak self] in self?.restTop(index)};cell.configure(rows[index],day:day,start:start,end:end,inColor:inColor,outColor:outColor,ink:ink,accent:accent,outgoingMeta:outgoingMeta,dark:darkMode,wash:wash,animatedRead:animatedRead)}
     func tableView(_ tableView:UITableView,heightForRowAt indexPath:IndexPath)->CGFloat{let w=tableView.bounds.width;if abs(layoutCacheWidth-w)>0.5 {layoutCacheWidth=w;layoutCache.removeAll(keepingCapacity:true)};if let cached=layoutCache[indexPath.row]{return cached.height};let (day,start,_)=flags(indexPath.row);let l=NativeBubbleLayout.calculate(rows[indexPath.row],width:w,showDay:day,start:start);layoutCache[indexPath.row]=l;return l.height}
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard scrollView === table else{return}
@@ -2437,11 +2457,12 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         }
     }
     @objc private func chooseAttachment(){
-        let a=UIAlertController(title:nil,message:nil,preferredStyle:.actionSheet);a.overrideUserInterfaceStyle=darkMode ? .dark:.light
-        a.addAction(UIAlertAction(title:word("photos","Photo library"),style:.default){[weak self] _ in self?.pick(.photoLibrary)})
-        if UIImagePickerController.isSourceTypeAvailable(.camera){a.addAction(UIAlertAction(title:word("camera","Camera"),style:.default){[weak self] _ in self?.pick(.camera)})}
-        a.addAction(UIAlertAction(title:word("more","More (original chat)"),style:.default){[weak self] _ in self?.action?("legacy","")})
-        a.addAction(UIAlertAction(title:word("cancel","Cancel"),style:.cancel));a.popoverPresentationController?.sourceView=attach;a.popoverPresentationController?.sourceRect=attach.bounds;present(a,animated:true)
+        var list:[(String,()->Void)]=[]
+        if UIImagePickerController.isSourceTypeAvailable(.camera){list.append((word("camera","Camera"),{[weak self] in self?.pick(.camera)}))}
+        list.append((word("photos","Photo library"),{[weak self] in self?.pick(.photoLibrary)}))
+        list.append((word("more","More (original chat)"),{[weak self] in self?.action?("legacy","")}))
+        let panel=NativePanel(list,cancel:word("cancel","Cancel"),dark:darkMode,accent:accent)
+        present(panel,animated:true)
     }
     private func pick(_ type:UIImagePickerController.SourceType){guard UIImagePickerController.isSourceTypeAvailable(type) else{return};let p=UIImagePickerController();p.sourceType=type;p.delegate=self;present(p,animated:true)}
     func imagePickerControllerDidCancel(_ picker:UIImagePickerController){picker.dismiss(animated:true)}
@@ -2464,6 +2485,40 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     }
 }
 
+
+// Choices on the system's own sheet at the bottom of the screen.
+private final class NativePanel:UIViewController {
+    private let list:[(String,()->Void)],cancel:String,accent:UIColor
+    init(_ list:[(String,()->Void)],cancel:String,dark:Bool,accent:UIColor){
+        self.list=list;self.cancel=cancel;self.accent=accent;super.init(nibName:nil,bundle:nil)
+        overrideUserInterfaceStyle=dark ? .dark:.light;modalPresentationStyle = .pageSheet
+        if let sheet=sheetPresentationController {
+            let tall=CGFloat(list.count)*60+100
+            if #available(iOS 16.0,*) {sheet.detents=[.custom{_ in tall}]} else {sheet.detents=[.medium()]}
+            sheet.prefersGrabberVisible=true
+            if !nativeHasGlass {sheet.preferredCornerRadius=26}
+        }
+    }
+    required init?(coder:NSCoder){fatalError()}
+    private func button(_ title:String,_ bold:Bool,_ tag:Int)->UIButton {
+        let b=UIButton(type:.system);b.setTitle(title,for:.normal);b.tag=tag
+        b.titleLabel?.font = .systemFont(ofSize:18,weight:bold ? .semibold:.medium);b.setTitleColor(bold ? accent:.label,for:.normal)
+        b.backgroundColor=UIColor.label.withAlphaComponent(0.08);b.layer.cornerRadius=18;b.layer.cornerCurve = .continuous
+        b.heightAnchor.constraint(equalToConstant:52).isActive=true;b.addTarget(self,action:#selector(chosen(_:)),for:.touchUpInside)
+        return b
+    }
+    override func viewDidLoad(){
+        super.viewDidLoad();if !nativeHasGlass {view.backgroundColor = .systemGroupedBackground}
+        let stack=UIStackView(arrangedSubviews:list.indices.map{button(list[$0].0,false,$0)}+[button(cancel,true,-1)])
+        stack.axis = .vertical;stack.spacing=8;stack.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(stack)
+        if stack.arrangedSubviews.count>1 {stack.setCustomSpacing(14,after:stack.arrangedSubviews[stack.arrangedSubviews.count-2])}
+        NSLayoutConstraint.activate([stack.topAnchor.constraint(equalTo:view.topAnchor,constant:26),stack.leadingAnchor.constraint(equalTo:view.leadingAnchor,constant:16),stack.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-16)])
+    }
+    @objc private func chosen(_ b:UIButton){
+        let go=list.indices.contains(b.tag) ? list[b.tag].1:nil
+        dismiss(animated:true){go?()}
+    }
+}
 
 private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGestureRecognizerDelegate {
     private let scroll=UIScrollView(),page=UIView(),photo=UIImageView(),close=UIButton(type:.system),shade=UIView()
