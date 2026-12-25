@@ -60,6 +60,8 @@ extension InTouchViewController {
         if Look.part=="bare" {
             Look.handOverScrolling()
             step("B dark",2.5){js("look('dark');look('wall',1);look('days')")}
+            step("B photos",3){js("look('fill');look('photos')")}
+            step("B days",2){js("look('days')")}
             step("B dark up",2.5){chat.lookFling(-900)}
             step("B dark drawing",2.5){js("look('wall',77)")}
             step("B dark photo",2.5){js("look('wall',79)")}
