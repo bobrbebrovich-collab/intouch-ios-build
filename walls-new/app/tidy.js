@@ -1,0 +1,22 @@
+// Even, symmetric versions of the drawings that came out crooked; they go over the ones in the theme files
+const {P,C,E,R,G,rot,mir,dots,spark,star,heart}=require('./pen');
+const cut=(m,...parts)=>{for(const p of parts){if(!m.includes(p))throw Error('no part '+p.slice(0,60));m=m.replace(p,'')}return m};
+module.exports=lib=>{const L=lib;
+ L.chat.plane=G(mir(P('M50 2L5 84L40 70Z','b'))+P('M50 2L40 70L50 92L60 70Z','b'),'rotate(45 50 50)');
+ L.chat.globe=C(46,44,38,'b')+E(46,44,17,38,'')+P('M46 6V82M8 44H84','')+P('M14.500 24Q46 34 77.500 24M14.500 64Q46 54 77.500 64','t')+P('M62 60H92Q98 60 98 66V80Q98 86 92 86H76L66 95V86H62Q56 86 56 80V66Q56 60 62 60Z','b')+dots([[68,73],[77,73],[86,73]],2.200);
+ L.sea.octopus=cut(L.sea.octopus,P('M20 66L18 62M15 72L11 71M30 74L26 72M28 81L24 81M70 74L74 72M72 81L76 81M80 66L82 62M85 72L89 71M44 74L41 74M43 82L40 83M56 74L59 74M57 82L60 83','t'));
+ L.travel.mount=cut(L.travel.mount,P('M10 86L14 74L18 86ZM18 86L23 70L28 86ZM78 86L82 74L86 86Z','b'),P('M14 86V90M23 86V90M82 86V90M6 93H40M62 93H94','t'))+P('M14 94H44M58 94H86','t');
+ L.travel.aero=G(mir(P('M43 26L4 54V62L43 50Z','b')+P('M45 76L32 88V94L50 89Z','b')+R(24,35,7,13,3.500,'b'))+P('M50 2C56 6 57.500 14 57.500 26L55 80L50 94L45 80L42.500 26C42.500 14 44 6 50 2Z','b')+P('M45 14Q50 10 55 14',''),'rotate(45 50 50)');
+ L.summer.brolly=cut(L.summer.brolly,P('M14 88C10 80 18 78 22 84L34 92M70 90L74 80H86L90 90','t'));
+ L.sweet.jar=cut(L.sweet.jar,P('M80 40V56','t'));
+ L.sweet.cake=P('M4 50L70 22L96 44V82L10 94Z','b')+P('M4 50L96 44','')+P('M7 68L96 60M9 76L96 67','t')+P('M4 50C8 60 14 58 16 52C20 62 28 60 30 50C36 60 44 58 46 49C52 58 60 56 62 47C68 56 76 54 78 46C84 54 92 52 96 44','b')+C(69,17,9,'b')+P('M69 8Q71 0 79 -2','')+P('M64 16Q65 12 69 12','t');
+ L.sweet.cookie=C(50,50,42,'b')+C(50,50,36.500,'t')+[[38,32],[62,30],[72,50],[50,51],[29,53],[42,71],[63,69]].map(([x,y],i)=>C(x,y,i%2?4.500:5.500,'b')).join('')+dots([[50,38,1.200],[60,42,1.200],[40,44,1.200],[53,62,1.200],[32,64,1.200]],1);
+ L.magic.caul=cut(L.magic.caul,P('M42 68H58L62 78L50 86L38 78Z','t'));
+ L.magic.cat=cut(L.magic.cat,P('M44 14A9 9 0 1 0 58 14A8 8 0 0 1 44 14Z','b'));
+ L.tale.fox=cut(L.tale.fox,P('M8 74C14 70 20 74 24 80M92 74C86 70 80 74 76 80','t'));
+ L.tale.hedge=cut(L.tale.hedge,C(69,57,5,'b'),P('M67 57Q69 54 71 56','h'))+P('M64 58C62 51 70 48 73 54','');
+ L.pets.bowl=cut(L.pets.bowl,P('M20 84C24 76 34 80 36 88C46 80 60 80 66 88C70 80 78 78 82 82','t'))+P('M23 80Q50 74 77 80','t');
+ L.pets.house=L.pets.house.replace(/<g transform="translate\((24|76) 70\) scale\(0?\.62\)">.*?<\/g>/g,'');
+ L.garden.daisy=P('M50 50C51 68 49 84 50 100','')+P('M50 92C58 76 72 74 84 76C78 92 64 97 50 92ZM50 84C42 70 28 68 16 70C22 86 36 90 50 84Z','b')+rot(12,50,34,P('M46 23C43 14 45 5 50 2C55 5 57 14 54 23Z','b'))+C(50,34,11.500,'b')+C(50,34,6,'t');
+ L.garden.rose=P('M50 54C51 70 49 86 50 100','')+mir(P('M50 90C42 74 28 72 16 74C22 90 36 95 50 90Z','b'))+mir(P('M50 60C24 60 16 38 22 18C32 20 40 26 50 36Z','b'))+P('M50 60C30 52 30 26 50 6C70 26 70 52 50 60Z','b')+P('M50 60V34M50 46L42 38M50 46L58 38','t');
+ return L};

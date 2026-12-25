@@ -2,3 +2,5 @@
 *.png
 *.zip
 preview/*.jpg
+app/out/
+app/thumbs/
