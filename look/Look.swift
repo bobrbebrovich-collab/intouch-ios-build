@@ -61,32 +61,22 @@ extension InTouchViewController {
             Look.handOverScrolling()
             step("S wait",2){}
             step("S days",3){js("look('dark');look('wall',1);look('days')")}
-            step("S typing",2){js("look('typing',true)")}
-            step("S typing off",1.5){js("look('typing',false)")}
-            step("S letter",2){chat.lookType("П")}
-            step("S no letter",1.5){chat.lookType("")}
-            step("S fling up",3){chat.lookFling(-5200)}
-            step("S fling down",3){chat.lookFling(5200)}
-            step("S sent slow",5,0.3){chat.lookSend("Привет, как дела?")}
-            step("S menu",3){chat.lookMenu()}
-            step("S menu off",2){chat.dismiss(animated:true)}
-            step("S search",4){chat.startHunt()}
+            step("S search",5){chat.startHunt()}
             step("S words",3){chat.lookHunt("погода")}
-            step("S older",2.5){chat.lookStep(1)}
-            step("S older 2",2.5){chat.lookStep(1)}
-            step("S newer",2.5){chat.lookStep(-1)}
-            step("S far",3){chat.lookHunt("старое")}
-            step("S nothing",2.5){chat.lookHunt("ффф")}
+            step("S far slow",8,0.12){chat.lookHunt("старое")}
+            step("S far there",2){}
+            step("S near slow",8,0.12){chat.lookHunt("согласен")}
             step("S search off",2){chat.endHunt()}
-            step("S walls",2.5){self.nativeAction("wallpapers","")}
-            step("S walls back",3){self.closeProfile()}
+            step("S far again",3){chat.startHunt();chat.lookHunt("старое")}
+            step("S off",2){chat.endHunt()}
+            step("S jump slow",8,0.12){chat.jumpToLatest()}
+            step("S jump there",2){}
             step("S light",4){js("look('light');look('wall',12)")}
             step("S light search",3){chat.startHunt()}
-            step("S light words",3){chat.lookHunt("погода")}
-            step("S light search off",2){chat.endHunt()}
-            step("S light menu",3){chat.lookMenu()}
-            step("S light menu off",2){chat.dismiss(animated:true)}
-            step("S wipe",2.5){self.nativeAction("wipe","")}
+            step("S light far slow",8,0.12){chat.lookHunt("старое")}
+            step("S light off",2){chat.endHunt()}
+            step("S light jump slow",8,0.12){chat.jumpToLatest()}
+            step("S menu",3){chat.lookMenu()}
             step("S end",2){}
             return
         }

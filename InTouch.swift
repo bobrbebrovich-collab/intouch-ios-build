@@ -1335,7 +1335,15 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private let jump=NativeJumpButton(),datePill=NativeDatePill(),replyMark=NativeReplyMark()
     private var dayRows:[Int]=[],coveredRow:Int?
     private var dateActive=false,dateShown=false,dateGeneration=0
-    private var jumping=false,unseen=0
+    private var jumping=false,unseen=0,softEdges=false
+    // The system's edges belong to the list and would travel with it: while the list slides as a whole, still blurs stand in for them.
+    private func holdEdges(_ on:Bool){
+        guard softEdges else{return}
+        #if compiler(>=6.2)
+        if #available(iOS 26.0,*) {table.topEdgeEffect.isHidden=on;table.bottomEdgeEffect.isHidden=on}
+        #endif
+        topGlass.isHidden = !on;bottomGlass.isHidden = !on
+    }
     private var followDuration:CFTimeInterval=0.285,followSpring=false
     init(id:Int){chatID=id;super.init(nibName:nil,bundle:nil)}
     required init?(coder:NSCoder){fatalError()}
@@ -1470,7 +1478,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             attachmentBar.leadingAnchor.constraint(equalTo:field.leadingAnchor,constant:10),attachmentBar.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-10),attachmentBar.topAnchor.constraint(equalTo:replyBar.bottomAnchor),
             placeholder.leadingAnchor.constraint(equalTo:input.leadingAnchor,constant:12),placeholder.topAnchor.constraint(equalTo:input.topAnchor,constant:9)
         ])
-        if nativeSoftEdges(table,top:header,bottom:dock) {topGlass.isHidden=true;bottomGlass.isHidden=true}
+        softEdges=nativeSoftEdges(table,top:header,bottom:dock);holdEdges(false)
         let swipe=UIPanGestureRecognizer(target:self,action:#selector(panBack(_:)));swipe.delegate=self;view.addGestureRecognizer(swipe)
         let replySwipe=UIPanGestureRecognizer(target:self,action:#selector(swipeReply(_:)));replySwipe.maximumNumberOfTouches=1;replySwipe.delegate=self;table.addGestureRecognizer(replySwipe);table.panGestureRecognizer.require(toFail:replySwipe);table.panGestureRecognizer.require(toFail:swipe)
         let hold=UILongPressGestureRecognizer(target:self,action:#selector(holdMessage(_:)));table.addGestureRecognizer(hold)
@@ -1917,12 +1925,12 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         old.frame=CGRect(x:0,y:tableTop,width:table.bounds.width,height:travel);old.isUserInteractionEnabled=false
         view.insertSubview(old,aboveSubview:table)
         table.setContentOffset(CGPoint(x:0,y:target),animated:false);table.layoutIfNeeded()
-        table.isUserInteractionEnabled=false
+        table.isUserInteractionEnabled=false;holdEdges(true)
         table.transform=CGAffineTransform(translationX:0,y:travel)
         nativeGlide(0.45,{self.table.transform = .identity;old.transform=CGAffineTransform(translationX:0,y:-travel)}){[weak self] in
             old.removeFromSuperview()
-            guard let self=self else{return}
-            self.table.isUserInteractionEnabled=true;self.jumping=false
+            guard let self=self,self.leapOld==nil else{return}
+            self.holdEdges(false);self.table.isUserInteractionEnabled=true;self.jumping=false
             self.updateBottomInset();if self.bottomPinned {self.scrollBottom(animated:false)}
             self.refreshJump()
         }
@@ -2021,7 +2029,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         leapTurn += 1;let turn=leapTurn
         leapOld?.removeFromSuperview();leapOld=nil
         if !table.transform.isIdentity {table.layer.removeAllAnimations();table.transform = .identity}
-        table.isUserInteractionEnabled=true;jumping=false
+        table.isUserInteractionEnabled=true;jumping=false;holdEdges(false)
         stopIncomingFollow();incomingPending.removeAll();calmJelly()
         table.setContentOffset(table.contentOffset,animated:false);updateBottomInset()
         let middle=(header.bounds.height+dock.frame.minY)/2,from=table.contentOffset.y,end=bottomOffset()
@@ -2043,11 +2051,11 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         old.frame=CGRect(x:0,y:tableTop,width:table.bounds.width,height:table.bounds.height);old.isUserInteractionEnabled=false
         view.insertSubview(old,aboveSubview:table);leapOld=old;jumping=true
         table.setContentOffset(CGPoint(x:0,y:target),animated:false);table.layoutIfNeeded()
-        table.isUserInteractionEnabled=false;table.transform=CGAffineTransform(translationX:0,y:travel)
+        table.isUserInteractionEnabled=false;holdEdges(true);table.transform=CGAffineTransform(translationX:0,y:travel)
         nativeGlide(0.4,{self.table.transform = .identity;old.transform=CGAffineTransform(translationX:0,y:-travel)}){[weak self] in
             old.removeFromSuperview()
             guard let self=self,self.leapTurn==turn else{return}
-            self.leapOld=nil;self.table.isUserInteractionEnabled=true;self.jumping=false
+            self.leapOld=nil;self.holdEdges(false);self.table.isUserInteractionEnabled=true;self.jumping=false
             self.paintDate();self.refreshJump();light()
         }
     }
