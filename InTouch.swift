@@ -1302,12 +1302,12 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var glassViews:[UIVisualEffectView]=[],glassRims:[UIImageView]=[],wallNumber=0
     fileprivate let dots=UIButton(type:.system);private let crest=NativeCrest(),dotsGlyph=UIImageView()
     // Search in the chat: its own field above, a counter and two arrows below.
-    fileprivate let huntInput=UITextField();private let huntBox=UIView(),huntLens=UIImageView(),huntClose=UIButton(type:.custom)
+    fileprivate let huntInput=UITextField();private let huntBox=UIView(),huntLens=UIImageView(),huntClose=UIButton(type:.system),huntCloseGlyph=UIImageView()
     private let huntCount=UIView(),huntLabel=UILabel(),huntUp=UIButton(type:.system),huntUpGlyph=UIImageView(),huntDown=UIButton(type:.system),huntDownGlyph=UIImageView()
     private var hunting=false,huntText="",huntHits:[Int]=[],huntAt=0,huntTimer:Timer?,menuKey=""
     private var leapOld:UIView?,leapTurn=0
-    private var surfaces:[UIView] {[back,crest,attach,field,sendButton,dots,huntBox,huntCount,huntUp,huntDown]}
-    private var glyphs:[(Int,UIButton,UIImageView)] {[(0,back,backGlyph),(2,attach,attachGlyph),(5,dots,dotsGlyph),(8,huntUp,huntUpGlyph),(9,huntDown,huntDownGlyph)]}
+    private var surfaces:[UIView] {[back,crest,attach,field,sendButton,dots,huntBox,huntClose,huntCount,huntUp,huntDown]}
+    private var glyphs:[(Int,UIButton,UIImageView)] {[(0,back,backGlyph),(2,attach,attachGlyph),(5,dots,dotsGlyph),(7,huntClose,huntCloseGlyph),(9,huntUp,huntUpGlyph),(10,huntDown,huntDownGlyph)]}
     private let backGlyph=UIImageView(), attachGlyph=UIImageView(), sendGlyph=UIImageView()
     private var darkMode=false
     private var wallKey=""
@@ -1396,9 +1396,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for b in [back,crest,dots]{b.translatesAutoresizingMaskIntoConstraints=false;header.contentView.addSubview(b)}
         avatar.translatesAutoresizingMaskIntoConstraints=false;crest.addSubview(avatar)
         // the search bars
-        huntBox.layer.cornerRadius=21;huntClose.addTarget(self,action:#selector(endHunt),for:.touchUpInside)
+        huntBox.layer.cornerRadius=21;huntClose.layer.cornerRadius=21;huntCloseGlyph.image=sign("xmark",16);huntClose.addTarget(self,action:#selector(endHunt),for:.touchUpInside)
         huntLens.image=sign("magnifyingglass",16,.medium);huntLens.contentMode = .center
-        huntInput.font = .systemFont(ofSize:17);huntInput.returnKeyType = .search;huntInput.clearButtonMode = .never;huntInput.autocorrectionType = .no;huntInput.delegate=self;huntInput.addTarget(self,action:#selector(huntTyped),for:.editingChanged)
+        huntInput.font = .systemFont(ofSize:17);huntInput.returnKeyType = .search;huntInput.clearButtonMode = .whileEditing;huntInput.autocorrectionType = .no;huntInput.delegate=self;huntInput.addTarget(self,action:#selector(huntTyped),for:.editingChanged)
         huntLabel.font = .monospacedDigitSystemFont(ofSize:15,weight:.medium);huntLabel.textAlignment = .center;huntCount.layer.cornerRadius=20
         for (b,g,name,act) in [(huntUp,huntUpGlyph,"chevron.up",#selector(huntOlder)),(huntDown,huntDownGlyph,"chevron.down",#selector(huntNewer))] {b.layer.cornerRadius=20;b.clipsToBounds=true;g.image=sign(name,17);b.addTarget(self,action:act,for:.touchUpInside)}
         for v in [huntLens,huntInput] {v.translatesAutoresizingMaskIntoConstraints=false;huntBox.addSubview(v)}
@@ -1450,7 +1450,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             avatar.leadingAnchor.constraint(equalTo:crest.leadingAnchor,constant:5),avatar.centerYAnchor.constraint(equalTo:crest.centerYAnchor),avatar.widthAnchor.constraint(equalToConstant:36),avatar.heightAnchor.constraint(equalToConstant:36),
             titles.leadingAnchor.constraint(equalTo:avatar.trailingAnchor,constant:8),titles.centerYAnchor.constraint(equalTo:crest.centerYAnchor),titles.trailingAnchor.constraint(equalTo:crest.trailingAnchor,constant:-18),
             dots.trailingAnchor.constraint(equalTo:header.contentView.trailingAnchor,constant:-10),dots.widthAnchor.constraint(equalToConstant:42),dots.heightAnchor.constraint(equalToConstant:42),dots.centerYAnchor.constraint(equalTo:back.centerYAnchor),
-            huntBox.leadingAnchor.constraint(equalTo:header.contentView.leadingAnchor,constant:10),huntBox.trailingAnchor.constraint(equalTo:huntClose.leadingAnchor,constant:-2),huntBox.heightAnchor.constraint(equalToConstant:42),huntBox.centerYAnchor.constraint(equalTo:back.centerYAnchor),
+            huntBox.leadingAnchor.constraint(equalTo:header.contentView.leadingAnchor,constant:10),huntBox.trailingAnchor.constraint(equalTo:huntClose.leadingAnchor,constant:-8),huntBox.heightAnchor.constraint(equalToConstant:42),huntBox.centerYAnchor.constraint(equalTo:back.centerYAnchor),
             huntClose.trailingAnchor.constraint(equalTo:dots.trailingAnchor),huntClose.widthAnchor.constraint(equalToConstant:42),huntClose.heightAnchor.constraint(equalToConstant:42),huntClose.centerYAnchor.constraint(equalTo:back.centerYAnchor),
             huntLens.leadingAnchor.constraint(equalTo:huntBox.leadingAnchor,constant:12),huntLens.widthAnchor.constraint(equalToConstant:22),huntLens.centerYAnchor.constraint(equalTo:huntBox.centerYAnchor),
             huntInput.leadingAnchor.constraint(equalTo:huntLens.trailingAnchor,constant:7),huntInput.trailingAnchor.constraint(equalTo:huntBox.trailingAnchor,constant:-10),huntInput.topAnchor.constraint(equalTo:huntBox.topAnchor),huntInput.bottomAnchor.constraint(equalTo:huntBox.bottomAnchor),
@@ -1530,7 +1530,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             if i<glassViews.count { glassViews[i].effect=dark ? UIBlurEffect(style:.systemUltraThinMaterialDark):nativeClearGlass;glassViews[i].contentView.backgroundColor=glassTint;glassRims[i].isHidden=dark }
         }
         jump.style(dark:dark,tint:glassTint);datePill.backgroundColor=nativePill(dark);replyMark.style(nativePill(dark))
-        for g in [backGlyph,dotsGlyph,huntUpGlyph,huntDownGlyph] {g.tintColor=dark ? .white:.black}
+        for g in [backGlyph,dotsGlyph,huntCloseGlyph,huntUpGlyph,huntDownGlyph] {g.tintColor=dark ? .white:.black}
         huntLens.tintColor = .secondaryLabel;huntInput.textColor=ink;huntInput.tintColor=accent;huntInput.keyboardAppearance=dark ? .dark:.light;huntLabel.textColor=dark ? .white:.black
         attachGlyph.tintColor=dark ? UIColor(white:0.72,alpha:1):UIColor(white:0.32,alpha:1)
         for (i,b,g) in glyphs where nativeLiquid(b,g) {
@@ -1540,7 +1540,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if glassViews.count==surfaces.count {
             for (i,r) in [(1,CGFloat(22)),(3,20),(4,20),(6,21),(7,20)] where nativeLiquid(glassViews[i],radius:r) {surfaces[i].layer.borderWidth=0;glassRims[i].isHidden=true}
         }
-        replyBar.backgroundColor = .clear;replyRail.backgroundColor=accent;replyTitle.textColor=accent;replyText.textColor=ink.withAlphaComponent(0.82);huntClose.setImage(nativeCross(28,dark),for:.normal);replyClose.setImage(nativeCross(18,dark),for:.normal);attachmentClose.setImage(nativeCross(20,true),for:.normal)
+        replyBar.backgroundColor = .clear;replyRail.backgroundColor=accent;replyTitle.textColor=accent;replyText.textColor=ink.withAlphaComponent(0.82);replyClose.setImage(nativeCross(18,dark),for:.normal);attachmentClose.setImage(nativeCross(20,true),for:.normal)
         let material=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight)
         for glass in [topGlass,bottomGlass] {glass.backgroundColor = .clear;glass.effect=material;glass.alpha=1}
         // The bar is a blur; a light tint keeps the name readable when messages pass under it.
