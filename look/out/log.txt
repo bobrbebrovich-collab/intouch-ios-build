@@ -1,14 +1,58 @@
-21:26:34
-com.intouch.look: 18196
+22:03:48
 Recording started
-T dark: 28.51 s, main thread 0.54 s
-T dark up: 2.33 s, main thread 0.27 s
-T own: 4.35 s, main thread 1.29 s
-T own sent: 4.18 s, main thread 0.61 s
-T light: 3.13 s, main thread 0.34 s
-T end: 2.10 s, main thread 0.00 s
+com.intouch.look: 15583
+device Apple iOS simulator GPU
+31 ok
+32 ok
+33 ok
+34 ok
+35 ok
+36 ok
+37 ok
+38 ok
+39 ok
+40 ok
+41 ok
+42 ok
+43 ok
+44 ok
+45 ok
+46 ok
+47 ok
+48 ok
+49 ok
+50 ok
+51 ok
+52 ok
+53 ok
+54 ok
+55 ok
+56 ok
+57 ok
+58 ok
+59 ok
+60 ok
+61 ok
+62 ok
+63 ok
+82 ok
+83 ok
+84 ok
+85 ok
+86 ok
+87 ok
+88 ok
+L programs: 25.12 s, main thread 0.92 s
+L sheet away: 1.03 s, main thread 0.01 s
+L sea: 6.32 s, main thread 0.42 s
+L typing: 2.19 s, main thread 0.14 s
+L rays: 5.20 s, main thread 0.27 s
+L storm: 7.10 s, main thread 0.54 s
+L pattern: 2.10 s, main thread 0.15 s
+L sea again: 3.16 s, main thread 0.19 s
+L end: 2.05 s, main thread 0.07 s
 DONE
-18196	0	UIKitApplication:com.intouch.look[d4f8][rb-legacy]
+15583	0	UIKitApplication:com.intouch.look[60f8][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -16,10 +60,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 2384
-drwxr-xr-x  6 runner  staff     192 Dec 25 21:28 .
-drwxr-xr-x  9 runner  staff     288 Dec 25 21:12 ..
--rw-r--r--  1 runner  staff    9864 Dec 25 21:12 devices.txt
--rw-r--r--  1 runner  staff  298223 Dec 25 21:28 final.mov
--rw-r--r--@ 1 runner  staff  905211 Dec 25 21:28 final.png
--rw-r--r--  1 runner  staff     513 Dec 25 21:28 log.txt
+total 28544
+drwxr-xr-x  6 runner  staff       192 Dec 25 22:09 .
+drwxr-xr-x  9 runner  staff       288 Dec 25 21:54 ..
+-rw-r--r--  1 runner  staff      9864 Dec 25 21:55 devices.txt
+-rw-r--r--  1 runner  staff  13131708 Dec 25 22:09 final.mov
+-rw-r--r--@ 1 runner  staff   1462413 Dec 25 22:09 final.png
+-rw-r--r--  1 runner  staff       902 Dec 25 22:09 log.txt
