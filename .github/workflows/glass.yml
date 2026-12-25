@@ -1,0 +1,36 @@
+name: glass
+on:
+  push:
+    branches: [main]
+    paths: ['probe/glass.swift', '.github/workflows/glass.yml']
+permissions:
+  contents: write
+jobs:
+  glass:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Two marks, two pictures
+        run: |
+          rm -rf probe/out; mkdir -p probe/out
+          (xcodebuild -version; ls -d /Applications/Xcode*; xcode-select -p) | tee probe/out/log.txt
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version | tee -a probe/out/log.txt
+          D=$(xcrun simctl list devices available | grep -A3 -- "-- iOS 26" | grep "iPhone 17 Pro (" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -1
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          for v in 18.5 26.0; do
+            B=/tmp/g$v.app; mkdir -p $B
+            xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -module-name Glass -target x86_64-apple-ios15.0-simulator -sdk "$SDK" probe/glass.swift -o $B/Glass 2>&1 | grep error | tee -a probe/out/log.txt || true
+            xcrun vtool -set-build-version iossim 15.0 $v -replace -output $B/Glass $B/Glass
+            printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Glass</string><key>CFBundleIdentifier</key><string>com.intouch.glass%s</string><key>CFBundleName</key><string>Glass</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>MinimumOSVersion</key><string>15.0</string><key>UILaunchScreen</key><dict/></dict></plist>' ${v%%.*} > $B/Info.plist
+            codesign -s - $B; xcrun simctl install $D $B
+            for i in 1 2 3; do xcrun simctl launch $D com.intouch.glass${v%%.*} && break; sleep 10; done
+            sleep 14; xcrun simctl io $D screenshot probe/out/glass$v.png
+          done
+      - name: Hand the result back
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -Af probe/out && git commit -qm 'Glass result [skip ci]'
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push origin HEAD:main && break; sleep 3; done
