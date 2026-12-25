@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="files" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="bare" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -55,6 +55,23 @@ extension InTouchViewController {
             step("I light fling",2){chat.lookFling(-4000)}
             step("I green",2){js("look('wall',12)")}
             step("I blue",20){js("look('wall',11)")}
+            return
+        }
+        if Look.part=="bare" {
+            Look.handOverScrolling()
+            step("B dark",2.5){js("look('dark');look('wall',1);look('days')")}
+            step("B dark up",2.5){chat.lookFling(-900)}
+            step("B typing",2){js("look('typing',true)")}
+            step("B typing off",1.5){js("look('typing',false)")}
+            step("B light",2.5){js("look('light')")}
+            step("B light up",2.5){chat.lookFling(-700)}
+            step("B yellow",2.5){js("look('wall',12)")}
+            step("B blue",2.5){js("look('wall',11)")}
+            step("B blue down",2.5){chat.lookFling(5200)}
+            step("B search",3){chat.startHunt()}
+            step("B search off",2){chat.endHunt()}
+            step("B menu",3){chat.lookMenu()}
+            step("B end",1){}
             return
         }
         if Look.part=="files" {step("F",2){};step("F end",1){};return}

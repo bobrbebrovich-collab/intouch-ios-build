@@ -717,6 +717,8 @@ private let nativeHasGlass:Bool={
     #endif
     return false
 }()
+// A trial look of the chat bar: the arrow, the name and the three dots lie on the blur itself, without plates.
+private let nativeBareBar=true
 // The system's own soft blur under the bars: it follows the bar and dies away without a line.
 private func nativeSoftEdges(_ list:UIScrollView,top:UIView,bottom:UIView)->Bool {
     #if compiler(>=6.2)
@@ -1373,7 +1375,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var leapOld:UIView?,leapTurn=0
     private var surfaces:[UIView] {[back,crest,attach,field,sendButton,dots,huntBox,huntClose,huntCount,huntUp,huntDown]}
     private var glyphs:[(Int,UIButton,UIImageView)] {[(0,back,backGlyph),(2,attach,attachGlyph),(5,dots,dotsGlyph),(7,huntClose,huntCloseGlyph),(9,huntUp,huntUpGlyph),(10,huntDown,huntDownGlyph)]}
-    private let backGlyph=UIImageView(), attachGlyph=UIImageView(), sendGlyph=UIImageView()
+    private let backGlyph=UIImageView(), nameArrow=UIImageView(), attachGlyph=UIImageView(), sendGlyph=UIImageView()
     private var darkMode=false
     private var wallKey=""
     private let dock=UIVisualEffectView(effect:nil), field=UIView(), input=UITextView(), placeholder=UILabel()
@@ -1440,7 +1442,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         NSLayoutConstraint.activate([
             titles.heightAnchor.constraint(equalToConstant:44),
             name.heightAnchor.constraint(equalToConstant:20),
-            name.widthAnchor.constraint(lessThanOrEqualTo:titles.widthAnchor),
+            name.widthAnchor.constraint(lessThanOrEqualTo:titles.widthAnchor,constant:nativeBareBar ? -13:0),
             statusLine.widthAnchor.constraint(equalTo:titles.widthAnchor),
             statusLine.heightAnchor.constraint(equalToConstant:16),
             statusStart,
@@ -1452,6 +1454,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             typingDots.trailingAnchor.constraint(equalTo:status.leadingAnchor,constant:-4),
             typingDots.centerYAnchor.constraint(equalTo:status.centerYAnchor)
         ])
+        if nativeBareBar {
+            nameArrow.image=nativeSoftArrow(right:true,side:12,line:1.6);nameArrow.tintColor = .secondaryLabel;nameArrow.translatesAutoresizingMaskIntoConstraints=false;titles.addSubview(nameArrow)
+            NSLayoutConstraint.activate([nameArrow.leadingAnchor.constraint(equalTo:name.trailingAnchor,constant:0.5),nameArrow.centerYAnchor.constraint(equalTo:name.centerYAnchor,constant:0.5),nameArrow.widthAnchor.constraint(equalToConstant:12),nameArrow.heightAnchor.constraint(equalToConstant:12)])
+            for b in [back,dots] {
+                b.addTarget(self,action:#selector(bareDown(_:)),for:.touchDown)
+                b.addTarget(self,action:#selector(bareUp(_:)),for:[.touchUpInside,.touchUpOutside,.touchCancel,.touchDragExit,.menuActionTriggered])
+            }
+        }
         backGlyph.image=nativeSoftArrow(right:false,side:24,line:2.5);back.layer.cornerRadius=21;back.clipsToBounds=true;back.addTarget(self,action:#selector(goBack),for:.touchUpInside)
         avatar.layer.cornerRadius=18;avatar.clipsToBounds=true;avatar.isUserInteractionEnabled=false;avatar.titleLabel?.font = .systemFont(ofSize:14,weight:.semibold)
         crest.layer.cornerRadius=22;crest.addTarget(self,action:#selector(openProfile),for:.touchUpInside)
@@ -1600,13 +1610,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for g in [backGlyph,dotsGlyph,huntCloseGlyph,huntUpGlyph,huntDownGlyph] {g.tintColor=dark ? .white:.black}
         huntLens.tintColor = .secondaryLabel;huntInput.textColor=ink;huntInput.tintColor=accent;huntInput.keyboardAppearance=dark ? .dark:.light;huntLabel.textColor=dark ? .white:.black
         attachGlyph.tintColor=dark ? UIColor(white:0.72,alpha:1):UIColor(white:0.32,alpha:1)
-        for (i,b,g) in glyphs where nativeLiquid(b,g) {
+        for (i,b,g) in glyphs where !bare(i) && nativeLiquid(b,g) {
             b.layer.borderWidth=0
             if i<glassViews.count {glassViews[i].isHidden=true}
         }
         if glassViews.count==surfaces.count {
-            for (i,r) in [(1,CGFloat(22)),(3,20),(4,20),(6,21),(8,20)] where nativeLiquid(glassViews[i],radius:r) {surfaces[i].layer.borderWidth=0;glassRims[i].isHidden=true}
+            for (i,r) in [(1,CGFloat(22)),(3,20),(4,20),(6,21),(8,20)] where !bare(i) && nativeLiquid(glassViews[i],radius:r) {surfaces[i].layer.borderWidth=0;glassRims[i].isHidden=true}
         }
+        for i in glassViews.indices where bare(i) {glassViews[i].isHidden=true;surfaces[i].layer.borderWidth=0}
         replyBar.backgroundColor = .clear;replyRail.backgroundColor=accent;replyTitle.textColor=accent;replyText.textColor=ink.withAlphaComponent(0.82);replyClose.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:13,weight:.semibold)),for:.normal);replyClose.tintColor = .secondaryLabel;attachmentClose.setImage(nativeCross(20,true),for:.normal)
         let material=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight)
         for glass in [topGlass,bottomGlass] {glass.backgroundColor = .clear;glass.effect=material;glass.alpha=1}
@@ -2040,6 +2051,12 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for cell in table.visibleCells {cell.layer.removeAnimation(forKey:"slide")}
         table.isUserInteractionEnabled=true;jumping=false
     }
+    // MARK: the bar without plates
+    // 0 is the way back, 1 the name with the picture, 5 the three dots.
+    private func bare(_ i:Int)->Bool {nativeBareBar && (i==0 || i==1 || i==5)}
+    // Without a plate the sign itself answers the finger.
+    @objc private func bareDown(_ b:UIButton){let g=b===back ? backGlyph:dotsGlyph;g.layer.removeAllAnimations();g.alpha=0.35}
+    @objc private func bareUp(_ b:UIButton){let g=b===back ? backGlyph:dotsGlyph;UIView.animate(withDuration:0.3,delay:0,options:[.beginFromCurrentState,.allowUserInteraction]){g.alpha=1}}
     // MARK: the menu of the chat
     // The pill takes its new size in one move; the words inside are never stretched.
     private func fitCrest(from old:CGRect){
