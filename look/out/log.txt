@@ -1,20 +1,18 @@
-18:11:13
+19:36:26
+com.intouch.look: 17389
 Recording started
-com.intouch.look: 16764
-W light line: 3.14 s, main thread 1.50 s
-W light deep: 2.10 s, main thread 0.60 s
-W light plain: 2.06 s, main thread 0.17 s
-W white: 2.07 s, main thread 0.24 s
-W dark cut: 2.07 s, main thread 0.62 s
-W dark plain: 2.07 s, main thread 0.10 s
-W grey: 2.07 s, main thread 0.26 s
-W same again: 2.08 s, main thread 0.11 s
-W old: 2.10 s, main thread 1.11 s
-W switches light: 3.15 s, main thread 0.20 s
-W switches dark: 3.13 s, main thread 0.05 s
-W end: 1.03 s, main thread 0.02 s
+S still: 2.65 s, main thread 0.40 s
+S typing slow: 4.19 s, main thread 0.23 s
+S typing: 2.10 s, main thread 0.02 s
+S over slow: 4.07 s, main thread 0.02 s
+S dark: 2.10 s, main thread 0.31 s
+S on: 1.57 s, main thread 0.02 s
+S off: 1.55 s, main thread 0.01 s
+S quick: 0.15 s, main thread 0.01 s
+S quick back: 2.03 s, main thread 0.02 s
+S end: 1.02 s, main thread 0.00 s
 DONE
-16764	0	UIKitApplication:com.intouch.look[b3ed][rb-legacy]
+17389	0	UIKitApplication:com.intouch.look[8d8d][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -22,10 +20,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 3720
-drwxr-xr-x  6 runner  staff      192 Dec 25 18:12 .
-drwxr-xr-x  8 runner  staff      256 Dec 25 17:59 ..
--rw-r--r--  1 runner  staff     9864 Dec 25 17:59 devices.txt
--rw-r--r--  1 runner  staff  1772235 Dec 25 18:12 final.mov
--rw-r--r--@ 1 runner  staff   111623 Dec 25 18:12 final.png
--rw-r--r--  1 runner  staff      769 Dec 25 18:12 log.txt
+total 3336
+drwxr-xr-x  6 runner  staff      192 Dec 25 19:37 .
+drwxr-xr-x  8 runner  staff      256 Dec 25 19:25 ..
+-rw-r--r--  1 runner  staff     9864 Dec 25 19:26 devices.txt
+-rw-r--r--  1 runner  staff  1225420 Dec 25 19:37 final.mov
+-rw-r--r--@ 1 runner  staff   461905 Dec 25 19:37 final.png
+-rw-r--r--  1 runner  staff      664 Dec 25 19:37 log.txt
