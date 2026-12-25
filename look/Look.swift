@@ -61,9 +61,11 @@ extension InTouchViewController {
             Look.handOverScrolling()
             step("B dark",2.5){js("look('dark');look('wall',1);look('days')")}
             step("B dark up",2.5){chat.lookFling(-900)}
+            step("B dark drawing",2.5){js("look('wall',77)")}
+            step("B dark photo",2.5){js("look('wall',79)")}
             step("B typing",2){js("look('typing',true)")}
             step("B typing off",1.5){js("look('typing',false)")}
-            step("B light",2.5){js("look('light')")}
+            step("B light",2.5){js("look('light');look('wall',1)")}
             step("B light up",2.5){chat.lookFling(-700)}
             step("B yellow",2.5){js("look('wall',12)")}
             step("B blue",2.5){js("look('wall',11)")}
@@ -71,7 +73,7 @@ extension InTouchViewController {
             step("B search",3){chat.startHunt()}
             step("B search off",2){chat.endHunt()}
             step("B menu",3){chat.lookMenu()}
-            step("B end",1){}
+            step("B end",3){}
             return
         }
         if Look.part=="files" {step("F",2){};step("F end",1){};return}

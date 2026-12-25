@@ -724,6 +724,8 @@ private func nativeSoftEdges(_ list:UIScrollView,top:UIView,bottom:UIView)->Bool
     #if compiler(>=6.2)
     if #available(iOS 26.0,*) {
         list.topEdgeEffect.style = .soft;list.bottomEdgeEffect.style = .soft
+        // Without plates the bar needs a full blur, the wallpaper included: the system's edge softens the messages only.
+        if nativeBareBar {list.topEdgeEffect.isHidden=true}
         for (bar,edge) in [(top,UIRectEdge.top),(bottom,UIRectEdge.bottom)] {
             let tie=UIScrollEdgeElementContainerInteraction();tie.scrollView=list;tie.edge=edge;bar.addInteraction(tie)
         }
@@ -1545,7 +1547,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             attachmentBar.leadingAnchor.constraint(equalTo:field.leadingAnchor,constant:10),attachmentBar.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-10),attachmentBar.topAnchor.constraint(equalTo:replyBar.bottomAnchor),
             placeholder.leadingAnchor.constraint(equalTo:input.leadingAnchor,constant:12),placeholder.topAnchor.constraint(equalTo:input.topAnchor,constant:9)
         ])
-        if nativeSoftEdges(table,top:header,bottom:dock) {topGlass.isHidden=true;bottomGlass.isHidden=true}
+        if nativeSoftEdges(table,top:header,bottom:dock) {topGlass.isHidden = !nativeBareBar;bottomGlass.isHidden=true}
         let swipe=UIPanGestureRecognizer(target:self,action:#selector(panBack(_:)));swipe.delegate=self;view.addGestureRecognizer(swipe)
         let replySwipe=UIPanGestureRecognizer(target:self,action:#selector(swipeReply(_:)));replySwipe.maximumNumberOfTouches=1;replySwipe.delegate=self;table.addGestureRecognizer(replySwipe);table.panGestureRecognizer.require(toFail:replySwipe);table.panGestureRecognizer.require(toFail:swipe)
         let hold=UILongPressGestureRecognizer(target:self,action:#selector(holdMessage(_:)));table.addGestureRecognizer(hold)
@@ -1622,7 +1624,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let material=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight)
         for glass in [topGlass,bottomGlass] {glass.backgroundColor = .clear;glass.effect=material;glass.alpha=1}
         // The bar is a blur; a light tint keeps the name readable when messages pass under it.
-        topGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.18):UIColor.white.withAlphaComponent(0.28)
+        topGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(nativeBareBar ? 0.38:0.18):UIColor.white.withAlphaComponent(nativeBareBar ? 0.42:0.28)
         field.layer.borderColor=UIColor(white:0.38,alpha:0.65).cgColor;replyBar.layer.borderWidth=0
         if wallpaperKey != wallKey {
             wallKey=wallpaperKey
