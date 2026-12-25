@@ -752,9 +752,12 @@ private func nativeLiquid(_ button:UIButton,_ glyph:UIImageView)->Bool {
     return false
 }
 // The system's own small cross: white on a round grey ground.
-private func nativeCross(_ size:CGFloat,_ dark:Bool)->UIImage? {
-    let look=UIImage.SymbolConfiguration(pointSize:size,weight:.regular).applying(UIImage.SymbolConfiguration(paletteColors:[.white,UIColor(white:dark ? 0.36:0.56,alpha:0.95)]))
-    return UIImage(systemName:"xmark.circle.fill",withConfiguration:look)?.withRenderingMode(.alwaysOriginal)
+private func nativeCross(_ side:CGFloat,_ dark:Bool)->UIImage {
+    let sign=UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:side*0.42,weight:.bold))?.withTintColor(.white,renderingMode:.alwaysOriginal)
+    return UIGraphicsImageRenderer(size:CGSize(width:side,height:side)).image{_ in
+        UIColor(white:dark ? 0.36:0.56,alpha:0.95).setFill();UIBezierPath(ovalIn:CGRect(x:0,y:0,width:side,height:side)).fill()
+        if let sign=sign {sign.draw(at:CGPoint(x:(side-sign.size.width)/2,y:(side-sign.size.height)/2))}
+    }.withRenderingMode(.alwaysOriginal)
 }
 // Search does not care about capitals or about the two dots of the letter ё.
 private func nativeFold(_ s:String)->String {s.lowercased().replacingOccurrences(of:"ё",with:"е")}
@@ -1437,15 +1440,15 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let guide=floorGuide;view.addLayoutGuide(guide)
         liveEdges=[guide.topAnchor.constraint(equalTo:view.keyboardLayoutGuide.topAnchor),header.bottomAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor,constant:48)]
         // The pill stays roomy even with a short name.
-        let roomy=crest.widthAnchor.constraint(greaterThanOrEqualToConstant:224);roomy.priority = .defaultHigh
+        let roomy=crest.widthAnchor.constraint(greaterThanOrEqualToConstant:250);roomy.priority = .defaultHigh
         NSLayoutConstraint.activate(liveEdges+[guide.leadingAnchor.constraint(equalTo:view.leadingAnchor),guide.widthAnchor.constraint(equalToConstant:0),guide.heightAnchor.constraint(equalToConstant:0)])
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo:view.topAnchor),header.leadingAnchor.constraint(equalTo:view.leadingAnchor),header.trailingAnchor.constraint(equalTo:view.trailingAnchor),
             back.leadingAnchor.constraint(equalTo:header.contentView.leadingAnchor,constant:10),back.widthAnchor.constraint(equalToConstant:42),back.heightAnchor.constraint(equalToConstant:42),back.bottomAnchor.constraint(equalTo:header.contentView.bottomAnchor,constant:-2),
             crest.centerXAnchor.constraint(equalTo:header.contentView.centerXAnchor),roomy,crest.heightAnchor.constraint(equalToConstant:44),crest.centerYAnchor.constraint(equalTo:back.centerYAnchor),
             crest.leadingAnchor.constraint(greaterThanOrEqualTo:back.trailingAnchor,constant:8),crest.trailingAnchor.constraint(lessThanOrEqualTo:dots.leadingAnchor,constant:-8),
-            avatar.leadingAnchor.constraint(equalTo:crest.leadingAnchor,constant:6),avatar.centerYAnchor.constraint(equalTo:crest.centerYAnchor),avatar.widthAnchor.constraint(equalToConstant:36),avatar.heightAnchor.constraint(equalToConstant:36),
-            titles.leadingAnchor.constraint(equalTo:avatar.trailingAnchor,constant:12),titles.centerYAnchor.constraint(equalTo:crest.centerYAnchor),titles.trailingAnchor.constraint(equalTo:crest.trailingAnchor,constant:-24),
+            avatar.leadingAnchor.constraint(equalTo:crest.leadingAnchor,constant:5),avatar.centerYAnchor.constraint(equalTo:crest.centerYAnchor),avatar.widthAnchor.constraint(equalToConstant:36),avatar.heightAnchor.constraint(equalToConstant:36),
+            titles.leadingAnchor.constraint(equalTo:avatar.trailingAnchor,constant:8),titles.centerYAnchor.constraint(equalTo:crest.centerYAnchor),titles.trailingAnchor.constraint(equalTo:crest.trailingAnchor,constant:-18),
             dots.trailingAnchor.constraint(equalTo:header.contentView.trailingAnchor,constant:-10),dots.widthAnchor.constraint(equalToConstant:42),dots.heightAnchor.constraint(equalToConstant:42),dots.centerYAnchor.constraint(equalTo:back.centerYAnchor),
             huntBox.leadingAnchor.constraint(equalTo:header.contentView.leadingAnchor,constant:10),huntBox.trailingAnchor.constraint(equalTo:huntClose.leadingAnchor,constant:-2),huntBox.heightAnchor.constraint(equalToConstant:42),huntBox.centerYAnchor.constraint(equalTo:back.centerYAnchor),
             huntClose.trailingAnchor.constraint(equalTo:dots.trailingAnchor),huntClose.widthAnchor.constraint(equalToConstant:42),huntClose.heightAnchor.constraint(equalToConstant:42),huntClose.centerYAnchor.constraint(equalTo:back.centerYAnchor),

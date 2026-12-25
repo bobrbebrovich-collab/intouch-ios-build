@@ -65,6 +65,9 @@ extension InTouchViewController {
             step("S typing off",1.5){js("look('typing',false)")}
             step("S letter",2){chat.lookType("П")}
             step("S no letter",1.5){chat.lookType("")}
+            step("S fling up",3){chat.lookFling(-5200)}
+            step("S fling down",3){chat.lookFling(5200)}
+            step("S sent slow",5,0.3){chat.lookSend("Привет, как дела?")}
             step("S menu",3){chat.lookMenu()}
             step("S menu off",2){chat.dismiss(animated:true)}
             step("S search",4){chat.startHunt()}
