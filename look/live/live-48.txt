@@ -16,7 +16,7 @@ static float ns(float2 p){float2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mi
 fragment float4 paint(Spot at [[stage_in]],constant Room &room [[buffer(0)]],texture2d<float> pic [[texture(0)]],texture2d<float> map [[texture(1)]]){
 float2 res=room.res,img=room.img;float t=room.t;float2 u=at.pos.xy/res;float sa=res.x/res.y,asp=img.x/img.y;float2 p=sa<asp?float2((u.x-.5)*sa/asp+.5,u.y):float2(u.x,(u.y-.5)*asp/sa+.5);float2 s=p;float3 m=map.sample(smp,s).rgb;float2 q=float2(p.x*asp,p.y);float2 wat=q;float lit=0.;
 float3 c=TEX(pic,s);
-{float f=.35+1.3*p.y;float2 g=float2(q.x/f,log(f)/1.3+q.x*float4(0.9,0.2,0.62,0.05).w)*float4(0.9,0.2,0.62,0.05).x;float k=t*float4(0.9,0.2,0.62,0.05).y/float4(0.9,0.2,0.62,0.05).x*3.;float gust=smoothstep(.42,.78,ns(float2(g.x*1.3-k*.55,g.y*2.2+.3*sin(t*.2)))*.7+.3*ns(float2(t*.33,3.)));
+{float f=.35+1.3*p.y;float2 g=float2(q.x/f,log(f)/1.3+q.x*float4(0.9,0.22,0.837,0.05).w)*float4(0.9,0.22,0.837,0.05).x;float k=t*float4(0.9,0.22,0.837,0.05).y/float4(0.9,0.22,0.837,0.05).x*3.;float gust=smoothstep(.42,.78,ns(float2(g.x*1.3-k*.55,g.y*2.2+.3*sin(t*.2)))*.7+.3*ns(float2(t*.33,3.)));
 float a=ns(float2(g.x*5.-k*3.,g.y*46.+1.6*ns(float2(g.x*2.-k,g.y*5.))));float b=ns(float2(g.x*11.-k*7.5,g.y*95.));float grain=.35+1.3*ns(float2(g.x*120.-k*70.,g.y*420.));
-float o=gust*(smoothstep(.52,.90,a)*.65+smoothstep(.60,.95,b)*.55)*grain;c=mix(c,float4(0.97,0.8,0.57,1.).rgb,clamp(o*float4(0.9,0.2,0.62,0.05).z*MR,0.,1.));}
+float o=gust*(smoothstep(.52,.90,a)*.65+smoothstep(.60,.95,b)*.55)*grain;c=mix(c,float4(0.97,0.8,0.57,1.).rgb,clamp(o*float4(0.9,0.22,0.837,0.05).z*MR,0.,1.));}
 return float4(mix(pic.sample(smp,p).rgb,clamp(c,0.,1.),room.amt),1.);}

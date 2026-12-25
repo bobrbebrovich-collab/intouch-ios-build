@@ -16,5 +16,5 @@ static float ns(float2 p){float2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mi
 fragment float4 paint(Spot at [[stage_in]],constant Room &room [[buffer(0)]],texture2d<float> pic [[texture(0)]],texture2d<float> map [[texture(1)]]){
 float2 res=room.res,img=room.img;float t=room.t;float2 u=at.pos.xy/res;float sa=res.x/res.y,asp=img.x/img.y;float2 p=sa<asp?float2((u.x-.5)*sa/asp+.5,u.y):float2(u.x,(u.y-.5)*asp/sa+.5);float2 s=p;float3 m=map.sample(smp,s).rgb;float2 q=float2(p.x*asp,p.y);float2 wat=q;float lit=0.;
 float3 c=TEX(pic,s);
-{float l=max(c.r,max(c.g,c.b));float n=ns(q*float4(0.35,0.22,0.7,5.).w);float a=sin(t*float4(0.35,0.22,0.7,5.).z+n*19.)*.6+sin(t*float4(0.35,0.22,0.7,5.).z*2.3+n*31.)*.4;c*=1.+a*float4(0.35,0.22,0.7,5.).y*smoothstep(float4(0.35,0.22,0.7,5.).x,1.,l)*MG;}
+{float l=max(c.r,max(c.g,c.b));float n=ns(q*float4(0.35,0.275,0.7,5.).w);float a=sin(t*float4(0.35,0.275,0.7,5.).z+n*19.)*.6+sin(t*float4(0.35,0.275,0.7,5.).z*2.3+n*31.)*.4;c*=1.+a*float4(0.35,0.275,0.7,5.).y*smoothstep(float4(0.35,0.275,0.7,5.).x,1.,l)*MG;}
 return float4(mix(pic.sample(smp,p).rgb,clamp(c,0.,1.),room.amt),1.);}

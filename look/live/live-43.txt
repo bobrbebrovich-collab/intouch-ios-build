@@ -20,10 +20,10 @@ static float fbm(float2 p){float a=0.,w=.5;for(int i=0;i<4;i++){a+=w*ns(p);p=p*2
 fragment float4 paint(Spot at [[stage_in]],constant Room &room [[buffer(0)]],texture2d<float> pic [[texture(0)]],texture2d<float> map [[texture(1)]]){
 float2 res=room.res,img=room.img;float t=room.t;float2 u=at.pos.xy/res;float sa=res.x/res.y,asp=img.x/img.y;float2 p=sa<asp?float2((u.x-.5)*sa/asp+.5,u.y):float2(u.x,(u.y-.5)*asp/sa+.5);float2 s=p;float3 m=map.sample(smp,float2(clamp(s.x,.003,.997)*0.5,s.y)).rgb;float2 q=float2(p.x*asp,p.y);float2 wat=q;float lit=0.;
 float3 c=TEX(pic,s);
-{float f=float4(0.0026,0.0011,2.,16.).z<1.5?clamp((p.y-float4(0.0026,0.0011,2.,16.).z)/(1.-float4(0.0026,0.0011,2.,16.).z),.02,1.)*1.6+.06:1.;float w=AM;float n=ns(q*float4(1.4,0.7,0.3,0.).x)*float4(1.4,0.7,0.3,0.).y;float a=fract(t/float4(0.0026,0.0011,2.,16.).w+n),b=fract(t/float4(0.0026,0.0011,2.,16.).w+n+.5);float2 k=float4(0.0026,0.0011,2.,16.).xy*f*float4(0.0026,0.0011,2.,16.).w*float2(1./asp,1.);
+{float f=float4(0.00416,0.00176,2.,16.).z<1.5?clamp((p.y-float4(0.00416,0.00176,2.,16.).z)/(1.-float4(0.00416,0.00176,2.,16.).z),.02,1.)*1.6+.06:1.;float w=AM;float n=ns(q*float4(1.4,0.7,0.3,0.).x)*float4(1.4,0.7,0.3,0.).y;float a=fract(t/float4(0.00416,0.00176,2.,16.).w+n),b=fract(t/float4(0.00416,0.00176,2.,16.).w+n+.5);float2 k=float4(0.00416,0.00176,2.,16.).xy*f*float4(0.00416,0.00176,2.,16.).w*float2(1./asp,1.);
 k*=smoothstep(0.,.55,w);float2 sx=s-k*(a-.5),sy=s-k*(b-.5);float3 e=CC(p);float3 x=mix(e,TEX(pic,sx),smoothstep(0.,.10,AK(sx))),y=mix(e,TEX(pic,sy),smoothstep(0.,.10,AK(sy)));float u=1.-abs(2.*a-1.);u=u*u*(3.-2.*u);float3 z=mix(y,x,u);
 z=e+(z-e)*mix(1.,1./sqrt(u*u+(1.-u)*(1.-u)),float4(1.4,0.7,0.3,0.).z);c=mix(c,z,smoothstep(0.,.12,w));}
-{float a=fbm(q*float4(2.,0.06,0.42,0.22).x+float2(-t*float4(2.,0.06,0.42,0.22).y,t*float4(2.,0.06,0.42,0.22).y*.3));c*=1.-float4(2.,0.06,0.42,0.22).z*MR*(smoothstep(.5-float4(2.,0.06,0.42,0.22).w,.5+float4(2.,0.06,0.42,0.22).w,a)-.35);}
+{float a=fbm(q*float4(2.,0.084,0.525,0.22).x+float2(-t*float4(2.,0.084,0.525,0.22).y,t*float4(2.,0.084,0.525,0.22).y*.3));c*=1.-float4(2.,0.084,0.525,0.22).z*MR*(smoothstep(.5-float4(2.,0.084,0.525,0.22).w,.5+float4(2.,0.084,0.525,0.22).w,a)-.35);}
 {float2 e=float2(2.2/img.x,2.2/img.y);float3 b=(TEX(pic,s+e)+TEX(pic,s-e)+TEX(pic,s+float2(e.x,-e.y))+TEX(pic,s-float2(e.x,-e.y)))*.25;float a=smoothstep(.10,.30,dot(c-b,float3(.33,.33,.33)));
 float n=h1(floor(q*70.));c+=(c-b)*a*1.3*sin(t*(.7+n*1.3)+n*40.);}
 return float4(mix(pic.sample(smp,p).rgb,clamp(c,0.,1.),room.amt),1.);}

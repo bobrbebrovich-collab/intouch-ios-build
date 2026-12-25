@@ -17,5 +17,5 @@ static float fbm(float2 p){float a=0.,w=.5;for(int i=0;i<4;i++){a+=w*ns(p);p=p*2
 fragment float4 paint(Spot at [[stage_in]],constant Room &room [[buffer(0)]],texture2d<float> pic [[texture(0)]],texture2d<float> map [[texture(1)]]){
 float2 res=room.res,img=room.img;float t=room.t;float2 u=at.pos.xy/res;float sa=res.x/res.y,asp=img.x/img.y;float2 p=sa<asp?float2((u.x-.5)*sa/asp+.5,u.y):float2(u.x,(u.y-.5)*asp/sa+.5);float2 s=p;float3 m=map.sample(smp,s).rgb;float2 q=float2(p.x*asp,p.y);float2 wat=q;float lit=0.;
 float3 c=TEX(pic,s);
-{float a=fbm(q*float4(0.8,0.03,0.2,0.22).x+float2(-t*float4(0.8,0.03,0.2,0.22).y,t*float4(0.8,0.03,0.2,0.22).y*.3));c*=1.-float4(0.8,0.03,0.2,0.22).z*MR*(smoothstep(.5-float4(0.8,0.03,0.2,0.22).w,.5+float4(0.8,0.03,0.2,0.22).w,a)-.35);}
+{float a=fbm(q*float4(0.8,0.045,0.29,0.22).x+float2(-t*float4(0.8,0.045,0.29,0.22).y,t*float4(0.8,0.045,0.29,0.22).y*.3));c*=1.-float4(0.8,0.045,0.29,0.22).z*MR*(smoothstep(.5-float4(0.8,0.045,0.29,0.22).w,.5+float4(0.8,0.045,0.29,0.22).w,a)-.35);}
 return float4(mix(pic.sample(smp,p).rgb,clamp(c,0.,1.),room.amt),1.);}

@@ -27,7 +27,7 @@ static float fish(float2 q,float s,float t){q.y+=.10*sin(t*4.4+s-q.x*2.6)*smooth
 fragment float4 paint(Spot at [[stage_in]],constant Room &room [[buffer(0)]],texture2d<float> pic [[texture(0)]],texture2d<float> map [[texture(1)]]){
 float2 res=room.res,img=room.img;float t=room.t;float2 u=at.pos.xy/res;float sa=res.x/res.y,asp=img.x/img.y;float2 p=sa<asp?float2((u.x-.5)*sa/asp+.5,u.y):float2(u.x,(u.y-.5)*asp/sa+.5);float2 s=p;float3 m=map.sample(smp,float2(clamp(s.x,.003,.997)*0.5,s.y)).rgb;float2 q=float2(p.x*asp,p.y);float2 wat=q;float lit=0.;
 float3 c=TEX(pic,s);
-{float f=float4(0.0015,0.0042,2.,3.).z<1.5?clamp((p.y-float4(0.0015,0.0042,2.,3.).z)/(1.-float4(0.0015,0.0042,2.,3.).z),.02,1.)*1.6+.06:1.;float w=AM;float n=ns(q*float4(4.,0.9,0.7,0.).x)*float4(4.,0.9,0.7,0.).y;float a=fract(t/float4(0.0015,0.0042,2.,3.).w+n),b=fract(t/float4(0.0015,0.0042,2.,3.).w+n+.5);float2 k=float4(0.0015,0.0042,2.,3.).xy*f*float4(0.0015,0.0042,2.,3.).w*float2(1./asp,1.);
+{float f=float4(0.0027,0.00756,2.,2.55).z<1.5?clamp((p.y-float4(0.0027,0.00756,2.,2.55).z)/(1.-float4(0.0027,0.00756,2.,2.55).z),.02,1.)*1.6+.06:1.;float w=AM;float n=ns(q*float4(4.,0.9,0.7,0.).x)*float4(4.,0.9,0.7,0.).y;float a=fract(t/float4(0.0027,0.00756,2.,2.55).w+n),b=fract(t/float4(0.0027,0.00756,2.,2.55).w+n+.5);float2 k=float4(0.0027,0.00756,2.,2.55).xy*f*float4(0.0027,0.00756,2.,2.55).w*float2(1./asp,1.);
 k*=smoothstep(0.,.55,w);float2 sx=s-k*(a-.5),sy=s-k*(b-.5);float3 e=CC(p);float3 x=mix(e,TEX(pic,sx),smoothstep(0.,.10,AK(sx))),y=mix(e,TEX(pic,sy),smoothstep(0.,.10,AK(sy)));float u=1.-abs(2.*a-1.);u=u*u*(3.-2.*u);float3 z=mix(y,x,u);
 z=e+(z-e)*mix(1.,1./sqrt(u*u+(1.-u)*(1.-u)),float4(4.,0.9,0.7,0.).z);c=mix(c,z,smoothstep(0.,.12,w));}
 for(int i=0;i<11;i++){float n=float(i);float k=fract(t*(.035+.03*hh(n+3.))+hh(n+20.));float R=.0032+.0065*hh(n+31.)*hh(n+7.)+.0015*k;float2 e=float2(.06+.88*hh(n+50.)+.010*sin(t*.9+n+k*9.),.86-.80*k);float2 z=(p-e)*float2(asp,1.)/R;float l=length(z);
@@ -35,6 +35,6 @@ if(l<1.4){float a=smoothstep(0.,.10,k)*(1.-smoothstep(.84,1.,k));float b=smooths
 {float3 e=CC(p);c=mix(c,e,smoothstep(.02,.2,m.g));float k=md(t/34.,1.);for(int i=0;i<8;i++){float n=float(i);float2 o=float2(.045*n+.05*md(n,2.)+.012*sin(n*5.),(md(n*3.,8.)-3.5)*.0165+.004*sin(n*3.));float z=.026+.015*hh(n+4.);
 float2 w=float2(1.12-k*1.75+o.x+.010*sin(t*.5+n),.415+o.y-.02*k+.004*sin(t*.8+n*2.));float2 f=(p-w)*float2(1.,1./asp)/z;if(abs(f.x)<1.7&&abs(f.y)<1.)c=mix(c,c*float3(.15,.55,.72),fish(f,n*1.9,t)*(.50+.28*hh(n+4.)));}}
 {float a=(p.x-float4(0.55,0.3,0.66,2.6).x)*asp*2.17/(p.y+.10);float r=ns(float2(a*11.+3.,t*.16))*ns(float2(a*5.+9.,t*.11+4.))*1.9+.5*ns(float2(a*27.,t*.24+7.))*ns(float2(a*8.,t*.13));
-float k=exp(-a*a*float4(0.55,0.3,0.66,2.6).w)*smoothstep(.0,.12,p.y)*(1.-smoothstep(float4(0.55,0.3,0.66,2.6).y,float4(0.55,0.3,0.66,2.6).z,p.y));c*=1.+(r-.55)*k*.42;c+=float3(.20,.42,.50)*max(r-.62,0.)*k*.42;}
-{float d=max(p.y-.555,.001);float2 g=float2((p.x-.5)*asp/d*.34,.115/d);float k=smoothstep(.60,.76,p.y);float a=caus(g*.8,t*.26);c*=1.+(a-.16)*k*.42;}
+float k=exp(-a*a*float4(0.55,0.3,0.66,2.6).w)*smoothstep(.0,.12,p.y)*(1.-smoothstep(float4(0.55,0.3,0.66,2.6).y,float4(0.55,0.3,0.66,2.6).z,p.y));c*=1.+(r-.55)*k*(r<.55?.40:.68);c+=float3(.20,.42,.50)*max(r-.62,0.)*k*.66;}
+{float d=max(p.y-.555,.001);float2 g=float2((p.x-.5)*asp/d*.34,.115/d);float k=smoothstep(.60,.76,p.y);float a=caus(g*.8,t*.26);c*=1.+(a-.16)*k*.62;}
 return float4(mix(pic.sample(smp,p).rgb,clamp(c,0.,1.),room.amt),1.);}

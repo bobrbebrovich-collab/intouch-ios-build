@@ -1358,7 +1358,7 @@ private final class LiveWallpaperView:UIView {
         guard let kit=kit,UIApplication.shared.applicationState != .background,metal.drawableSize.width>1 else{return}
         if CACurrentMediaTime()<Self.hush {last=0;ease=0;return}
         guard !drawing else{return}
-        if last>0 {let step=min(l.timestamp-last,0.06);ease=min(1,ease+step/0.5);Self.clock += step*ease};last=l.timestamp
+        if last>0 {let step=min(l.timestamp-last,0.06);ease=min(1,ease+step/0.3);Self.clock += step*ease};last=l.timestamp
         drawing=true;let time=Float(Self.clock)
         Self.desk.async{[weak self] in
             let free:(Double)->Void={spent in DispatchQueue.main.async{withExtendedLifetime(metal){self?.drawn(spent)}}}
@@ -1580,8 +1580,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         view.keyboardLayoutGuide.followsUndockedKeyboard=false
         let guide=floorGuide;view.addLayoutGuide(guide)
         liveEdges=[guide.topAnchor.constraint(equalTo:view.keyboardLayoutGuide.topAnchor),header.bottomAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor,constant:48)]
-        // The pill stays roomy even with a short name.
-        let roomy=crest.widthAnchor.constraint(greaterThanOrEqualToConstant:250);roomy.priority = .defaultHigh
+        // The pill is as wide as the name and the status need, in the middle of the screen.
+        let roomy=crest.widthAnchor.constraint(greaterThanOrEqualToConstant:140);roomy.priority = .defaultHigh
         NSLayoutConstraint.activate(liveEdges+[guide.leadingAnchor.constraint(equalTo:view.leadingAnchor),guide.widthAnchor.constraint(equalToConstant:0),guide.heightAnchor.constraint(equalToConstant:0)])
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo:view.topAnchor),header.leadingAnchor.constraint(equalTo:view.leadingAnchor),header.trailingAnchor.constraint(equalTo:view.trailingAnchor),
@@ -1589,7 +1589,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             crest.centerXAnchor.constraint(equalTo:header.contentView.centerXAnchor),roomy,crest.heightAnchor.constraint(equalToConstant:44),crest.centerYAnchor.constraint(equalTo:back.centerYAnchor),
             crest.leadingAnchor.constraint(greaterThanOrEqualTo:back.trailingAnchor,constant:8),crest.trailingAnchor.constraint(lessThanOrEqualTo:dots.leadingAnchor,constant:-8),
             avatar.leadingAnchor.constraint(equalTo:crest.leadingAnchor,constant:5),avatar.centerYAnchor.constraint(equalTo:crest.centerYAnchor),avatar.widthAnchor.constraint(equalToConstant:36),avatar.heightAnchor.constraint(equalToConstant:36),
-            titles.leadingAnchor.constraint(equalTo:avatar.trailingAnchor,constant:8),titles.centerYAnchor.constraint(equalTo:crest.centerYAnchor),titles.trailingAnchor.constraint(equalTo:crest.trailingAnchor,constant:-18),
+            titles.leadingAnchor.constraint(equalTo:avatar.trailingAnchor,constant:8),titles.centerYAnchor.constraint(equalTo:crest.centerYAnchor),titles.trailingAnchor.constraint(equalTo:crest.trailingAnchor,constant:-17),
             dots.trailingAnchor.constraint(equalTo:header.contentView.trailingAnchor,constant:-10),dots.widthAnchor.constraint(equalToConstant:42),dots.heightAnchor.constraint(equalToConstant:42),dots.centerYAnchor.constraint(equalTo:back.centerYAnchor),
             huntBox.leadingAnchor.constraint(equalTo:header.contentView.leadingAnchor,constant:10),huntBox.trailingAnchor.constraint(equalTo:huntClose.leadingAnchor,constant:-8),huntBox.heightAnchor.constraint(equalToConstant:42),huntBox.centerYAnchor.constraint(equalTo:back.centerYAnchor),
             huntClose.trailingAnchor.constraint(equalTo:dots.trailingAnchor),huntClose.widthAnchor.constraint(equalToConstant:42),huntClose.heightAnchor.constraint(equalToConstant:42),huntClose.centerYAnchor.constraint(equalTo:back.centerYAnchor),
@@ -1955,8 +1955,10 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         b.count>=a.count && zip(a,b).allSatisfy{$0.0.index == $0.1.index && $0.0.date == $0.1.date}
     }
     // MARK: floating date
+    private var stillRows = -1
     private func rowsChanged(){
-        LiveWallpaperView.hold(0.5)
+        // Only new or vanished messages move the list; a new status or tick does not stop the wallpaper.
+        if rows.count != stillRows {if stillRows>=0 {LiveWallpaperView.hold(0.45)};stillRows=rows.count}
         dayRows=rows.indices.filter{$0==0 || rows[$0-1].date != rows[$0].date}
         if rows.isEmpty {showDate(false,instant:true)}
         if hunting {let row=huntHits.indices.contains(huntAt) ? huntHits[huntAt]:-1;findHits();huntAt=huntHits.firstIndex(of:row) ?? 0;showHits();let now=huntHits.indices.contains(huntAt) ? rows[huntHits[huntAt]].index:-1;if now != NativeBubbleCell.huntedAt {NativeBubbleCell.huntedAt=now;repaintRows()}}

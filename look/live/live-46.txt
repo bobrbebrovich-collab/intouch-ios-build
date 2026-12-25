@@ -18,7 +18,7 @@ static float fbm(float2 p){float a=0.,w=.5;for(int i=0;i<4;i++){a+=w*ns(p);p=p*2
 fragment float4 paint(Spot at [[stage_in]],constant Room &room [[buffer(0)]],texture2d<float> pic [[texture(0)]],texture2d<float> map [[texture(1)]]){
 float2 res=room.res,img=room.img;float t=room.t;float2 u=at.pos.xy/res;float sa=res.x/res.y,asp=img.x/img.y;float2 p=sa<asp?float2((u.x-.5)*sa/asp+.5,u.y):float2(u.x,(u.y-.5)*asp/sa+.5);float2 s=p;float3 m=map.sample(smp,s).rgb;float2 q=float2(p.x*asp,p.y);float2 wat=q;float lit=0.;
 float3 c=TEX(pic,s);
-{float a=fbm(q*float4(1.7,0.045,0.34,0.2).x+float2(-t*float4(1.7,0.045,0.34,0.2).y,t*float4(1.7,0.045,0.34,0.2).y*.3));c*=1.-float4(1.7,0.045,0.34,0.2).z*MR*(smoothstep(.5-float4(1.7,0.045,0.34,0.2).w,.5+float4(1.7,0.045,0.34,0.2).w,a)-.35);}
+{float a=fbm(q*float4(1.7,0.0585,0.51,0.2).x+float2(-t*float4(1.7,0.0585,0.51,0.2).y,t*float4(1.7,0.0585,0.51,0.2).y*.3));c*=1.-float4(1.7,0.0585,0.51,0.2).z*MR*(smoothstep(.5-float4(1.7,0.0585,0.51,0.2).w,.5+float4(1.7,0.0585,0.51,0.2).w,a)-.35);}
 for(int i=0;i<16;i++){float n=float(i);float2 e=float2(fract(hh(n+2.)+t*.006*(hh(n+5.)-.35)+.02*sin(t*.21+n)),fract(hh(n+12.)-t*.008*(.3+hh(n+15.))+.015*sin(t*.3+n*2.)));float r=.0012+.0030*hh(n+22.)*hh(n+23.);
-float a=1.-smoothstep(.2,1.,length((p-e)*float2(asp,1.))/r);c+=float4(1.,0.72,0.35,1.).rgb*a*(.35+.35*sin(t*(.4+.5*hh(n))+n*3.))*smoothstep(0.,.06,e.y)*smoothstep(0.,.06,1.-e.y);}
+float a=1.-smoothstep(.2,1.,length((p-e)*float2(asp,1.))/r);c+=float4(1.,0.72,0.35,1.).rgb*a*(.50+.45*sin(t*(.5+.6*hh(n))+n*3.))*smoothstep(0.,.06,e.y)*smoothstep(0.,.06,1.-e.y);}
 return float4(mix(pic.sample(smp,p).rgb,clamp(c,0.,1.),room.amt),1.);}
