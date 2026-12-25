@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="looks" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="plus" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -55,6 +55,15 @@ extension InTouchViewController {
             step("I light fling",2){chat.lookFling(-4000)}
             step("I green",2){js("look('wall',12)")}
             step("I blue",20){js("look('wall',11)")}
+            return
+        }
+        if Look.part=="plus" {
+            step("Q days",3){js("look('dark');look('wall',1);look('days')")}
+            step("Q plus",3){chat.lookPlus()}
+            step("Q off",1.5){chat.dismiss(animated:true)}
+            step("Q light",2){js("look('light')")}
+            step("Q light plus",3){chat.lookPlus()}
+            step("Q end",1){chat.dismiss(animated:false)}
             return
         }
         if Look.part=="looks" {

@@ -2496,6 +2496,7 @@ private final class NativePanel:UIViewController {
             let tall=CGFloat(list.count)*60+100
             if #available(iOS 16.0,*) {sheet.detents=[.custom{_ in tall}]} else {sheet.detents=[.medium()]}
             sheet.prefersGrabberVisible=true
+            if #available(iOS 17.0,*) {sheet.traitOverrides.userInterfaceStyle=dark ? .dark:.light}
             if !nativeHasGlass {sheet.preferredCornerRadius=26}
         }
     }
@@ -2508,7 +2509,9 @@ private final class NativePanel:UIViewController {
         return b
     }
     override func viewDidLoad(){
-        super.viewDidLoad();if !nativeHasGlass {view.backgroundColor = .systemGroupedBackground}
+        super.viewDidLoad()
+        // The sheet takes its light or dark glass from the phone; the chat has a theme of its own, so the ground is painted here.
+        let dark=overrideUserInterfaceStyle == .dark;view.backgroundColor=(dark ? UIColor(red:0.11,green:0.11,blue:0.125,alpha:1):UIColor(red:0.955,green:0.96,blue:0.97,alpha:1)).withAlphaComponent(nativeHasGlass ? 0.92:1)
         let stack=UIStackView(arrangedSubviews:list.indices.map{button(list[$0].0,false,$0)}+[button(cancel,true,-1)])
         stack.axis = .vertical;stack.spacing=8;stack.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(stack)
         if stack.arrangedSubviews.count>1 {stack.setCustomSpacing(14,after:stack.arrangedSubviews[stack.arrangedSubviews.count-2])}
