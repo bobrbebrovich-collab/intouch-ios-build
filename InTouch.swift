@@ -815,9 +815,6 @@ private struct NativeBubbleLayout {
     let height:CGFloat
     static let font=UIFont.systemFont(ofSize:17)
     static let timeFont=UIFont.systemFont(ofSize:11)
-    // On a picture the time is larger and its plate sits closer around it.
-    static let photoTimeFont=UIFont.systemFont(ofSize:13)
-    static func tickRoom(_ over:Bool)->CGFloat {over ? 19:22}
     static let dayFont=UIFont.systemFont(ofSize:14,weight:.semibold)
     static let dayRow:CGFloat=36,dayPill:CGFloat=24
     static func calculate(_ m:NativeMessage,width:CGFloat,showDay:Bool,start:Bool)->NativeBubbleLayout {
@@ -826,8 +823,7 @@ private struct NativeBubbleLayout {
         let system = !m.system.isEmpty
         let value=m.text
         let textNatural=ceil((value as NSString).size(withAttributes:[.font:font]).width)
-        let over=photo != nil && value.isEmpty
-        let timeW=ceil((m.time as NSString).size(withAttributes:[.font:over ? photoTimeFont:timeFont]).width)+(over ? 1:4)+(m.mine ? tickRoom(over):0)
+        let timeW=ceil((m.time as NSString).size(withAttributes:[.font:timeFont]).width)+4+(m.mine ? 22:0)
         let quoteH:CGFloat=m.quote.isEmpty ? 0:48
         let dayH:CGFloat=showDay ? dayRow:0
         let inline=photo == nil && !value.contains("\n") && textNatural+6+timeW<=maxText
@@ -849,7 +845,7 @@ private struct NativeBubbleLayout {
                 let h=max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
                 tr=CGRect(x:10,y:pr.maxY+6,width:tw,height:h);bh=tr.maxY+20
                 mr=CGRect(x:bw-10-timeW,y:bh-18,width:timeW,height:16)
-            } else {mr=CGRect(x:bw-12-timeW,y:bh-24,width:timeW,height:16)}
+            } else {mr=CGRect(x:bw-13-timeW,y:bh-25,width:timeW,height:16)}
         } else {
             let tw=inline ? textNatural:min(maxText,max(1,textNatural))
             let h=inline ? 22:max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
@@ -1117,7 +1113,6 @@ private final class NativeBubbleCell:UITableViewCell {
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
         bodyLabel.isHidden=m.text.isEmpty && shown;metaPill.isHidden = !shown || !m.text.isEmpty
-        timeLabel.font=metaPill.isHidden ? NativeBubbleLayout.timeFont:NativeBubbleLayout.photoTimeFont
         if !metaPill.isHidden {timeLabel.textColor = .white}
         tick.isHidden = !m.mine;tick.configure(read:m.read,color:metaPill.isHidden ? meta:.white,animated:animatedRead && same)
         setNeedsLayout()
@@ -1138,10 +1133,10 @@ private final class NativeBubbleCell:UITableViewCell {
         guard bubble.superview === contentView else{return}
         bubble.bounds=CGRect(origin:.zero,size:l.bubble.size);bubble.center=CGPoint(x:l.bubble.midX,y:l.bubble.midY);bodyLabel.frame=l.text;quoteBox.frame=l.quote;quoteRail.frame=CGRect(x:0,y:0,width:4,height:l.quote.height);quoteBox.bringSubviewToFront(quoteRail);let quoteX:CGFloat=quoteThumbnail.isHidden ? 12:52;quoteThumbnail.frame=CGRect(x:10,y:4,width:35,height:35);quoteName.frame=CGRect(x:quoteX,y:4,width:max(0,l.quote.width-quoteX-7),height:17);quoteLabel.frame=CGRect(x:quoteX,y:22,width:max(0,l.quote.width-quoteX-7),height:17);imageBox.frame=l.photo
         let photo = !imageBox.isHidden
-        let mw=l.meta.width-(m.mine ? NativeBubbleLayout.tickRoom(!metaPill.isHidden):0)
+        let mw=l.meta.width-(m.mine ? 22:0)
         timeLabel.frame=CGRect(x:l.meta.minX,y:l.meta.minY,width:mw,height:l.meta.height)
         tick.frame=CGRect(x:l.meta.maxX-16,y:l.meta.minY+2,width:16,height:12)
-        metaPill.frame=l.meta.insetBy(dx:-6,dy:-2)
+        metaPill.frame=l.meta.insetBy(dx:-7,dy:-3)
         let drawTail=runEnd && m.system.isEmpty
         let w=l.bubble.width,h=l.bubble.height
         guard w>0,h>0 else{return}
