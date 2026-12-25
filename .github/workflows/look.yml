@@ -16,7 +16,8 @@ jobs:
         run: |
           rm -rf look/out; mkdir -p look/out
           xcrun simctl list devices available | tee look/out/devices.txt
-          D=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}"); export D
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          D=$(xcrun simctl list devices available | grep -A3 -- "-- iOS 26" | grep "iPhone 17 Pro (" | tail -1 | grep -oE "[0-9A-F-]{36}"); export D
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -2
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           bash look/run.sh InTouch.swift final 2>&1 | tee look/out/log.txt

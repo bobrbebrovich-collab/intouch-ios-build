@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="insta" // "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="pill" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // A finger cannot be faked here, so the list is told that it is being dragged.
     static func handOverScrolling(){
@@ -39,6 +39,40 @@ extension InTouchViewController {
             step("I light fling",2){chat.lookFling(-4000)}
             step("I green",2){js("look('wall',12)")}
             step("I blue",20){js("look('wall',11)")}
+            return
+        }
+        if Look.part=="pill" {
+            Look.handOverScrolling()
+            step("S days",2){js("look('dark');look('wall',1);look('days')")}
+            step("S typing slow",2.5,0.3){js("look('typing',true)")}
+            step("S typing off",1){js("look('typing',false)")}
+            step("S letter",1.2){chat.lookType("П")}
+            step("S no letter",1){chat.lookType("")}
+            step("S fling up",2.5){chat.lookFling(-5200)}
+            step("S fling down",2){chat.lookFling(5200)}
+            step("S sent slow",3.5,0.2){chat.lookSend("Привет, как дела?")}
+            step("S menu",2.5){chat.lookMenu()}
+            step("S menu off",1){chat.dismiss(animated:true)}
+            step("S search",2.5){chat.dismiss(animated:false);chat.startHunt()}
+            step("S words",2){chat.lookHunt("погода")}
+            step("S older",1.2){chat.lookStep(1)}
+            step("S older 2",1.2){chat.lookStep(1)}
+            step("S newer",1.2){chat.lookStep(-1)}
+            step("S far",2){chat.lookHunt("старое")}
+            step("S nothing",1.5){chat.lookHunt("ффф")}
+            step("S search off",1.5){chat.endHunt()}
+            step("S walls",2){self.nativeAction("wallpapers","")}
+            step("S walls back",2){self.closeProfile()}
+            step("S light",2){js("look('light');look('wall',12)")}
+            step("S light letter",1.5){chat.lookType("Привет")}
+            step("S light menu",2){chat.lookMenu()}
+            step("S light search",2.5){chat.dismiss(animated:false);chat.startHunt();chat.lookHunt("погода")}
+            step("S light search off",1.5){chat.endHunt()}
+            step("S light up",1.5){chat.lookUp()}
+            step("S wipe",1.5){self.nativeAction("wipe","")}
+            step("S block",2){self.nativeAction("block","")}
+            step("S unblock",2){js("look('unblock')")}
+            step("S end",20){}
             return
         }
         if Look.part=="photos" {
@@ -123,6 +157,9 @@ extension InTouchViewController {
     }
 }
 extension NativeChatController {
+    fileprivate func lookMenu(){if #available(iOS 17.4,*) {dots.performPrimaryAction()}}
+    fileprivate func lookHunt(_ t:String){huntInput.text=t;huntTyped()}
+    fileprivate func lookStep(_ n:Int){if n>0 {huntOlder()} else {huntNewer()}}
     fileprivate func lookFocus(){input.becomeFirstResponder()}
     fileprivate func lookPick(_ words:String){
         let f=UIGraphicsImageRendererFormat();f.scale=1

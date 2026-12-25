@@ -15,11 +15,12 @@ jobs:
       - name: Compile for iPhone
         run: |
           rm -rf out; mkdir -p out
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           set -o pipefail
           xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -O -module-name InTouch -target arm64-apple-ios15.0 -sdk "$SDK" -framework UIKit -framework WebKit InTouch.swift -o out/InTouch 2>&1 | tee out/compile.txt
-          # keep the system look of the iOS 18 SDK whatever Xcode is on the machine
-          xcrun vtool -set-build-version ios 15.0 18.5 -replace -output out/InTouch out/InTouch
+          # marked for the iOS 26 kit: only then the system draws its real glass
+          xcrun vtool -set-build-version ios 15.0 26.0 -replace -output out/InTouch out/InTouch
           xcrun vtool -show-build out/InTouch | tee -a out/compile.txt
           # every system library the app needs at launch
           xcrun otool -L out/InTouch | tee -a out/compile.txt
