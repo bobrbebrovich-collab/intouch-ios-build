@@ -1,0 +1,39 @@
+13:48:17
+com.intouch.look: 16710
+Recording started
+S wait: 2.05 s, main thread 0.20 s
+S days: 19.05 s, main thread 0.56 s
+S search: 8.49 s, main thread 2.49 s
+S words: 3.22 s, main thread 0.45 s
+S far slow: 8.47 s, main thread 0.70 s
+S far there: 2.08 s, main thread 0.01 s
+S near slow: 8.25 s, main thread 0.51 s
+S search off: 2.39 s, main thread 0.44 s
+S far again: 3.34 s, main thread 0.80 s
+S off: 2.24 s, main thread 0.38 s
+S jump slow: 8.55 s, main thread 0.55 s
+S jump there: 2.05 s, main thread 0.01 s
+S light: 4.15 s, main thread 0.54 s
+S light search: 5.55 s, main thread 0.91 s
+S light words: 4.23 s, main thread 0.29 s
+S light far slow: 8.46 s, main thread 0.53 s
+S light off: 2.40 s, main thread 0.42 s
+S light jump slow: 8.38 s, main thread 0.32 s
+S menu: 3.44 s, main thread 0.67 s
+S end: 2.06 s, main thread 0.01 s
+DONE
+16710	0	UIKitApplication:com.intouch.look[f71b][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 13896
+drwxr-xr-x  6 runner  staff      192 Dec 25 13:51 .
+drwxr-xr-x  8 runner  staff      256 Dec 25 13:35 ..
+-rw-r--r--  1 runner  staff     9864 Dec 25 13:35 devices.txt
+-rw-r--r--  1 runner  staff  5989267 Dec 25 13:51 final.mov
+-rw-r--r--@ 1 runner  staff  1103019 Dec 25 13:51 final.png
+-rw-r--r--  1 runner  staff     1076 Dec 25 13:51 log.txt
