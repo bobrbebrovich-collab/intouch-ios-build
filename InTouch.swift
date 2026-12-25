@@ -650,6 +650,27 @@ private func nativeRounded(_ b:CGRect,_ r:(CGFloat,CGFloat,CGFloat,CGFloat))->UI
     p.addLine(to:CGPoint(x:b.minX,y:b.minY+a));p.addArc(withCenter:CGPoint(x:b.minX+a,y:b.minY+a),radius:a,startAngle:.pi,endAngle:.pi*1.5,clockwise:true)
     p.close();return p
 }
+private func nativePlane(_ side:CGFloat)->UIImage {
+    let curves:[(CGFloat,CGFloat,CGFloat,CGFloat,CGFloat,CGFloat)]=[
+        (4.211,5.326,3.852,4.240,3.705,3.613),
+        (3.244,1.645,2.909,1.202,4.627,2.137),
+        (6.346,3.073,14.667,7.707,16.522,8.737),
+        (18.942,10.079,18.975,9.974,16.392,11.400),
+        (14.426,12.485,6.204,16.999,4.627,17.885),
+        (3.050,18.771,3.244,18.377,3.705,16.408),
+        (3.854,15.774,4.218,14.678,4.798,13.121),
+        (5.203,12.032,6.147,11.232,7.288,11.012),
+        (8.889,10.702,10.490,10.392,12.091,10.082),
+        (12.131,10.076,12.161,10.041,12.161,10.000),
+        (12.161,9.959,12.131,9.924,12.091,9.918),
+        (10.486,9.608,8.882,9.298,7.277,8.988),
+        (6.132,8.768,5.186,7.965,4.782,6.872)
+    ]
+    let path=UIBezierPath();path.move(to:CGPoint(x:4.782,y:6.872))
+    for c in curves {path.addCurve(to:CGPoint(x:c.4,y:c.5),controlPoint1:CGPoint(x:c.0,y:c.1),controlPoint2:CGPoint(x:c.2,y:c.3))}
+    path.close();path.apply(CGAffineTransform(scaleX:side/20,y:side/20))
+    return UIGraphicsImageRenderer(size:CGSize(width:side,height:side)).image{_ in UIColor.black.setFill();path.fill()}.withRenderingMode(.alwaysTemplate)
+}
 private struct NativeMessage {
     let index:Int, text:String,time:String,date:String,day:String,photo:String,quote:String,quoteImage:String,system:String,author:String
     let mine:Bool,read:Bool,quoteOwn:Bool
@@ -1180,7 +1201,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var avatarKey=""
     private var glassViews:[UIVisualEffectView]=[],glassRims:[UIImageView]=[],wallNumber=0
     private let avatarPlate=UIView()
-    private let backGlyph=UIImageView(), attachGlyph=UIImageView(), sendGlyph=UIImageView()
+    private let backGlyph=UIImageView(), profileGlyph=UIImageView(), attachGlyph=UIImageView(), sendGlyph=UIImageView()
     private var darkMode=false
     private var wallKey=""
     private let dock=UIVisualEffectView(effect:nil), field=UIView(), input=UITextView(), placeholder=UILabel()
@@ -1229,7 +1250,10 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         statusLine.addSubview(status)
         statusLine.addSubview(typingDots)
         typingDots.isHidden=true
-        let titles=UIStackView(arrangedSubviews:[name,statusLine]);titles.axis = .vertical;titles.alignment = .leading;titles.spacing=0;titles.isLayoutMarginsRelativeArrangement=true;titles.layoutMargins=UIEdgeInsets(top:4,left:0,bottom:4,right:0)
+        let nameLine=UIStackView(arrangedSubviews:[name,profileGlyph]);nameLine.axis = .horizontal;nameLine.alignment = .center;nameLine.spacing=4
+        profileGlyph.image=UIImage(systemName:"chevron.right",withConfiguration:UIImage.SymbolConfiguration(pointSize:11,weight:.bold))?.withRenderingMode(.alwaysTemplate)
+        profileGlyph.setContentCompressionResistancePriority(.required,for:.horizontal);profileGlyph.setContentHuggingPriority(.required,for:.horizontal)
+        let titles=UIStackView(arrangedSubviews:[nameLine,statusLine]);titles.axis = .vertical;titles.alignment = .leading;titles.spacing=0;titles.isLayoutMarginsRelativeArrangement=true;titles.layoutMargins=UIEdgeInsets(top:4,left:0,bottom:4,right:0)
         titles.translatesAutoresizingMaskIntoConstraints=false;header.contentView.addSubview(titles)
         name.font = .systemFont(ofSize:16,weight:.semibold);name.lineBreakMode = .byTruncatingTail
         status.font = .systemFont(ofSize:13)
@@ -1244,7 +1268,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         NSLayoutConstraint.activate([
             titles.heightAnchor.constraint(equalToConstant:44),
             name.heightAnchor.constraint(equalToConstant:20),
-            name.widthAnchor.constraint(lessThanOrEqualTo:titles.widthAnchor),
+            nameLine.widthAnchor.constraint(lessThanOrEqualTo:titles.widthAnchor),
             statusLine.widthAnchor.constraint(equalTo:titles.widthAnchor),
             statusLine.heightAnchor.constraint(equalToConstant:16),
             statusStart,
@@ -1256,7 +1280,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             typingDots.trailingAnchor.constraint(equalTo:status.leadingAnchor,constant:-4),
             typingDots.centerYAnchor.constraint(equalTo:status.centerYAnchor)
         ])
-        backGlyph.image=UIImage(systemName:"chevron.left",withConfiguration:UIImage.SymbolConfiguration(pointSize:21,weight:.semibold))?.withRenderingMode(.alwaysTemplate);back.layer.cornerRadius=21;back.clipsToBounds=true;back.addTarget(self,action:#selector(goBack),for:.touchUpInside)
+        backGlyph.image=UIImage(systemName:"chevron.left",withConfiguration:UIImage.SymbolConfiguration(pointSize:19,weight:.semibold))?.withRenderingMode(.alwaysTemplate);back.layer.cornerRadius=21;back.clipsToBounds=true;back.addTarget(self,action:#selector(goBack),for:.touchUpInside)
         avatar.layer.cornerRadius=18;avatar.clipsToBounds=true;avatarPlate.layer.cornerRadius=21;avatarPlate.addGestureRecognizer(UITapGestureRecognizer(target:self,action:#selector(openProfile)));avatar.titleLabel?.font = .systemFont(ofSize:14,weight:.semibold)
         avatar.addTarget(self,action:#selector(openProfile),for:.touchUpInside)
         for b in [back,avatarPlate,avatar]{b.translatesAutoresizingMaskIntoConstraints=false;header.contentView.addSubview(b)}
@@ -1270,7 +1294,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         field.addSubview(input)
         placeholder.translatesAutoresizingMaskIntoConstraints=false;placeholder.font = .systemFont(ofSize:17);placeholder.textColor = .placeholderText;placeholder.isUserInteractionEnabled=false;field.addSubview(placeholder)
         attach.translatesAutoresizingMaskIntoConstraints=false;attachGlyph.image=UIImage(systemName:"plus",withConfiguration:UIImage.SymbolConfiguration(pointSize:19,weight:.medium))?.withRenderingMode(.alwaysTemplate);attach.layer.cornerRadius=20;attach.addTarget(self,action:#selector(chooseAttachment),for:.touchUpInside);dock.contentView.addSubview(attach)
-        sendButton.translatesAutoresizingMaskIntoConstraints=false;sendButton.layer.cornerRadius=16;sendButton.alpha=0;sendGlyph.image=UIImage(systemName:"arrow.up",withConfiguration:UIImage.SymbolConfiguration(pointSize:16,weight:.bold))?.withRenderingMode(.alwaysTemplate);sendGlyph.tintColor = .white;sendButton.addTarget(self,action:#selector(sendText),for:.touchUpInside);dock.contentView.addSubview(sendButton)
+        sendButton.translatesAutoresizingMaskIntoConstraints=false;sendButton.layer.cornerRadius=16;sendButton.alpha=0;sendGlyph.image=nativePlane(24);sendGlyph.tintColor = .white;sendButton.addTarget(self,action:#selector(sendText),for:.touchUpInside);dock.contentView.addSubview(sendButton)
         replyBar.translatesAutoresizingMaskIntoConstraints=false;replyBar.layer.cornerRadius=8;replyBar.clipsToBounds=true;replyBar.alpha=0;field.addSubview(replyBar)
         replyTitle.font = .systemFont(ofSize:15,weight:.medium);replyText.font = .systemFont(ofSize:15);replyText.lineBreakMode = .byTruncatingTail
         replyClose.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:13,weight:.semibold)),for:.normal);replyClose.addTarget(self,action:#selector(cancelReply),for:.touchUpInside)
@@ -1297,8 +1321,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         NSLayoutConstraint.activate(liveEdges+[guide.leadingAnchor.constraint(equalTo:view.leadingAnchor),guide.widthAnchor.constraint(equalToConstant:0),guide.heightAnchor.constraint(equalToConstant:0)])
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo:view.topAnchor),header.leadingAnchor.constraint(equalTo:view.leadingAnchor),header.trailingAnchor.constraint(equalTo:view.trailingAnchor),
-            back.leadingAnchor.constraint(equalTo:header.contentView.leadingAnchor,constant:4),back.widthAnchor.constraint(equalToConstant:42),back.heightAnchor.constraint(equalToConstant:42),back.bottomAnchor.constraint(equalTo:header.contentView.bottomAnchor,constant:-2),
-            avatarPlate.leadingAnchor.constraint(equalTo:back.trailingAnchor,constant:0),avatarPlate.widthAnchor.constraint(equalToConstant:42),avatarPlate.heightAnchor.constraint(equalToConstant:42),avatarPlate.bottomAnchor.constraint(equalTo:header.contentView.bottomAnchor,constant:-2),
+            back.leadingAnchor.constraint(equalTo:header.contentView.leadingAnchor,constant:10),back.widthAnchor.constraint(equalToConstant:42),back.heightAnchor.constraint(equalToConstant:42),back.bottomAnchor.constraint(equalTo:header.contentView.bottomAnchor,constant:-2),
+            avatarPlate.leadingAnchor.constraint(equalTo:back.trailingAnchor,constant:5),avatarPlate.widthAnchor.constraint(equalToConstant:42),avatarPlate.heightAnchor.constraint(equalToConstant:42),avatarPlate.bottomAnchor.constraint(equalTo:header.contentView.bottomAnchor,constant:-2),
             avatar.centerXAnchor.constraint(equalTo:avatarPlate.centerXAnchor),avatar.centerYAnchor.constraint(equalTo:avatarPlate.centerYAnchor),avatar.widthAnchor.constraint(equalToConstant:36),avatar.heightAnchor.constraint(equalToConstant:36),
             titles.leadingAnchor.constraint(equalTo:avatarPlate.trailingAnchor,constant:7),titles.centerYAnchor.constraint(equalTo:back.centerYAnchor),titles.trailingAnchor.constraint(equalTo:header.contentView.trailingAnchor,constant:-16),
             table.topAnchor.constraint(equalTo:view.topAnchor,constant:-overscan),table.leadingAnchor.constraint(equalTo:view.leadingAnchor),table.trailingAnchor.constraint(equalTo:view.trailingAnchor),table.bottomAnchor.constraint(equalTo:view.bottomAnchor,constant:overscan),
@@ -1370,8 +1394,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for (i,surface) in [back, name.superview ?? name, attach, field, sendButton, avatarPlate].enumerated() {
             surface.backgroundColor = .clear
             surface.layer.borderWidth=dark ? 0.5:0;surface.layer.borderColor=UIColor.white.withAlphaComponent(0.10).cgColor
-            // The arrow, the picture and the name stand on the bar itself, and the arrow for sending on its own blue circle.
-            if i==0 || i==1 || i==4 || i==5 {
+            // The picture and the name stand on the bar itself, and the plane for sending on its own blue circle.
+            if i==1 || i==4 || i==5 {
                 surface.layer.borderWidth=0
                 if i<glassViews.count {glassViews[i].effect=nil;glassViews[i].contentView.backgroundColor=i==4 ? accent:.clear;glassRims[i].isHidden=true}
                 continue
@@ -1379,13 +1403,13 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             if i<glassViews.count { glassViews[i].effect=dark ? UIBlurEffect(style:.systemUltraThinMaterialDark):nativeClearGlass;glassViews[i].contentView.backgroundColor=glassTint;glassRims[i].isHidden=dark }
         }
         jump.style(dark:dark,tint:glassTint);replyMark.style(nativePill(dark))
-        backGlyph.tintColor=dark ? .white:.black
+        backGlyph.tintColor=dark ? .white:.black;profileGlyph.tintColor=dark ? UIColor(white:0.62,alpha:1):UIColor(white:0.45,alpha:1)
         attachGlyph.tintColor=dark ? UIColor(white:0.72,alpha:1):UIColor(white:0.32,alpha:1)
         replyBar.backgroundColor = .clear;replyRail.backgroundColor=accent;replyTitle.textColor=accent;replyText.textColor=ink.withAlphaComponent(0.82);replyClose.tintColor = .secondaryLabel
         let material=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight)
         for glass in [topGlass,bottomGlass] {glass.backgroundColor = .clear;glass.effect=material;glass.alpha=1}
-        // The name is read on the bar, so messages passing under it are only a hint.
-        topGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.5):UIColor.white.withAlphaComponent(0.62)
+        // The bar is a blur; a light tint keeps the name readable when messages pass under it.
+        topGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.18):UIColor.white.withAlphaComponent(0.28)
         field.layer.borderColor=UIColor(white:0.38,alpha:0.65).cgColor;replyBar.layer.borderWidth=0
         if wallpaperKey != wallKey {
             wallKey=wallpaperKey
@@ -1642,7 +1666,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         guard dt>0 else{return}
         let speed=scrolledByHand ? (y-jellyOffset)/CGFloat(dt):0;jellyOffset=y
         jellyPull += (speed-jellyPull)*min(1,CGFloat(dt)*30)
-        let target=0.13*tanh(jellyPull/4200),steps=max(1,Int((dt/0.004).rounded(.up))),h=min(0.05,CGFloat(dt))/CGFloat(steps)
+        let target=0.18*tanh(jellyPull/3400),steps=max(1,Int((dt/0.004).rounded(.up))),h=min(0.05,CGFloat(dt))/CGFloat(steps)
         for _ in 0..<steps {
             jellySpeed += (300*(target-jellyStretch)-19*jellySpeed)*h
             jellyStretch += jellySpeed*h
