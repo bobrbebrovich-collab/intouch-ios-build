@@ -722,7 +722,7 @@ private struct NativeBubbleLayout {
     let height:CGFloat
     static let font=UIFont.systemFont(ofSize:17)
     static let timeFont=UIFont.systemFont(ofSize:11)
-    static let dayFont=UIFont.systemFont(ofSize:12.5,weight:.medium)
+    static let dayFont=UIFont.systemFont(ofSize:14,weight:.semibold)
     static let dayRow:CGFloat=38,dayPill:CGFloat=22
     static func calculate(_ m:NativeMessage,width:CGFloat,showDay:Bool,start:Bool)->NativeBubbleLayout {
         let w=max(100,width), maxBubble=min(w-28,w*0.83), maxText=maxBubble-20
@@ -993,7 +993,7 @@ private final class NativeBubbleCell:UITableViewCell {
         quoteName.text=quoted.count>1 ? quoted[0]:"Reply";quoteLabel.text=quoted.count>1 ? quoted.dropFirst().joined(separator:": "):m.quote;quoteName.textColor=qColor;quoteLabel.textColor=stableInk;quoteRail.backgroundColor=qColor;quoteBox.backgroundColor=qColor.withAlphaComponent(m.mine && lit ? 0.14:dark ? 0.11:0.09);quoteBox.isHidden=m.quote.isEmpty;quoteThumbnail.image=NativePhotoCache.image(m.quoteImage);quoteThumbnail.isHidden=quoteThumbnail.image==nil
         timeLabel.text=m.time;timeLabel.textColor=meta
         dayLabel.isHidden = !day
-        if day {dayLabel.attributedText=NSAttributedString(string:m.moment,attributes:[.font:NativeBubbleLayout.dayFont,.foregroundColor:dark ? UIColor(white:1,alpha:0.68):UIColor(white:0,alpha:0.56),.shadow:NativeBubbleCell.halo(dark)])}
+        if day {dayLabel.attributedText=NSAttributedString(string:m.moment,attributes:[.font:NativeBubbleLayout.dayFont,.foregroundColor:dark ? UIColor(white:1,alpha:0.78):UIColor(white:0,alpha:0.62),.shadow:NativeBubbleCell.halo(dark)])}
         let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
