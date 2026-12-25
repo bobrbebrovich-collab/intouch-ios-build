@@ -3,8 +3,9 @@ using namespace metal;
 #define TEX(a,b) a.sample(smp,b).rgb
 #define MR m.r
 #define MG m.g
-#define MW m.r
-#define FM m.r
+#define AM m.r
+#define BM m.r
+#define LF 1.
 constexpr sampler smp(filter::linear,address::clamp_to_edge);
 struct Room{float2 res;float2 img;float t;float amt;};
 struct Spot{float4 pos [[position]];};

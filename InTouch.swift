@@ -466,7 +466,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         profileTransitionRunning=true
         let width=max(1,view.bounds.width)
         if UIAccessibility.isReduceMotionEnabled {web.transform=CGAffineTransform(translationX:width,y:0);chat.view.transform = .identity;profilePopInProgress=true;nativeAction("profileBack");return}
-        let animator=UIViewPropertyAnimator(duration:0.33,controlPoint1:CGPoint(x:0.28,y:0.54),controlPoint2:CGPoint(x:0.24,y:1)) {self.web.transform=CGAffineTransform(translationX:width,y:0);chat.view.transform = .identity}
+        let animator=UIViewPropertyAnimator(duration:0.40,controlPoint1:CGPoint(x:0.32,y:0.60),controlPoint2:CGPoint(x:0.12,y:1)) {self.web.transform=CGAffineTransform(translationX:width,y:0);chat.view.transform = .identity}
         animator.addCompletion{[weak self] _ in guard let self=self else{return};self.view.bringSubviewToFront(chat.view);self.profilePopInProgress=true;self.nativeAction("profileBack")}
         animator.startAnimation()
     }
@@ -479,10 +479,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         case .ended,.cancelled,.failed:
             let commit=g.state == .ended && x>22 && x+max(0,v)*0.12>w*0.32
             let end=commit ? w:0;profileTransitionRunning=true
-            let duration=UIAccessibility.isReduceMotionEnabled ? 0 : TimeInterval(min(0.34,max(0.15,abs(end-x)/max(700,abs(v)))))
-            let animator=UIViewPropertyAnimator(duration:max(0.001,duration),controlPoint1:CGPoint(x:0.25,y:0.50),controlPoint2:CGPoint(x:0.25,y:1)){self.web.transform=CGAffineTransform(translationX:end,y:0);chat.view.transform=CGAffineTransform(translationX:(end-w)*0.24,y:0)}
-            animator.addCompletion{[weak self] _ in guard let self=self else{return};if commit{self.view.bringSubviewToFront(chat.view);self.profilePopInProgress=true;self.nativeAction("profileBack")}else{self.profileTransitionRunning=false}}
-            animator.startAnimation()
+            nativeGlide(end-x,v,{self.web.transform=CGAffineTransform(translationX:end,y:0);chat.view.transform=CGAffineTransform(translationX:(end-w)*0.24,y:0)}){[weak self] _ in guard let self=self else{return};if commit{self.view.bringSubviewToFront(chat.view);self.profilePopInProgress=true;self.nativeAction("profileBack")}else{self.profileTransitionRunning=false}}
         default:break
         }
     }
@@ -565,7 +562,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if returningFromProfile && !UIAccessibility.isReduceMotionEnabled {
             if let profilePreview=profilePreview {profilePreview.frame=view.bounds;view.addSubview(profilePreview)}
             chat.view.transform=CGAffineTransform(translationX:-width*0.24,y:0)
-            UIView.animate(withDuration:0.34,delay:0,options:[.curveEaseOut,.allowUserInteraction],animations:{chat.view.transform = .identity;profilePreview?.transform=CGAffineTransform(translationX:width,y:0)},completion:{_ in profilePreview?.removeFromSuperview()})
+            let animator=UIViewPropertyAnimator(duration:0.40,controlPoint1:CGPoint(x:0.32,y:0.60),controlPoint2:CGPoint(x:0.12,y:1)){chat.view.transform = .identity;profilePreview?.transform=CGAffineTransform(translationX:width,y:0)};animator.addCompletion{_ in profilePreview?.removeFromSuperview()};animator.startAnimation()
         } else if still {
             chatUnderlay?.transform=CGAffineTransform(translationX:-width*0.24,y:0)
             chat.view.alpha=0;UIView.animate(withDuration:0.2){chat.view.alpha=1}
@@ -626,14 +623,17 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
                 self.view.bringSubviewToFront(self.web)
                 guard animated,!UIAccessibility.isReduceMotionEnabled else {self.web.transform = .identity;chat.view.transform=target;self.profileTransitionRunning=false;return}
                 self.web.transform=CGAffineTransform(translationX:width,y:0)
-                let animator=UIViewPropertyAnimator(duration:0.34,controlPoint1:CGPoint(x:0.30,y:0.55),controlPoint2:CGPoint(x:0.24,y:1)){self.web.transform = .identity;chat.view.transform=target};animator.addCompletion{_ in self.profileTransitionRunning=false};animator.startAnimation()
+                let animator=UIViewPropertyAnimator(duration:0.42,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)){self.web.transform = .identity;chat.view.transform=target};animator.addCompletion{_ in self.profileTransitionRunning=false};animator.startAnimation()
             }
             return
         } else if animated && !UIAccessibility.isReduceMotionEnabled {
-            UIView.animate(withDuration:chat.dismissalDuration,delay:0,options:[.curveEaseOut,.beginFromCurrentState,.allowUserInteraction],animations:{
+            underlay?.isUserInteractionEnabled=false;chat.view.isUserInteractionEnabled=false
+            if chat.leaving {if chat.left {done(true)} else {chat.whenLeft={done(true)}};return}
+            let animator=UIViewPropertyAnimator(duration:0.40,controlPoint1:CGPoint(x:0.32,y:0.60),controlPoint2:CGPoint(x:0.12,y:1)){
                 chat.view.transform = CGAffineTransform(translationX:self.view.bounds.width,y:0)
                 underlay?.transform = .identity
-            },completion:done)
+            }
+            animator.addCompletion{_ in done(true)};animator.startAnimation()
         } else { done(true) }
     }
 }
@@ -668,6 +668,17 @@ private func nativeMuted(_ color:UIColor)->UIColor {
 }
 private func nativePill(_ dark:Bool)->UIColor {
     dark ? UIColor(red:66/255,green:68/255,blue:74/255,alpha:0.8):UIColor(red:112/255,green:124/255,blue:137/255,alpha:0.78)
+}
+// The pill of the date lets the wallpaper through; the page says how dark or light it has to be there.
+private func nativeDateTint(_ value:Any?,_ dark:Bool)->UIColor {
+    guard let v=value as? [NSNumber],v.count==4 else{return nativePill(dark)}
+    return UIColor(red:CGFloat(v[0].doubleValue)/255,green:CGFloat(v[1].doubleValue)/255,blue:CGFloat(v[2].doubleValue)/255,alpha:CGFloat(v[3].doubleValue))
+}
+// The finger lets go and the page goes on with the very same speed, then settles softly, without a jerk.
+private func nativeGlide(_ way:CGFloat,_ velocity:CGFloat,_ move:@escaping()->Void,_ done:@escaping(Bool)->Void){
+    if UIAccessibility.isReduceMotionEnabled {move();done(true);return}
+    let start=abs(way)<1 ? 0:max(-2,min(14,velocity/way))
+    UIView.animate(withDuration:0.44,delay:0,usingSpringWithDamping:1,initialSpringVelocity:start,options:[.beginFromCurrentState,.allowUserInteraction],animations:move,completion:done)
 }
 // The paper plane of the send button, the same drawing as in the Android version (20x20 box).
 // A rectangle with its own radius in each corner: top left, top right, bottom right, bottom left.
@@ -916,6 +927,7 @@ private final class NativeOpenLayer:CALayer {
 private final class NativeBubbleCell:UITableViewCell {
     override class var layerClass:AnyClass {NativeOpenLayer.self}
     override var clipsToBounds:Bool {get{false} set{}}
+    static var dayTint:UIColor?
     let bubble=UIView(), bodyLabel=UILabel(), timeLabel=UILabel(), quoteLabel=UILabel(), dayLabel=UILabel(), imageBox=UIImageView(), tick=NativeTickView(), metaPill=UIView()
     let quoteBox=UIView(), quoteRail=UIView(), quoteName=UILabel(), quoteThumbnail=UIImageView()
     private let photoShape=CAShapeLayer()
@@ -1109,7 +1121,7 @@ private final class NativeBubbleCell:UITableViewCell {
         let qColor:UIColor=m.mine ? (lit ? .white:nativeMuted(meta)):m.quoteOwn ? nativeColor(dark ? "#6DBDF7":"#1A74B8",stableAccent):nativeColor(dark ? "#B4BAC2":"#5F6B78",stableAccent)
         quoteName.text=quoted.count>1 ? quoted[0]:"Reply";quoteLabel.text=quoted.count>1 ? quoted.dropFirst().joined(separator:": "):m.quote;quoteName.textColor=qColor;quoteLabel.textColor=stableInk;quoteRail.backgroundColor=qColor;quoteBox.backgroundColor=qColor.withAlphaComponent(m.mine && lit ? 0.14:dark ? 0.11:0.09);quoteBox.isHidden=m.quote.isEmpty;quoteThumbnail.image=NativePhotoCache.image(m.quoteImage);quoteThumbnail.isHidden=quoteThumbnail.image==nil
         timeLabel.text=m.time;timeLabel.textColor=meta
-        dayLabel.text=m.day;dayLabel.isHidden = !day;dayLabel.backgroundColor=nativePill(dark)
+        dayLabel.text=m.day;dayLabel.isHidden = !day;dayLabel.backgroundColor=NativeBubbleCell.dayTint ?? nativePill(dark)
         let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
@@ -1386,7 +1398,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private let wallpaper=UIImageView(), topGlass=UIVisualEffectView(effect:nil), bottomGlass=UIVisualEffectView(effect:nil)
     private var lastDockHeight:CGFloat=0
     private var backPanStart:CGFloat=0
-    var dismissalDuration:TimeInterval=0.34
+    // Set while the chat slides out by itself after a swipe.
+    var leaving=false,left=false,whenLeft:(()->Void)?
     private var layoutCache:[Int:NativeBubbleLayout]=[:]
     private var layoutCacheWidth:CGFloat=0
     private weak var swipeCell:NativeBubbleCell?
@@ -1639,7 +1652,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             surface.layer.borderWidth=dark && surface !== crest ? 0.5:0;surface.layer.borderColor=UIColor.white.withAlphaComponent(0.10).cgColor
             if i<glassViews.count { glassViews[i].effect=dark ? UIBlurEffect(style:.systemUltraThinMaterialDark):nativeClearGlass;glassViews[i].contentView.backgroundColor=glassTint;glassRims[i].isHidden=dark }
         }
-        jump.style(dark:dark,tint:glassTint);datePill.backgroundColor=nativePill(dark);replyMark.style(nativePill(dark))
+        jump.style(dark:dark,tint:glassTint);let day=nativeDateTint(data["datePill"],dark);NativeBubbleCell.dayTint=day;datePill.backgroundColor=day;for case let cell as NativeBubbleCell in table.visibleCells {cell.dayLabel.backgroundColor=day};replyMark.style(nativePill(dark))
         for g in [backGlyph,dotsGlyph,huntCloseGlyph,huntUpGlyph,huntDownGlyph] {g.tintColor=dark ? .white:.black}
         huntLens.tintColor = .secondaryLabel;huntInput.textColor=ink;huntInput.tintColor=accent;huntInput.keyboardAppearance=dark ? .dark:.light;huntLabel.textColor=dark ? .white:.black
         attachGlyph.tintColor=dark ? UIColor(white:0.72,alpha:1):UIColor(white:0.32,alpha:1)
@@ -2541,6 +2554,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     }
     func gestureRecognizer(_ gestureRecognizer:UIGestureRecognizer,shouldRecognizeSimultaneouslyWith otherGestureRecognizer:UIGestureRecognizer)->Bool{false}
     @objc private func panBack(_ g:UIPanGestureRecognizer){
+        guard !leaving else{return}
         let space=view.superview ?? view,width=max(1,view.bounds.width)
         let x=max(0,min(width,g.translation(in:space).x+backPanStart))
         let velocity=g.velocity(in:space).x
@@ -2553,13 +2567,18 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             onPanProgress?(x/width)
         case .ended:
             if x+max(0,velocity)*0.12>width*0.32 {
-                dismissalDuration=TimeInterval(min(0.32,max(0.16,(width-x)/max(900,velocity))))
+                // It leaves at once, with the speed of the finger; the page is told meanwhile and takes the screen over when the chat is out.
+                leaving=true;view.isUserInteractionEnabled=false
+                nativeGlide(width-x,velocity,{self.view.transform=CGAffineTransform(translationX:width,y:0);self.onPanProgress?(1)}){[weak self] _ in
+                    guard let self=self else{return}
+                    self.left=true;let run=self.whenLeft;self.whenLeft=nil;run?()
+                    DispatchQueue.main.asyncAfter(deadline:.now()+1.5){[weak self] in guard let self=self,self.left,self.parent != nil else{return};self.leaving=false;self.left=false;self.view.isUserInteractionEnabled=true;UIView.animate(withDuration:0.3){self.view.transform = .identity;self.onPanProgress?(0)}}
+                }
                 goBack()
             } else {
-                let t=TimeInterval(min(0.32,max(0.18,x/max(700,abs(velocity)))))
-                UIView.animate(withDuration:t,delay:0,options:[.curveEaseOut,.beginFromCurrentState,.allowUserInteraction],animations:{self.view.transform = .identity;self.onPanProgress?(0)},completion:{[weak self] done in if done {self?.releaseGeometry()}})
+                nativeGlide(-x,velocity,{self.view.transform = .identity;self.onPanProgress?(0)}){[weak self] done in if done {self?.releaseGeometry()}}
             }
-        case .cancelled,.failed: UIView.animate(withDuration:0.22,animations:{self.view.transform = .identity;self.onPanProgress?(0)},completion:{[weak self] done in if done {self?.releaseGeometry()}})
+        case .cancelled,.failed: nativeGlide(-x,0,{self.view.transform = .identity;self.onPanProgress?(0)}){[weak self] done in if done {self?.releaseGeometry()}}
         default:break
         }
     }

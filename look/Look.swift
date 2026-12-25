@@ -69,8 +69,13 @@ extension InTouchViewController {
         if Look.part=="live" {
             step("L programs",4){Look.notes += LiveWallpaperView.lookAll(w)}
             step("L sheet away",1){w.viewWithTag(4040)?.removeFromSuperview()}
+            step("L swipe held",2.2){chat.lookSwipe([20,50,90,120,110,90],-150)}
+            step("L swipe out",2.2){chat.lookSwipe([20,50,90,130,170],420)}
+            step("L open",2){js("look('open')")}
+            step("L swipe fast",2.2){self.nativeChat?.lookSwipe([20,60,120],2200)}
+            step("L open again",2){js("look('open')")}
             step("L sea",6){js("look('dark');look('fill');look('wall',35)")}
-            step("L typing",2){chat.lookType("Привет")}
+            step("L typing",2){self.nativeChat?.lookType("Привет")}
             step("L rays",5){js("look('wall',62)")}
             step("L storm",7){js("look('light');look('wall',49)")}
             step("L pattern",2){js("look('wall',1)")}
@@ -271,6 +276,16 @@ extension InTouchViewController {
     }
 }
 extension NativeChatController {
+    // A finger that is not there: the swipe back runs through its own code, and the place of the chat is written down in every frame.
+    fileprivate func lookSwipe(_ way:[CGFloat],_ speed:CGFloat){
+        let pan=LookPan(target:nil,action:nil),t0=CACurrentMediaTime();var said="swipe \(speed):",at=0
+        let hold=view!
+        LookClock.run(1.3){_ in
+            if at<way.count {pan.now=at==0 ? .began:.changed;pan.x=way[at];self.panBack(pan)} else if at==way.count {pan.now = .ended;pan.v=speed;self.panBack(pan);said+=" |"}
+            at+=1
+            said+=String(format:" %.0f@%.0f",hold.layer.presentation()?.affineTransform().tx ?? -1,(CACurrentMediaTime()-t0)*1000)
+        } end:{Look.notes+=said+(hold.window==nil ? " gone":" stays")+"\n"}
+    }
     fileprivate func lookPlus(){chooseAttachment()}
     fileprivate func lookReply(){if let p=table.indexPathsForVisibleRows?.last {reply(rows[p.row])}}
     fileprivate func lookReplyOff(){cancelReply()}
@@ -328,4 +343,16 @@ extension LiveWallpaperView {
         }
         return said
     }
+}
+
+private final class LookPan:UIPanGestureRecognizer {
+    var now=UIGestureRecognizer.State.possible,x:CGFloat=0,v:CGFloat=0
+    override var state:UIGestureRecognizer.State {get{now} set{}}
+    override func translation(in view:UIView?)->CGPoint {CGPoint(x:x,y:0)}
+    override func velocity(in view:UIView?)->CGPoint {CGPoint(x:v,y:0)}
+}
+private final class LookClock:NSObject {
+    var link:CADisplayLink?,until=0.0,each:((Double)->Void)?,last:(()->Void)?
+    static func run(_ time:Double,_ each:@escaping(Double)->Void,end:@escaping()->Void){let c=LookClock();c.each=each;c.last=end;c.until=CACurrentMediaTime()+time;c.link=CADisplayLink(target:c,selector:#selector(beat));c.link?.add(to:.main,forMode:.common)}
+    @objc func beat(){if CACurrentMediaTime()>until {link?.invalidate();last?();return};each?(CACurrentMediaTime())}
 }
