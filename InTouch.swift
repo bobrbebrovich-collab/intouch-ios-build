@@ -717,15 +717,11 @@ private let nativeHasGlass:Bool={
     #endif
     return false
 }()
-// A trial look of the chat bar: the arrow, the name and the three dots lie on the blur itself, without plates.
-private let nativeBareBar=true
 // The system's own soft blur under the bars: it follows the bar and dies away without a line.
 private func nativeSoftEdges(_ list:UIScrollView,top:UIView,bottom:UIView)->Bool {
     #if compiler(>=6.2)
     if #available(iOS 26.0,*) {
         list.topEdgeEffect.style = .soft;list.bottomEdgeEffect.style = .soft
-        // Without plates the bar needs a full blur, the wallpaper included: the system's edge softens the messages only.
-        if nativeBareBar {list.topEdgeEffect.isHidden=true}
         for (bar,edge) in [(top,UIRectEdge.top),(bottom,UIRectEdge.bottom)] {
             let tie=UIScrollEdgeElementContainerInteraction();tie.scrollView=list;tie.edge=edge;bar.addInteraction(tie)
         }
@@ -815,6 +811,9 @@ private struct NativeBubbleLayout {
     let height:CGFloat
     static let font=UIFont.systemFont(ofSize:17)
     static let timeFont=UIFont.systemFont(ofSize:11)
+    // On a picture the time is larger and its plate sits closer around it.
+    static let photoTimeFont=UIFont.systemFont(ofSize:13)
+    static func tickRoom(_ over:Bool)->CGFloat {over ? 19:22}
     static let dayFont=UIFont.systemFont(ofSize:14,weight:.semibold)
     static let dayRow:CGFloat=36,dayPill:CGFloat=24
     static func calculate(_ m:NativeMessage,width:CGFloat,showDay:Bool,start:Bool)->NativeBubbleLayout {
@@ -823,7 +822,8 @@ private struct NativeBubbleLayout {
         let system = !m.system.isEmpty
         let value=m.text
         let textNatural=ceil((value as NSString).size(withAttributes:[.font:font]).width)
-        let timeW=ceil((m.time as NSString).size(withAttributes:[.font:timeFont]).width)+4+(m.mine ? 22:0)
+        let over=photo != nil && value.isEmpty
+        let timeW=ceil((m.time as NSString).size(withAttributes:[.font:over ? photoTimeFont:timeFont]).width)+(over ? 1:4)+(m.mine ? tickRoom(over):0)
         let quoteH:CGFloat=m.quote.isEmpty ? 0:48
         let dayH:CGFloat=showDay ? dayRow:0
         let inline=photo == nil && !value.contains("\n") && textNatural+6+timeW<=maxText
@@ -845,7 +845,7 @@ private struct NativeBubbleLayout {
                 let h=max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
                 tr=CGRect(x:10,y:pr.maxY+6,width:tw,height:h);bh=tr.maxY+20
                 mr=CGRect(x:bw-10-timeW,y:bh-18,width:timeW,height:16)
-            } else {mr=CGRect(x:bw-13-timeW,y:bh-25,width:timeW,height:16)}
+            } else {mr=CGRect(x:bw-12-timeW,y:bh-24,width:timeW,height:16)}
         } else {
             let tw=inline ? textNatural:min(maxText,max(1,textNatural))
             let h=inline ? 22:max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
@@ -1113,6 +1113,7 @@ private final class NativeBubbleCell:UITableViewCell {
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
         bodyLabel.isHidden=m.text.isEmpty && shown;metaPill.isHidden = !shown || !m.text.isEmpty
+        timeLabel.font=metaPill.isHidden ? NativeBubbleLayout.timeFont:NativeBubbleLayout.photoTimeFont
         if !metaPill.isHidden {timeLabel.textColor = .white}
         tick.isHidden = !m.mine;tick.configure(read:m.read,color:metaPill.isHidden ? meta:.white,animated:animatedRead && same)
         setNeedsLayout()
@@ -1133,10 +1134,10 @@ private final class NativeBubbleCell:UITableViewCell {
         guard bubble.superview === contentView else{return}
         bubble.bounds=CGRect(origin:.zero,size:l.bubble.size);bubble.center=CGPoint(x:l.bubble.midX,y:l.bubble.midY);bodyLabel.frame=l.text;quoteBox.frame=l.quote;quoteRail.frame=CGRect(x:0,y:0,width:4,height:l.quote.height);quoteBox.bringSubviewToFront(quoteRail);let quoteX:CGFloat=quoteThumbnail.isHidden ? 12:52;quoteThumbnail.frame=CGRect(x:10,y:4,width:35,height:35);quoteName.frame=CGRect(x:quoteX,y:4,width:max(0,l.quote.width-quoteX-7),height:17);quoteLabel.frame=CGRect(x:quoteX,y:22,width:max(0,l.quote.width-quoteX-7),height:17);imageBox.frame=l.photo
         let photo = !imageBox.isHidden
-        let mw=l.meta.width-(m.mine ? 22:0)
+        let mw=l.meta.width-(m.mine ? NativeBubbleLayout.tickRoom(!metaPill.isHidden):0)
         timeLabel.frame=CGRect(x:l.meta.minX,y:l.meta.minY,width:mw,height:l.meta.height)
         tick.frame=CGRect(x:l.meta.maxX-16,y:l.meta.minY+2,width:16,height:12)
-        metaPill.frame=l.meta.insetBy(dx:-7,dy:-3)
+        metaPill.frame=l.meta.insetBy(dx:-6,dy:-2)
         let drawTail=runEnd && m.system.isEmpty
         let w=l.bubble.width,h=l.bubble.height
         guard w>0,h>0 else{return}
@@ -1377,7 +1378,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var leapOld:UIView?,leapTurn=0
     private var surfaces:[UIView] {[back,crest,attach,field,sendButton,dots,huntBox,huntClose,huntCount,huntUp,huntDown]}
     private var glyphs:[(Int,UIButton,UIImageView)] {[(0,back,backGlyph),(2,attach,attachGlyph),(5,dots,dotsGlyph),(7,huntClose,huntCloseGlyph),(9,huntUp,huntUpGlyph),(10,huntDown,huntDownGlyph)]}
-    private let backGlyph=UIImageView(), nameArrow=UIImageView(), attachGlyph=UIImageView(), sendGlyph=UIImageView()
+    private let backGlyph=UIImageView(), attachGlyph=UIImageView(), sendGlyph=UIImageView()
     private var darkMode=false
     private var wallKey=""
     private let dock=UIVisualEffectView(effect:nil), field=UIView(), input=UITextView(), placeholder=UILabel()
@@ -1444,7 +1445,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         NSLayoutConstraint.activate([
             titles.heightAnchor.constraint(equalToConstant:44),
             name.heightAnchor.constraint(equalToConstant:20),
-            name.widthAnchor.constraint(lessThanOrEqualTo:titles.widthAnchor,constant:nativeBareBar ? -13:0),
+            name.widthAnchor.constraint(lessThanOrEqualTo:titles.widthAnchor),
             statusLine.widthAnchor.constraint(equalTo:titles.widthAnchor),
             statusLine.heightAnchor.constraint(equalToConstant:16),
             statusStart,
@@ -1456,14 +1457,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             typingDots.trailingAnchor.constraint(equalTo:status.leadingAnchor,constant:-4),
             typingDots.centerYAnchor.constraint(equalTo:status.centerYAnchor)
         ])
-        if nativeBareBar {
-            nameArrow.image=nativeSoftArrow(right:true,side:12,line:1.6);nameArrow.tintColor = .secondaryLabel;nameArrow.translatesAutoresizingMaskIntoConstraints=false;titles.addSubview(nameArrow)
-            NSLayoutConstraint.activate([nameArrow.leadingAnchor.constraint(equalTo:name.trailingAnchor,constant:0.5),nameArrow.centerYAnchor.constraint(equalTo:name.centerYAnchor,constant:0.5),nameArrow.widthAnchor.constraint(equalToConstant:12),nameArrow.heightAnchor.constraint(equalToConstant:12)])
-            for b in [back,dots] {
-                b.addTarget(self,action:#selector(bareDown(_:)),for:.touchDown)
-                b.addTarget(self,action:#selector(bareUp(_:)),for:[.touchUpInside,.touchUpOutside,.touchCancel,.touchDragExit,.menuActionTriggered])
-            }
-        }
         backGlyph.image=nativeSoftArrow(right:false,side:24,line:2.5);back.layer.cornerRadius=21;back.clipsToBounds=true;back.addTarget(self,action:#selector(goBack),for:.touchUpInside)
         avatar.layer.cornerRadius=18;avatar.clipsToBounds=true;avatar.isUserInteractionEnabled=false;avatar.titleLabel?.font = .systemFont(ofSize:14,weight:.semibold)
         crest.layer.cornerRadius=22;crest.addTarget(self,action:#selector(openProfile),for:.touchUpInside)
@@ -1547,7 +1540,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             attachmentBar.leadingAnchor.constraint(equalTo:field.leadingAnchor,constant:10),attachmentBar.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-10),attachmentBar.topAnchor.constraint(equalTo:replyBar.bottomAnchor),
             placeholder.leadingAnchor.constraint(equalTo:input.leadingAnchor,constant:12),placeholder.topAnchor.constraint(equalTo:input.topAnchor,constant:9)
         ])
-        if nativeSoftEdges(table,top:header,bottom:dock) {topGlass.isHidden = !nativeBareBar;bottomGlass.isHidden=true}
+        if nativeSoftEdges(table,top:header,bottom:dock) {topGlass.isHidden=true;bottomGlass.isHidden=true}
         let swipe=UIPanGestureRecognizer(target:self,action:#selector(panBack(_:)));swipe.delegate=self;view.addGestureRecognizer(swipe)
         let replySwipe=UIPanGestureRecognizer(target:self,action:#selector(swipeReply(_:)));replySwipe.maximumNumberOfTouches=1;replySwipe.delegate=self;table.addGestureRecognizer(replySwipe);table.panGestureRecognizer.require(toFail:replySwipe);table.panGestureRecognizer.require(toFail:swipe)
         let hold=UILongPressGestureRecognizer(target:self,action:#selector(holdMessage(_:)));table.addGestureRecognizer(hold)
@@ -1612,19 +1605,18 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for g in [backGlyph,dotsGlyph,huntCloseGlyph,huntUpGlyph,huntDownGlyph] {g.tintColor=dark ? .white:.black}
         huntLens.tintColor = .secondaryLabel;huntInput.textColor=ink;huntInput.tintColor=accent;huntInput.keyboardAppearance=dark ? .dark:.light;huntLabel.textColor=dark ? .white:.black
         attachGlyph.tintColor=dark ? UIColor(white:0.72,alpha:1):UIColor(white:0.32,alpha:1)
-        for (i,b,g) in glyphs where !bare(i) && nativeLiquid(b,g) {
+        for (i,b,g) in glyphs where nativeLiquid(b,g) {
             b.layer.borderWidth=0
             if i<glassViews.count {glassViews[i].isHidden=true}
         }
         if glassViews.count==surfaces.count {
-            for (i,r) in [(1,CGFloat(22)),(3,20),(4,20),(6,21),(8,20)] where !bare(i) && nativeLiquid(glassViews[i],radius:r) {surfaces[i].layer.borderWidth=0;glassRims[i].isHidden=true}
+            for (i,r) in [(1,CGFloat(22)),(3,20),(4,20),(6,21),(8,20)] where nativeLiquid(glassViews[i],radius:r) {surfaces[i].layer.borderWidth=0;glassRims[i].isHidden=true}
         }
-        for i in glassViews.indices where bare(i) {glassViews[i].isHidden=true;surfaces[i].layer.borderWidth=0}
         replyBar.backgroundColor = .clear;replyRail.backgroundColor=accent;replyTitle.textColor=accent;replyText.textColor=ink.withAlphaComponent(0.82);replyClose.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:13,weight:.semibold)),for:.normal);replyClose.tintColor = .secondaryLabel;attachmentClose.setImage(nativeCross(20,true),for:.normal)
         let material=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight)
         for glass in [topGlass,bottomGlass] {glass.backgroundColor = .clear;glass.effect=material;glass.alpha=1}
         // The bar is a blur; a light tint keeps the name readable when messages pass under it.
-        topGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(nativeBareBar ? 0.52:0.18):UIColor.white.withAlphaComponent(nativeBareBar ? 0.42:0.28)
+        topGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.18):UIColor.white.withAlphaComponent(0.28)
         field.layer.borderColor=UIColor(white:0.38,alpha:0.65).cgColor;replyBar.layer.borderWidth=0
         if wallpaperKey != wallKey {
             wallKey=wallpaperKey
@@ -2053,12 +2045,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for cell in table.visibleCells {cell.layer.removeAnimation(forKey:"slide")}
         table.isUserInteractionEnabled=true;jumping=false
     }
-    // MARK: the bar without plates
-    // 0 is the way back, 1 the name with the picture, 5 the three dots.
-    private func bare(_ i:Int)->Bool {nativeBareBar && (i==0 || i==1 || i==5)}
-    // Without a plate the sign itself answers the finger.
-    @objc private func bareDown(_ b:UIButton){let g=b===back ? backGlyph:dotsGlyph;g.layer.removeAllAnimations();g.alpha=0.35}
-    @objc private func bareUp(_ b:UIButton){let g=b===back ? backGlyph:dotsGlyph;UIView.animate(withDuration:0.3,delay:0,options:[.beginFromCurrentState,.allowUserInteraction]){g.alpha=1}}
     // MARK: the menu of the chat
     // The pill takes its new size in one move; the words inside are never stretched.
     private func fitCrest(from old:CGRect){
