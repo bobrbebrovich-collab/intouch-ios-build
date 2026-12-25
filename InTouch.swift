@@ -1326,7 +1326,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             avatar.centerXAnchor.constraint(equalTo:avatarPlate.centerXAnchor),avatar.centerYAnchor.constraint(equalTo:avatarPlate.centerYAnchor),avatar.widthAnchor.constraint(equalToConstant:36),avatar.heightAnchor.constraint(equalToConstant:36),
             titles.leadingAnchor.constraint(equalTo:avatarPlate.trailingAnchor,constant:7),titles.centerYAnchor.constraint(equalTo:back.centerYAnchor),titles.trailingAnchor.constraint(equalTo:header.contentView.trailingAnchor,constant:-16),
             table.topAnchor.constraint(equalTo:view.topAnchor,constant:-overscan),table.leadingAnchor.constraint(equalTo:view.leadingAnchor),table.trailingAnchor.constraint(equalTo:view.trailingAnchor),table.bottomAnchor.constraint(equalTo:view.bottomAnchor,constant:overscan),
-            topGlass.leadingAnchor.constraint(equalTo:view.leadingAnchor),topGlass.trailingAnchor.constraint(equalTo:view.trailingAnchor),topGlass.topAnchor.constraint(equalTo:view.topAnchor),topGlass.bottomAnchor.constraint(equalTo:header.bottomAnchor,constant:36),
+            topGlass.leadingAnchor.constraint(equalTo:view.leadingAnchor),topGlass.trailingAnchor.constraint(equalTo:view.trailingAnchor),topGlass.topAnchor.constraint(equalTo:view.topAnchor),topGlass.bottomAnchor.constraint(equalTo:header.bottomAnchor,constant:40),
             bottomGlass.leadingAnchor.constraint(equalTo:view.leadingAnchor),bottomGlass.trailingAnchor.constraint(equalTo:view.trailingAnchor),bottomGlass.topAnchor.constraint(equalTo:input.topAnchor,constant:-18),bottomGlass.bottomAnchor.constraint(equalTo:guide.topAnchor,constant:34),
             dock.leadingAnchor.constraint(equalTo:view.leadingAnchor),dock.trailingAnchor.constraint(equalTo:view.trailingAnchor),dock.bottomAnchor.constraint(equalTo:guide.topAnchor),
             replyBar.leadingAnchor.constraint(equalTo:field.leadingAnchor,constant:8),replyBar.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-8),
@@ -1793,7 +1793,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         topGlass.mask?.frame=topGlass.bounds;fitBottomMask()
         topMask.frame=topGlass.bounds
         // The blur dies away along an even curve, so there is no line where it ends.
-        topMask.colors=[1,1,0.86,0.6,0.32,0.11,0].map{UIColor.black.withAlphaComponent($0).cgColor};topMask.locations=[0,0.36,0.52,0.66,0.79,0.9,1]
+        topMask.colors=[1,1,0.86,0.6,0.32,0.11,0].map{UIColor.black.withAlphaComponent($0).cgColor};let full=max(60,topGlass.bounds.height);topMask.locations=[0]+[50,40,29,18,8,0].map{NSNumber(value:Double((full-$0)/full))}
         bottomMask.colors=[UIColor.clear.cgColor,UIColor.black.withAlphaComponent(0.65).cgColor,UIColor.black.cgColor]
         CATransaction.commit()
         // The chosen photo keeps its own shape here too.
