@@ -9,6 +9,7 @@ import AVFoundation
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        nativeWarmWall()
         let w = UIWindow(frame: UIScreen.main.bounds)
         w.rootViewController = InTouchViewController()
         window = w
@@ -1217,6 +1218,58 @@ private func nativeWallpaper(_ key:String)->URL? {
     return nil
 }
 
+// A wallpaper made of layers: its colours (one colour or a small picture) and a drawing, which is a mask, so any drawing suits any colours.
+// "line": lines of one colour; "deep": lines that deepen the colours under them; "cut": a black ground, the colours shine through the lines.
+private let nativeDrawnWalls:NSCache<NSString,UIImage>={let c=NSCache<NSString,UIImage>();c.countLimit=3;return c}()
+private func nativeWallLayer(_ name:String)->CGImage? {
+    Bundle.main.url(forResource:name,withExtension:"png",subdirectory:"Web/NativeWalls").flatMap{UIImage(contentsOfFile:$0.path)?.cgImage}
+}
+private func nativeDrawnWallKey(_ draw:[String:Any],wall:Int,dark:Bool)->String {
+    let n={(k:String) in (draw[k] as? NSNumber)?.stringValue ?? "-"},s={(k:String) in draw[k] as? String ?? ""}
+    return "\(dark ? "dark":"light")-\(wall)-draw-"+[s("ground"),n("art"),s("ink"),n("alpha"),s("way")].joined(separator:"_")
+}
+private func nativeDrawnWall(_ draw:[String:Any],wall:Int,dark:Bool)->UIImage? {
+    let key=nativeDrawnWallKey(draw,wall:wall,dark:dark) as NSString
+    if let done=nativeDrawnWalls.object(forKey:key) {return done}
+    let art=(draw["art"] as? NSNumber)?.intValue ?? -1,way=draw["way"] as? String ?? "line",flat=draw["ground"] as? String ?? ""
+    let colours=flat.isEmpty ? nativeWallLayer("ground-\(dark ? "dark":"light")-\(wall)"):nil
+    guard !flat.isEmpty || colours != nil else{return nil}
+    // The mask in plain grey: white is a line, black is nothing.
+    var mask:CGImage?
+    if art>=0 {
+        guard let drawing=nativeWallLayer("art-\(art)"),let plate=CGContext(data:nil,width:drawing.width,height:drawing.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:CGImageAlphaInfo.none.rawValue) else{return nil}
+        plate.draw(drawing,in:CGRect(x:0,y:0,width:drawing.width,height:drawing.height));mask=plate.makeImage()
+    }
+    let screen=UIScreen.main,size=CGSize(width:min(screen.bounds.width,screen.bounds.height),height:max(screen.bounds.width,screen.bounds.height)),full=CGRect(origin:.zero,size:size)
+    let format=UIGraphicsImageRendererFormat();format.scale=screen.scale;format.opaque=true;format.preferredRange = .standard
+    let picture=UIGraphicsImageRenderer(size:size,format:format).image{canvas in
+        let context=canvas.cgContext;context.interpolationQuality = .high
+        func ground(){
+            if let colours=colours {UIImage(cgImage:colours).draw(in:full)} else {nativeColor(flat,.black).setFill();context.fill(full)}
+        }
+        let black=way=="cut" || (art<0 && dark && flat.isEmpty)
+        if black {UIColor.black.setFill();context.fill(full)} else {ground()}
+        guard let mask=mask else{return}
+        let height=size.width*CGFloat(mask.height)/CGFloat(mask.width),ink=nativeColor(draw["ink"] as? String,.black).withAlphaComponent(CGFloat((draw["alpha"] as? NSNumber)?.doubleValue ?? 0.2))
+        var top:CGFloat=0
+        while top<size.height {
+            context.saveGState()
+            // A mask is laid bottom up, so the canvas is turned over for it and back.
+            context.translateBy(x:0,y:top+height);context.scaleBy(x:1,y:-1)
+            context.clip(to:CGRect(x:0,y:0,width:size.width,height:height),mask:mask)
+            context.scaleBy(x:1,y:-1);context.translateBy(x:0,y:-(top+height))
+            if way=="cut" {ground()} else {if way=="deep" {context.setBlendMode(.overlay)};ink.setFill();context.fill(full)}
+            context.restoreGState();top+=height
+        }
+    }
+    nativeDrawnWalls.setObject(picture,forKey:key);return picture
+}
+// The wallpaper of the last chat is put together at the start of the app, so the first chat opens with it at once.
+private func nativeWarmWall(){
+    guard let kept=UserDefaults.standard.dictionary(forKey:"intouch.wall"),let draw=kept["draw"] as? [String:Any],let wall=kept["wall"] as? Int,let dark=kept["dark"] as? Bool else{return}
+    DispatchQueue.global(qos:.userInitiated).async{_=nativeDrawnWall(draw,wall:wall,dark:dark)}
+}
+
 // A wallpaper that moves: a silent loop over the still picture. It rests whenever nobody can see it.
 private final class LiveWallpaperView:UIView {
     override class var layerClass:AnyClass {AVPlayerLayer.self}
@@ -1516,7 +1569,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let dark=data["dark"] as? Bool ?? false
         let wall=(data["wall"] as? NSNumber)?.intValue ?? 0
         let icons=(data["wallIcons"] as? Bool ?? true) ? 1:0
-        let wallpaperKey="\(dark ? "dark":"light")-\(wall)-\(icons)"
+        let drawn=data["wallDraw"] as? [String:Any] ?? [:],wallpaperKey=drawn.isEmpty ? "\(dark ? "dark":"light")-\(wall)-\(icons)":nativeDrawnWallKey(drawn,wall:wall,dark:dark)
         let themeKey=wallpaperKey+"|"+(data["accent"] as? String ?? "")+"|"+(data["theme"] as? String ?? "")+(sway ? "":"|still")
         let themeChanged=themeKey != appearanceKey
         if themeChanged {
@@ -1562,8 +1615,12 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         field.layer.borderColor=UIColor(white:0.38,alpha:0.65).cgColor;replyBar.layer.borderWidth=0
         if wallpaperKey != wallKey {
             wallKey=wallpaperKey
-            let url=nativeWallpaper(wallpaperKey) ?? nativeWallpaper("\(dark ? "dark":"light")-\(wall)-1")
-            wallpaper.image=url.flatMap{UIImage(contentsOfFile:$0.path)}
+            if !drawn.isEmpty,let picture=nativeDrawnWall(drawn,wall:wall,dark:dark) {
+                wallpaper.image=picture;UserDefaults.standard.set(["draw":drawn,"wall":wall,"dark":dark],forKey:"intouch.wall")
+            } else {
+                let url=nativeWallpaper(wallpaperKey) ?? nativeWallpaper("\(dark ? "dark":"light")-\(wall)-1")
+                wallpaper.image=url.flatMap{UIImage(contentsOfFile:$0.path)};UserDefaults.standard.removeObject(forKey:"intouch.wall")
+            }
         }
         }
         let liveURL=(data["liveWall"] as? Bool ?? false) ? Bundle.main.url(forResource:"live-\(wall)",withExtension:"mp4",subdirectory:"Web/NativeWalls"):nil
@@ -2638,7 +2695,7 @@ private func nativeSpring(_ t:CGFloat)->CGFloat {t>=1 ? 1:1-(1+9.13*t)*exp(-9.13
 // Buttons of a light chat are clear glass, as in Telegram: the wallpaper shines through brighter, with a thin dark line around and light along the edge.
 private let nativeClearGlass=UIBlurEffect(style:.light)
 // Nearly white wallpapers: clear glass would vanish on them, so it keeps a trace of grey there.
-private let nativePaleWalls:Set<Int>=[1,5,26,27,28,29,41]
+private let nativePaleWalls:Set<Int>=[1,5,26,27,28,29,41,89,90,91,92,93]
 private func nativeGlassTint(dark:Bool,wall:Int)->UIColor {
     if dark {return UIColor(red:40/255,green:41/255,blue:45/255,alpha:0.36)}
     return nativePaleWalls.contains(wall) ? UIColor(white:0,alpha:0.06):UIColor(white:1,alpha:0.2)

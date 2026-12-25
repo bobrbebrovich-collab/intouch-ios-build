@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="plus" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="walls" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -55,6 +55,21 @@ extension InTouchViewController {
             step("I light fling",2){chat.lookFling(-4000)}
             step("I green",2){js("look('wall',12)")}
             step("I blue",20){js("look('wall',11)")}
+            return
+        }
+        if Look.part=="walls" {
+            step("W light line",3){js("look('light');look('days');look('draw',{wall:64,ground:'',art:0,ink:'#582003',alpha:0.17,way:'line'})")}
+            step("W light deep",2){js("look('draw',{wall:64,ground:'',art:0,ink:'#000000',alpha:0.29,way:'deep'})")}
+            step("W light plain",2){js("look('draw',{wall:64,ground:'',art:-1,ink:'#000000',alpha:0.29,way:'deep'})")}
+            step("W white",2){js("look('draw',{wall:1,ground:'#ffffff',art:0,ink:'#000000',alpha:0.27,way:'line'})")}
+            step("W dark cut",2){js("look('dark');look('draw',{wall:64,ground:'',art:0,ink:'',alpha:1,way:'cut'})")}
+            step("W dark plain",2){js("look('draw',{wall:64,ground:'',art:-1,ink:'',alpha:1,way:'cut'})")}
+            step("W grey",2){js("look('draw',{wall:89,ground:'#0e0e0e',art:0,ink:'#ffffff',alpha:0.212,way:'line'})")}
+            step("W same again",2){js("look('draw',{wall:64,ground:'',art:0,ink:'',alpha:1,way:'cut'})")}
+            step("W old",2){js("look('light');look('draw',null);look('wall',12)")}
+            step("W switches light",3){js("look('switches',0)")}
+            step("W switches dark",3){js("look('switches',1)")}
+            step("W end",1){}
             return
         }
         if Look.part=="plus" {
