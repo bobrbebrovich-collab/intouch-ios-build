@@ -1,4 +1,9 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#c01818;color:#fff;font:40px -apple-system}</style><body>OLD SCREEN<script>
+<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' file: 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#c01818;color:#fff;font:40px -apple-system}</style><body>OLD SCREEN<style>html{--pic:url("w/1a2b3c.png")}#files{position:fixed;left:10px;top:300px;font:16px/22px monospace}#files i{display:inline-block;width:120px;height:120px;margin-right:8px}</style><div id="files"><i style="background:var(--pic) center/cover"></i><i style="background:url(w/4d5e6f.webp) center/cover"></i><p>waiting</p></div><script>
+// Pictures and a script that lie beside the page, under the same policy as in the messenger.
+const said=[],tell=t=>{said.push(t);document.querySelector('#files p').innerText=said.join('\n')};function arts448(t){tell('script ok: '+t)}
+const im=new Image();im.onload=()=>tell('picture ok '+im.naturalWidth);im.onerror=()=>tell('PICTURE FAILED');im.src='w/1a2b3c.png';addEventListener('securitypolicyviolation',e=>tell('BLOCKED '+e.blockedURI+' '+e.violatedDirective));
+const sc=document.createElement('script');sc.src='w/arts7a8b.js';sc.async=true;sc.onerror=()=>tell('SCRIPT FAILED');document.head.append(sc);
+</script><script>
 // A stand-in page: speaks to the native chat the way the messenger does. Made-up messages only.
 window.it211Installed=true;let draw=null,rows=[],screenName='chat',typing=false,wall=0,live=true,dark=true;
 const two=n=>String(n).padStart(2,'0'),now=()=>{const d=new Date();return two(d.getHours())+':'+two(d.getMinutes())},day=()=>{const d=new Date();return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
