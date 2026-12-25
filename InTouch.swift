@@ -1922,17 +1922,24 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     // Pictures of the old bubbles and the new cells move inside the list, so the list itself, its edges and the wallpaper stand still.
     private func slide(to target:CGFloat,duration:CFTimeInterval,done:@escaping()->Void){
         endSlide()
-        let from=table.contentOffset.y,height=table.bounds.height,travel=(target>from ? 1:-1)*height
+        let from=table.contentOffset.y,height=table.bounds.height
+        var oldTop:CGFloat=0,oldEnd=height
         let old=UIView(frame:CGRect(x:0,y:target,width:table.bounds.width,height:height));old.isUserInteractionEnabled=false
         for cell in table.visibleCells {
             guard let picture=cell.snapshotView(afterScreenUpdates:false) else{continue}
             picture.frame=cell.frame.offsetBy(dx:0,dy:-from);old.addSubview(picture)
+            oldTop=min(oldTop,picture.frame.minY);oldEnd=max(oldEnd,picture.frame.maxY)
         }
         jumping=true;leapTurn += 1;let turn=leapTurn
         UIView.performWithoutAnimation {
             table.setContentOffset(CGPoint(x:0,y:target),animated:false);table.layoutIfNeeded()
-            table.insertSubview(old,at:0);old.transform=CGAffineTransform(translationX:0,y:-travel)
+            table.insertSubview(old,at:0)
         }
+        // The two screens meet edge to edge: bubbles that stick out at the seam never lie on each other.
+        var newTop:CGFloat=0,newEnd=height
+        for cell in table.visibleCells {newTop=min(newTop,cell.frame.minY-target);newEnd=max(newEnd,cell.frame.maxY-target)}
+        let travel=target>from ? oldEnd-newTop:oldTop-newEnd
+        UIView.performWithoutAnimation {old.transform=CGAffineTransform(translationX:0,y:-travel)}
         leapOld=old;table.isUserInteractionEnabled=false
         func move(_ layer:CALayer,_ from:CGFloat,_ to:CGFloat){
             let a=CABasicAnimation(keyPath:"transform.translation.y");a.fromValue=from;a.toValue=to;a.duration=duration
