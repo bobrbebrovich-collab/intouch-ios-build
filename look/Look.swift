@@ -2,7 +2,14 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="photos" // "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="insta" // "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static var hand=false
+    // A finger cannot be faked here, so the list is told that it is being dragged.
+    static func handOverScrolling(){
+        let m=class_getInstanceMethod(UIScrollView.self,#selector(getter:UIScrollView.isDragging))!
+        let f:@convention(block)(UIScrollView)->Bool={_ in Look.hand}
+        method_setImplementation(m,imp_implementationWithBlock(f))
+    }
     static func start(_ w:UIWindow){
         let l=UILabel(frame:CGRect(x:4,y:0,width:220,height:14));l.font = .boldSystemFont(ofSize:11);l.textColor = .yellow;l.backgroundColor = .black;l.layer.zPosition=9999;w.addSubview(l);mark=l
         (w.rootViewController as! InTouchViewController).play(w)
@@ -17,6 +24,23 @@ extension InTouchViewController {
         }
         func js(_ s:String){self.web.evaluateJavaScript(s,completionHandler:nil)}
         let slow:Float=0.12
+        if Look.part=="insta" {
+            Look.handOverScrolling()
+            step("I days",2){js("look('dark');look('wall',1);look('days')")}
+            step("I typing",1.5){js("look('typing',true)")}
+            step("I typing off",1){js("look('typing',false)")}
+            step("I letter",1.5){chat.lookType("П")}
+            step("I words",1.5){chat.lookType("Привет, это длинное сообщение, которое займёт больше одной строки")}
+            step("I sent slow",3.5,0.2){chat.lookSend("Привет, как дела?")}
+            step("I fling up",2.2){chat.lookFling(-5200)}
+            step("I fling down",2.2){chat.lookFling(5200)}
+            step("I drag",2){chat.lookFling(-1500)}
+            step("I light",2){js("look('light')")}
+            step("I light fling",2){chat.lookFling(-4000)}
+            step("I green",2){js("look('wall',12)")}
+            step("I blue",20){js("look('wall',11)")}
+            return
+        }
         if Look.part=="photos" {
             step("P fill",1.5){js("look('fill')")}
             step("P waits",6){js("look('waits')")}
@@ -108,6 +132,15 @@ extension NativeChatController {
     }
     fileprivate func lookType(_ t:String){input.text=t;textViewDidChange(input)}
     fileprivate func lookSend(_ t:String){input.text=t;refreshSend();sendText()}
+    fileprivate func lookFling(_ speed:CGFloat){
+        var v=speed,last=CACurrentMediaTime();Look.hand=true;input.resignFirstResponder()
+        Timer.scheduledTimer(withTimeInterval:1/60,repeats:true){t in
+            let now=CACurrentMediaTime(),dt=CGFloat(now-last);last=now
+            let y=self.table.contentOffset.y+v*dt,end=self.bottomOffset()
+            self.table.contentOffset.y=min(end,max(0,y));v*=pow(0.13,dt)
+            if abs(v)<120 || y>=end || y<=0 {t.invalidate();Look.hand=false}
+        }
+    }
     fileprivate func lookUp(){attachmentBar.isHidden=true;attachmentHeight.constant=0;attachmentThumbnail.image=nil;view.layoutIfNeeded();bottomPinned=false;table.setContentOffset(CGPoint(x:0,y:table.contentOffset.y-420),animated:false)}
     fileprivate func lookOpen(){
         for case let cell as NativeBubbleCell in table.visibleCells {if let image=cell.imageBox.image,image.size.height>image.size.width*3 {

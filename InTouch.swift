@@ -640,27 +640,6 @@ private func nativePill(_ dark:Bool)->UIColor {
     dark ? UIColor(red:66/255,green:68/255,blue:74/255,alpha:0.8):UIColor(red:112/255,green:124/255,blue:137/255,alpha:0.78)
 }
 // The paper plane of the send button, the same drawing as in the Android version (20x20 box).
-private func nativePlane(_ side:CGFloat)->UIImage {
-    let curves:[(CGFloat,CGFloat,CGFloat,CGFloat,CGFloat,CGFloat)]=[
-        (4.211,5.326,3.852,4.240,3.705,3.613),
-        (3.244,1.645,2.909,1.202,4.627,2.137),
-        (6.346,3.073,14.667,7.707,16.522,8.737),
-        (18.942,10.079,18.975,9.974,16.392,11.400),
-        (14.426,12.485,6.204,16.999,4.627,17.885),
-        (3.050,18.771,3.244,18.377,3.705,16.408),
-        (3.854,15.774,4.218,14.678,4.798,13.121),
-        (5.203,12.032,6.147,11.232,7.288,11.012),
-        (8.889,10.702,10.490,10.392,12.091,10.082),
-        (12.131,10.076,12.161,10.041,12.161,10.000),
-        (12.161,9.959,12.131,9.924,12.091,9.918),
-        (10.486,9.608,8.882,9.298,7.277,8.988),
-        (6.132,8.768,5.186,7.965,4.782,6.872)
-    ]
-    let path=UIBezierPath();path.move(to:CGPoint(x:4.782,y:6.872))
-    for c in curves {path.addCurve(to:CGPoint(x:c.4,y:c.5),controlPoint1:CGPoint(x:c.0,y:c.1),controlPoint2:CGPoint(x:c.2,y:c.3))}
-    path.close();path.apply(CGAffineTransform(scaleX:side/20,y:side/20))
-    return UIGraphicsImageRenderer(size:CGSize(width:side,height:side)).image{_ in UIColor.black.setFill();path.fill()}.withRenderingMode(.alwaysTemplate)
-}
 // A rectangle with its own radius in each corner: top left, top right, bottom right, bottom left.
 private func nativeRounded(_ b:CGRect,_ r:(CGFloat,CGFloat,CGFloat,CGFloat))->UIBezierPath {
     let most=min(b.width,b.height)/2,a=min(r.0,most),c=min(r.1,most),d=min(r.2,most),e=min(r.3,most),p=UIBezierPath()
@@ -674,11 +653,23 @@ private func nativeRounded(_ b:CGRect,_ r:(CGFloat,CGFloat,CGFloat,CGFloat))->UI
 private struct NativeMessage {
     let index:Int, text:String,time:String,date:String,day:String,photo:String,quote:String,quoteImage:String,system:String,author:String
     let mine:Bool,read:Bool,quoteOwn:Bool
+    private let minutes:Int?
+    var moment:String {time.isEmpty || day.isEmpty ? day:day+", "+time}
+    // A new day, or an hour of silence.
+    func parted(from before:NativeMessage)->Bool {
+        if date != before.date {return true}
+        guard let a=before.minutes,let b=minutes else{return false}
+        return b-a>=60
+    }
+    private static func clock(_ s:String)->Int? {
+        let p=s.split(separator:":");guard p.count==2,let h=Int(p[0].filter{$0.isNumber}),let m=Int(p[1].prefix(2)) else{return nil}
+        let low=s.lowercased();return (low.contains("pm") ? h%12+12:low.contains("am") ? h%12:h)*60+m
+    }
     init(_ d:[String:Any]) {
         quoteOwn=d["quoteOwn"] as? Bool ?? false
         index=(d["i"] as? NSNumber)?.intValue ?? 0; text=d["text"] as? String ?? ""; time=d["time"] as? String ?? ""
         date=d["date"] as? String ?? ""; day=d["day"] as? String ?? ""; photo=NativePhotoCache.keep(d["photo"] as? String ?? "")
-        quote=d["quote"] as? String ?? "";quoteImage=NativePhotoCache.keep(d["quoteImage"] as? String ?? "");system=d["system"] as? String ?? ""; mine=d["mine"] as? Bool ?? false;read=d["read"] as? Bool ?? false;author=d["author"] as? String ?? ""
+        quote=d["quote"] as? String ?? "";quoteImage=NativePhotoCache.keep(d["quoteImage"] as? String ?? "");system=d["system"] as? String ?? "";minutes=NativeMessage.clock(d["time"] as? String ?? ""); mine=d["mine"] as? Bool ?? false;read=d["read"] as? Bool ?? false;author=d["author"] as? String ?? ""
     }
 }
 
@@ -710,8 +701,8 @@ private struct NativeBubbleLayout {
     let height:CGFloat
     static let font=UIFont.systemFont(ofSize:17)
     static let timeFont=UIFont.systemFont(ofSize:11)
-    static let dayFont=UIFont.systemFont(ofSize:13,weight:.medium)
-    static let dayRow:CGFloat=34,dayPill:CGFloat=22
+    static let dayFont=UIFont.systemFont(ofSize:12.5,weight:.medium)
+    static let dayRow:CGFloat=38,dayPill:CGFloat=22
     static func calculate(_ m:NativeMessage,width:CGFloat,showDay:Bool,start:Bool)->NativeBubbleLayout {
         let w=max(100,width), maxBubble=min(w-28,w*0.83), maxText=maxBubble-20
         let photo=NativePhotoCache.size(m.photo)
@@ -753,8 +744,8 @@ private struct NativeBubbleLayout {
         // Tight inside a run, a wider step between authors.
         let gap:CGFloat=showDay ? 0:(start ? 6:2)
         let x=system ? (w-bw)/2:(m.mine ? w-10-bw:10)
-        let dateW=min(w-40,ceil((m.day as NSString).size(withAttributes:[.font:dayFont]).width)+16)
-        return NativeBubbleLayout(bubble:CGRect(x:x,y:dayH+gap,width:bw,height:bh),text:tr,meta:mr,quote:qr,photo:pr,date:showDay ? CGRect(x:(w-dateW)/2,y:6,width:dateW,height:dayPill):.zero,height:dayH+gap+bh)
+        let dateW=min(w-40,ceil((m.moment as NSString).size(withAttributes:[.font:dayFont]).width)+16)
+        return NativeBubbleLayout(bubble:CGRect(x:x,y:dayH+gap,width:bw,height:bh),text:tr,meta:mr,quote:qr,photo:pr,date:showDay ? CGRect(x:(w-dateW)/2,y:10,width:dateW,height:dayPill):.zero,height:dayH+gap+bh)
     }
 }
 // Photos of the chat. The page gives every picture once and later only names it ("k:…"); a picture that is
@@ -827,11 +818,13 @@ private final class NativeBubbleCell:UITableViewCell {
         bodyLabel.font=NativeBubbleLayout.font;bodyLabel.numberOfLines=0;bodyLabel.lineBreakMode = .byWordWrapping
         quoteBox.layer.cornerRadius=6;quoteBox.clipsToBounds=true;quoteThumbnail.contentMode = .scaleAspectFill;quoteThumbnail.clipsToBounds=true;quoteThumbnail.layer.cornerRadius=5;quoteThumbnail.isUserInteractionEnabled=false;quoteRail.isUserInteractionEnabled=false;quoteName.font = .systemFont(ofSize:14,weight:.semibold);quoteName.lineBreakMode = .byTruncatingTail;quoteLabel.font = .systemFont(ofSize:14);quoteLabel.numberOfLines=1;quoteLabel.lineBreakMode = .byTruncatingTail
         timeLabel.font=NativeBubbleLayout.timeFont;timeLabel.textAlignment = .right;timeLabel.lineBreakMode = .byClipping;timeLabel.numberOfLines=1
-        dayLabel.font = NativeBubbleLayout.dayFont;dayLabel.textAlignment = .center;dayLabel.textColor = .white;dayLabel.layer.cornerRadius=11;dayLabel.clipsToBounds=true
+        dayLabel.font = NativeBubbleLayout.dayFont;dayLabel.textAlignment = .center
         imageBox.contentMode = .scaleAspectFill;imageBox.clipsToBounds=true;imageBox.layer.mask=photoShape
         metaPill.layer.cornerRadius=10;metaPill.backgroundColor=UIColor.black.withAlphaComponent(0.3)
     }
     required init?(coder:NSCoder){fatalError()}
+    // Keeps the plain words readable over the drawings of a wallpaper.
+    private static func halo(_ dark:Bool)->NSShadow {let s=NSShadow();s.shadowOffset = .zero;s.shadowBlurRadius=4;s.shadowColor=dark ? UIColor(white:0,alpha:0.9):UIColor(white:1,alpha:0.85);return s}
     private static let handles = try? NSRegularExpression(pattern:#"(?<![\p{L}\p{M}\p{N}_@/])@[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*(?![\p{L}\p{M}\p{N}_])"#)
     private var mentionRanges:[NSRange]=[]
     private func renderBody(_ text:String,ink:UIColor,blue:UIColor){
@@ -950,7 +943,12 @@ private final class NativeBubbleCell:UITableViewCell {
         if bubble.superview !== contentView {bubble.removeFromSuperview();contentView.insertSubview(bubble,belowSubview:dayLabel)}
         bubble.alpha=1;bubble.transform = .identity;setNeedsLayout();layoutIfNeeded()
     }
-    override func prepareForReuse(){super.prepareForReuse();item=nil;ready=nil;showWait(false);imageBox.layer.removeAnimation(forKey:"come");contentView.layer.removeAllAnimations();contentView.transform = .identity;bubble.layer.removeAllAnimations();stopWash();restoreBubble()}
+    func drift(_ y:CGFloat){
+        let t=y==0 ? CGAffineTransform.identity:CGAffineTransform(translationX:0,y:y)
+        if bubble.superview === contentView {bubble.transform=t}
+        dayLabel.transform=t
+    }
+    override func prepareForReuse(){super.prepareForReuse();item=nil;ready=nil;showWait(false);imageBox.layer.removeAnimation(forKey:"come");contentView.layer.removeAllAnimations();contentView.transform = .identity;dayLabel.transform = .identity;bubble.layer.removeAllAnimations();stopWash();restoreBubble()}
     func configure(_ m:NativeMessage,day:Bool,start:Bool,end:Bool,inColor:UIColor,outColor:UIColor,ink:UIColor,accent:UIColor,outgoingMeta:UIColor,dark:Bool,wash:[CGColor]=[],animatedRead:Bool=false) {
         let same=item?.index==m.index
         item=m;showDay=day;runStart=start;runEnd=end
@@ -973,7 +971,8 @@ private final class NativeBubbleCell:UITableViewCell {
         let qColor:UIColor=m.mine ? (lit ? .white:nativeMuted(meta)):m.quoteOwn ? nativeColor(dark ? "#6DBDF7":"#1A74B8",stableAccent):nativeColor(dark ? "#B4BAC2":"#5F6B78",stableAccent)
         quoteName.text=quoted.count>1 ? quoted[0]:"Reply";quoteLabel.text=quoted.count>1 ? quoted.dropFirst().joined(separator:": "):m.quote;quoteName.textColor=qColor;quoteLabel.textColor=stableInk;quoteRail.backgroundColor=qColor;quoteBox.backgroundColor=qColor.withAlphaComponent(m.mine && lit ? 0.14:dark ? 0.11:0.09);quoteBox.isHidden=m.quote.isEmpty;quoteThumbnail.image=NativePhotoCache.image(m.quoteImage);quoteThumbnail.isHidden=quoteThumbnail.image==nil
         timeLabel.text=m.time;timeLabel.textColor=meta
-        dayLabel.text=m.day;dayLabel.isHidden = !day;dayLabel.backgroundColor=nativePill(dark)
+        dayLabel.isHidden = !day
+        if day {dayLabel.attributedText=NSAttributedString(string:m.moment,attributes:[.font:NativeBubbleLayout.dayFont,.foregroundColor:dark ? UIColor(white:1,alpha:0.68):UIColor(white:0,alpha:0.56),.shadow:NativeBubbleCell.halo(dark)])}
         let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
@@ -992,7 +991,7 @@ private final class NativeBubbleCell:UITableViewCell {
         let l:NativeBubbleLayout
         if let ready=ready,abs(ready.0-contentView.bounds.width)<0.5 {l=ready.1}
         else {l=NativeBubbleLayout.calculate(m,width:contentView.bounds.width,showDay:showDay,start:runStart)}
-        dayLabel.frame=l.date
+        dayLabel.bounds=CGRect(origin:.zero,size:l.date.size);dayLabel.center=CGPoint(x:l.date.midX,y:l.date.midY)
         // A live bubble may be temporarily hosted above the table during its send transition.
         // Leave its already-laid-out geometry alone until it returns to this cell.
         guard bubble.superview === contentView else{return}
@@ -1186,7 +1185,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var wallKey=""
     private let dock=UIVisualEffectView(effect:nil), field=UIView(), input=UITextView(), placeholder=UILabel()
     private let typingDots=ITTypingDots()
-    private var statusLimit:NSLayoutConstraint!,statusCenter:NSLayoutConstraint!
+    private var statusLimit:NSLayoutConstraint!,statusStart:NSLayoutConstraint!
     private let name=UILabel(), status=UILabel(), avatar=UIButton(type:.system), back=UIButton(type:.system), sendButton=UIButton(type:.system), attach=UIButton(type:.system)
     private let replyBar=UIView(), replyTitle=UILabel(), replyText=UILabel(), replyRail=UIView(), replyClose=UIButton(type:.system), replyThumbnail=UIImageView()
     private var inputHeight:NSLayoutConstraint!, replyHeight:NSLayoutConstraint!, replyTop:NSLayoutConstraint!, hasApplied=false
@@ -1205,10 +1204,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private let overscan:CGFloat=400
     private var tableTop:CGFloat{-overscan}
     private var tableBottom:CGFloat{view.bounds.height+overscan}
-    private let jump=NativeJumpButton(),datePill=NativeDatePill(),replyMark=NativeReplyMark()
+    private let jump=NativeJumpButton(),replyMark=NativeReplyMark()
     private var jumping=false,unseen=0
-    private var dayRows:[Int]=[],coveredRow:Int?
-    private var dateActive=false,dateShown=false,dateGeneration=0
     private var followDuration:CFTimeInterval=0.285,followSpring=false
     init(id:Int){chatID=id;super.init(nibName:nil,bundle:nil)}
     required init?(coder:NSCoder){fatalError()}
@@ -1232,27 +1229,25 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         statusLine.addSubview(status)
         statusLine.addSubview(typingDots)
         typingDots.isHidden=true
-        let titles=UIStackView(arrangedSubviews:[name,statusLine]);titles.axis = .vertical;titles.alignment = .center;titles.spacing=0;titles.isLayoutMarginsRelativeArrangement=true;titles.layoutMargins=UIEdgeInsets(top:4,left:14,bottom:4,right:14);titles.layer.cornerRadius=22;titles.clipsToBounds=true;titles.backgroundColor=UIColor(white:0.2,alpha:0.88)
+        let titles=UIStackView(arrangedSubviews:[name,statusLine]);titles.axis = .vertical;titles.alignment = .leading;titles.spacing=0;titles.isLayoutMarginsRelativeArrangement=true;titles.layoutMargins=UIEdgeInsets(top:4,left:0,bottom:4,right:0)
         titles.translatesAutoresizingMaskIntoConstraints=false;header.contentView.addSubview(titles)
-        name.font = .systemFont(ofSize:17,weight:.semibold);name.lineBreakMode = .byTruncatingTail
+        name.font = .systemFont(ofSize:16,weight:.semibold);name.lineBreakMode = .byTruncatingTail
         status.font = .systemFont(ofSize:13)
-        status.textAlignment = .center
+        status.textAlignment = .natural
         status.lineBreakMode = .byTruncatingTail
         status.adjustsFontSizeToFitWidth=true
         status.minimumScaleFactor=0.68
         status.baselineAdjustment = .alignCenters
         status.allowsDefaultTighteningForTruncation=true
         statusLimit=status.widthAnchor.constraint(lessThanOrEqualTo:statusLine.widthAnchor)
-        statusCenter=status.centerXAnchor.constraint(equalTo:statusLine.centerXAnchor)
-        let preferredWidth=titles.widthAnchor.constraint(equalToConstant:192)
-        preferredWidth.priority=UILayoutPriority(999)
+        statusStart=status.leadingAnchor.constraint(equalTo:statusLine.leadingAnchor)
         NSLayoutConstraint.activate([
-            preferredWidth,titles.heightAnchor.constraint(equalToConstant:44),
+            titles.heightAnchor.constraint(equalToConstant:44),
             name.heightAnchor.constraint(equalToConstant:20),
-            name.widthAnchor.constraint(lessThanOrEqualTo:titles.widthAnchor,constant:-28),
-            statusLine.widthAnchor.constraint(equalTo:titles.widthAnchor,constant:-28),
+            name.widthAnchor.constraint(lessThanOrEqualTo:titles.widthAnchor),
+            statusLine.widthAnchor.constraint(equalTo:titles.widthAnchor),
             statusLine.heightAnchor.constraint(equalToConstant:16),
-            statusCenter,
+            statusStart,
             status.centerYAnchor.constraint(equalTo:statusLine.centerYAnchor,constant:-2),
             status.heightAnchor.constraint(equalToConstant:16),
             statusLimit,
@@ -1261,21 +1256,21 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             typingDots.trailingAnchor.constraint(equalTo:status.leadingAnchor,constant:-4),
             typingDots.centerYAnchor.constraint(equalTo:status.centerYAnchor)
         ])
-        backGlyph.image=UIImage(systemName:"chevron.left",withConfiguration:UIImage.SymbolConfiguration(pointSize:22,weight:.regular))?.withRenderingMode(.alwaysTemplate);back.layer.cornerRadius=21;back.clipsToBounds=true;back.addTarget(self,action:#selector(goBack),for:.touchUpInside)
+        backGlyph.image=UIImage(systemName:"chevron.left",withConfiguration:UIImage.SymbolConfiguration(pointSize:21,weight:.semibold))?.withRenderingMode(.alwaysTemplate);back.layer.cornerRadius=21;back.clipsToBounds=true;back.addTarget(self,action:#selector(goBack),for:.touchUpInside)
         avatar.layer.cornerRadius=18;avatar.clipsToBounds=true;avatarPlate.layer.cornerRadius=21;avatarPlate.addGestureRecognizer(UITapGestureRecognizer(target:self,action:#selector(openProfile)));avatar.titleLabel?.font = .systemFont(ofSize:14,weight:.semibold)
         avatar.addTarget(self,action:#selector(openProfile),for:.touchUpInside)
         for b in [back,avatarPlate,avatar]{b.translatesAutoresizingMaskIntoConstraints=false;header.contentView.addSubview(b)}
         let titleTap=UITapGestureRecognizer(target:self,action:#selector(openProfile));titles.isUserInteractionEnabled=true;titles.addGestureRecognizer(titleTap)
         field.translatesAutoresizingMaskIntoConstraints=false;field.layer.cornerRadius=20;dock.contentView.addSubview(field)
         input.translatesAutoresizingMaskIntoConstraints=false;input.backgroundColor = .clear;input.font = .systemFont(ofSize:17)
-        input.textContainerInset=UIEdgeInsets(top:9,left:12,bottom:9,right:12);input.textContainer.lineFragmentPadding=0
+        input.textContainerInset=UIEdgeInsets(top:9,left:14,bottom:9,right:42);input.textContainer.lineFragmentPadding=0
         input.isScrollEnabled=false;input.delegate=self;input.inputAssistantItem.leadingBarButtonGroups=[];input.inputAssistantItem.trailingBarButtonGroups=[]
         // The person's own keyboard settings decide: word suggestions, corrections, capitals.
         input.autocorrectionType = .default;input.spellCheckingType = .default;input.autocapitalizationType = .sentences
         field.addSubview(input)
         placeholder.translatesAutoresizingMaskIntoConstraints=false;placeholder.font = .systemFont(ofSize:17);placeholder.textColor = .placeholderText;placeholder.isUserInteractionEnabled=false;field.addSubview(placeholder)
-        attach.translatesAutoresizingMaskIntoConstraints=false;attachGlyph.image=UIImage(systemName:"paperclip",withConfiguration:UIImage.SymbolConfiguration(pointSize:23,weight:.regular))?.withRenderingMode(.alwaysTemplate);attach.layer.cornerRadius=20;attach.addTarget(self,action:#selector(chooseAttachment),for:.touchUpInside);dock.contentView.addSubview(attach)
-        sendButton.translatesAutoresizingMaskIntoConstraints=false;sendButton.layer.cornerRadius=20;sendGlyph.image=nativePlane(24);sendButton.addTarget(self,action:#selector(sendText),for:.touchUpInside);dock.contentView.addSubview(sendButton)
+        attach.translatesAutoresizingMaskIntoConstraints=false;attachGlyph.image=UIImage(systemName:"plus",withConfiguration:UIImage.SymbolConfiguration(pointSize:19,weight:.medium))?.withRenderingMode(.alwaysTemplate);attach.layer.cornerRadius=20;attach.addTarget(self,action:#selector(chooseAttachment),for:.touchUpInside);dock.contentView.addSubview(attach)
+        sendButton.translatesAutoresizingMaskIntoConstraints=false;sendButton.layer.cornerRadius=16;sendButton.alpha=0;sendGlyph.image=UIImage(systemName:"arrow.up",withConfiguration:UIImage.SymbolConfiguration(pointSize:16,weight:.bold))?.withRenderingMode(.alwaysTemplate);sendGlyph.tintColor = .white;sendButton.addTarget(self,action:#selector(sendText),for:.touchUpInside);dock.contentView.addSubview(sendButton)
         replyBar.translatesAutoresizingMaskIntoConstraints=false;replyBar.layer.cornerRadius=8;replyBar.clipsToBounds=true;replyBar.alpha=0;field.addSubview(replyBar)
         replyTitle.font = .systemFont(ofSize:15,weight:.medium);replyText.font = .systemFont(ofSize:15);replyText.lineBreakMode = .byTruncatingTail
         replyClose.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:13,weight:.semibold)),for:.normal);replyClose.addTarget(self,action:#selector(cancelReply),for:.touchUpInside)
@@ -1285,7 +1280,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         NSLayoutConstraint.activate([replyRail.leadingAnchor.constraint(equalTo:replyBar.leadingAnchor,constant:5),replyRail.topAnchor.constraint(equalTo:replyBar.topAnchor,constant:4),replyRail.heightAnchor.constraint(equalToConstant:36),replyRail.widthAnchor.constraint(equalToConstant:2)])
         replyRail.isUserInteractionEnabled=false
         replyMark.isHidden=true;view.addSubview(replyMark)
-        datePill.alpha=0;view.insertSubview(datePill,belowSubview:header)
         jump.set(false,animated:false);jump.addTarget(self,action:#selector(jumpToLatest),for:.touchUpInside);view.insertSubview(jump,belowSubview:dock)
         replyHeight=replyBar.heightAnchor.constraint(equalToConstant:0);replyHeight.isActive=true
         replyTop=replyBar.topAnchor.constraint(equalTo:field.topAnchor,constant:0);replyTop.isActive=true
@@ -1303,21 +1297,21 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         NSLayoutConstraint.activate(liveEdges+[guide.leadingAnchor.constraint(equalTo:view.leadingAnchor),guide.widthAnchor.constraint(equalToConstant:0),guide.heightAnchor.constraint(equalToConstant:0)])
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo:view.topAnchor),header.leadingAnchor.constraint(equalTo:view.leadingAnchor),header.trailingAnchor.constraint(equalTo:view.trailingAnchor),
-            back.leadingAnchor.constraint(equalTo:header.contentView.leadingAnchor,constant:12),back.widthAnchor.constraint(equalToConstant:42),back.heightAnchor.constraint(equalToConstant:42),back.bottomAnchor.constraint(equalTo:header.contentView.bottomAnchor,constant:-2),
-            avatarPlate.trailingAnchor.constraint(equalTo:header.contentView.trailingAnchor,constant:-12),avatarPlate.widthAnchor.constraint(equalToConstant:42),avatarPlate.heightAnchor.constraint(equalToConstant:42),avatarPlate.bottomAnchor.constraint(equalTo:header.contentView.bottomAnchor,constant:-2),
+            back.leadingAnchor.constraint(equalTo:header.contentView.leadingAnchor,constant:4),back.widthAnchor.constraint(equalToConstant:42),back.heightAnchor.constraint(equalToConstant:42),back.bottomAnchor.constraint(equalTo:header.contentView.bottomAnchor,constant:-2),
+            avatarPlate.leadingAnchor.constraint(equalTo:back.trailingAnchor,constant:0),avatarPlate.widthAnchor.constraint(equalToConstant:42),avatarPlate.heightAnchor.constraint(equalToConstant:42),avatarPlate.bottomAnchor.constraint(equalTo:header.contentView.bottomAnchor,constant:-2),
             avatar.centerXAnchor.constraint(equalTo:avatarPlate.centerXAnchor),avatar.centerYAnchor.constraint(equalTo:avatarPlate.centerYAnchor),avatar.widthAnchor.constraint(equalToConstant:36),avatar.heightAnchor.constraint(equalToConstant:36),
-            titles.centerXAnchor.constraint(equalTo:header.contentView.centerXAnchor),titles.centerYAnchor.constraint(equalTo:back.centerYAnchor),titles.leadingAnchor.constraint(greaterThanOrEqualTo:back.trailingAnchor,constant:6),titles.trailingAnchor.constraint(lessThanOrEqualTo:avatarPlate.leadingAnchor,constant:-6),
+            titles.leadingAnchor.constraint(equalTo:avatarPlate.trailingAnchor,constant:7),titles.centerYAnchor.constraint(equalTo:back.centerYAnchor),titles.trailingAnchor.constraint(equalTo:header.contentView.trailingAnchor,constant:-16),
             table.topAnchor.constraint(equalTo:view.topAnchor,constant:-overscan),table.leadingAnchor.constraint(equalTo:view.leadingAnchor),table.trailingAnchor.constraint(equalTo:view.trailingAnchor),table.bottomAnchor.constraint(equalTo:view.bottomAnchor,constant:overscan),
             topGlass.leadingAnchor.constraint(equalTo:view.leadingAnchor),topGlass.trailingAnchor.constraint(equalTo:view.trailingAnchor),topGlass.topAnchor.constraint(equalTo:view.topAnchor),topGlass.bottomAnchor.constraint(equalTo:header.bottomAnchor,constant:14),
             bottomGlass.leadingAnchor.constraint(equalTo:view.leadingAnchor),bottomGlass.trailingAnchor.constraint(equalTo:view.trailingAnchor),bottomGlass.topAnchor.constraint(equalTo:input.topAnchor,constant:-18),bottomGlass.bottomAnchor.constraint(equalTo:guide.topAnchor,constant:34),
             dock.leadingAnchor.constraint(equalTo:view.leadingAnchor),dock.trailingAnchor.constraint(equalTo:view.trailingAnchor),dock.bottomAnchor.constraint(equalTo:guide.topAnchor),
             replyBar.leadingAnchor.constraint(equalTo:field.leadingAnchor,constant:8),replyBar.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-8),
-            field.topAnchor.constraint(equalTo:dock.contentView.topAnchor,constant:6),field.leadingAnchor.constraint(equalTo:attach.trailingAnchor,constant:6),field.trailingAnchor.constraint(equalTo:sendButton.leadingAnchor,constant:-6),field.bottomAnchor.constraint(equalTo:dock.contentView.bottomAnchor,constant:-8),
-            sendButton.trailingAnchor.constraint(equalTo:dock.contentView.trailingAnchor,constant:-12),sendButton.widthAnchor.constraint(equalToConstant:40),sendButton.heightAnchor.constraint(equalToConstant:40),sendButton.bottomAnchor.constraint(equalTo:field.bottomAnchor),
+            field.topAnchor.constraint(equalTo:dock.contentView.topAnchor,constant:6),field.leadingAnchor.constraint(equalTo:attach.trailingAnchor,constant:8),field.trailingAnchor.constraint(equalTo:dock.contentView.trailingAnchor,constant:-12),field.bottomAnchor.constraint(equalTo:dock.contentView.bottomAnchor,constant:-8),
+            sendButton.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-4),sendButton.widthAnchor.constraint(equalToConstant:32),sendButton.heightAnchor.constraint(equalToConstant:32),sendButton.bottomAnchor.constraint(equalTo:field.bottomAnchor,constant:-4),
             attach.leadingAnchor.constraint(equalTo:dock.contentView.leadingAnchor,constant:12),attach.widthAnchor.constraint(equalToConstant:40),attach.heightAnchor.constraint(equalToConstant:40),attach.bottomAnchor.constraint(equalTo:field.bottomAnchor),
             input.leadingAnchor.constraint(equalTo:field.leadingAnchor),input.trailingAnchor.constraint(equalTo:field.trailingAnchor),input.topAnchor.constraint(equalTo:attachmentBar.bottomAnchor),input.bottomAnchor.constraint(equalTo:field.bottomAnchor),
             attachmentBar.leadingAnchor.constraint(equalTo:field.leadingAnchor,constant:10),attachmentBar.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-10),attachmentBar.topAnchor.constraint(equalTo:replyBar.bottomAnchor),
-            placeholder.leadingAnchor.constraint(equalTo:input.leadingAnchor,constant:12),placeholder.topAnchor.constraint(equalTo:input.topAnchor,constant:9)
+            placeholder.leadingAnchor.constraint(equalTo:input.leadingAnchor,constant:14),placeholder.topAnchor.constraint(equalTo:input.topAnchor,constant:9)
         ])
         let swipe=UIPanGestureRecognizer(target:self,action:#selector(panBack(_:)));swipe.delegate=self;view.addGestureRecognizer(swipe)
         let replySwipe=UIPanGestureRecognizer(target:self,action:#selector(swipeReply(_:)));replySwipe.maximumNumberOfTouches=1;replySwipe.delegate=self;table.addGestureRecognizer(replySwipe);table.panGestureRecognizer.require(toFail:replySwipe);table.panGestureRecognizer.require(toFail:swipe)
@@ -1328,6 +1322,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             glass.isUserInteractionEnabled=false;glass.frame=surface.bounds;glass.autoresizingMask=[.flexibleWidth,.flexibleHeight]
             surface.insertSubview(glass,at:0);surface.clipsToBounds=true
             let rim=nativeRimView(surface.layer.cornerRadius,glass.contentView.bounds);glass.contentView.addSubview(rim)
+            if surface===sendButton {glass.layer.cornerRadius=16;glass.clipsToBounds=true}
             glassViews.append(glass);glassRims.append(rim)
         }
         for (button,glyph) in [(back,backGlyph),(attach,attachGlyph),(sendButton,sendGlyph)] {
@@ -1375,14 +1370,22 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for (i,surface) in [back, name.superview ?? name, attach, field, sendButton, avatarPlate].enumerated() {
             surface.backgroundColor = .clear
             surface.layer.borderWidth=dark ? 0.5:0;surface.layer.borderColor=UIColor.white.withAlphaComponent(0.10).cgColor
+            // The arrow, the picture and the name stand on the bar itself, and the arrow for sending on its own blue circle.
+            if i==0 || i==1 || i==4 || i==5 {
+                surface.layer.borderWidth=0
+                if i<glassViews.count {glassViews[i].effect=nil;glassViews[i].contentView.backgroundColor=i==4 ? accent:.clear;glassRims[i].isHidden=true}
+                continue
+            }
             if i<glassViews.count { glassViews[i].effect=dark ? UIBlurEffect(style:.systemUltraThinMaterialDark):nativeClearGlass;glassViews[i].contentView.backgroundColor=glassTint;glassRims[i].isHidden=dark }
         }
-        jump.style(dark:dark,tint:glassTint);datePill.backgroundColor=nativePill(dark);replyMark.style(nativePill(dark))
-        backGlyph.tintColor=dark ? nativeColor("#8E8E93",.gray):.black
-        attachGlyph.tintColor=dark ? .white:.black
+        jump.style(dark:dark,tint:glassTint);replyMark.style(nativePill(dark))
+        backGlyph.tintColor=dark ? .white:.black
+        attachGlyph.tintColor=dark ? UIColor(white:0.72,alpha:1):UIColor(white:0.32,alpha:1)
         replyBar.backgroundColor = .clear;replyRail.backgroundColor=accent;replyTitle.textColor=accent;replyText.textColor=ink.withAlphaComponent(0.82);replyClose.tintColor = .secondaryLabel
         let material=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight)
         for glass in [topGlass,bottomGlass] {glass.backgroundColor = .clear;glass.effect=material;glass.alpha=1}
+        // The name is read on the bar, so messages passing under it are only a hint.
+        topGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.5):UIColor.white.withAlphaComponent(0.62)
         field.layer.borderColor=UIColor(white:0.38,alpha:0.65).cgColor;replyBar.layer.borderWidth=0
         if wallpaperKey != wallKey {
             wallKey=wallpaperKey
@@ -1406,9 +1409,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let timed = (data["typing"] as? Bool != true) && status.text?.rangeOfCharacter(from:.decimalDigits) != nil
         let targetSize:CGFloat = timed ? 12 : 13
         if status.font.pointSize != targetSize {status.font = .systemFont(ofSize:targetSize)}
-        // The dots and the word are centred as one group; the dots are lighter than the word, so the group sits a touch left.
+        // The dots stand where the word began, the word moves behind them.
         statusLimit.constant=(data["typing"] as? Bool == true) ? -21 : 0
-        statusCenter.constant=(data["typing"] as? Bool == true) ? 8 : 0
+        statusStart.constant=(data["typing"] as? Bool == true) ? 21 : 0
         typingDots.setActive(data["typing"] as? Bool == true,color:accent)
         let avatarRaw=data["avatarImage"] as? String ?? ""
         let nextAvatarKey="\(dark)|\(name.text ?? "")|\(avatarRaw.hashValue)"
@@ -1427,11 +1430,10 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             let sentNow=next.count>old && next[old...].contains{$0.mine}
             let follow=wasFollowing || sentNow
             if !follow && next.count>old && prefixSame(previousRows,next) {unseen += next.count-old}
-            if next.count<old {coveredRow=nil}
             if follow {bottomPinned=true}
             // Recompute the last tail when a same-sender row joins its series; geometry remains fixed.
             let prefixStable=hasApplied && next.count>=old && stableRunEnds.count==old && zip(previousRows,next).allSatisfy{$0.0.index == $0.1.index && $0.0.text == $0.1.text && $0.0.mine == $0.1.mine && $0.0.date == $0.1.date}
-            func runEnd(_ i:Int)->Bool {i+1==next.count || next[i+1].mine != next[i].mine || next[i+1].date != next[i].date}
+            func runEnd(_ i:Int)->Bool {i+1==next.count || next[i+1].mine != next[i].mine || next[i+1].parted(from:next[i])}
             if prefixStable {if old>0 {stableRunEnds[old-1]=runEnd(old-1)};for i in old..<next.count {stableRunEnds.append(runEnd(i))}}
             else {stableRunEnds=next.indices.map{runEnd($0)}}
             if !prefixStable || !zip(previousRows,next).allSatisfy({$0.0.text == $0.1.text && $0.0.photo == $0.1.photo && $0.0.quote == $0.1.quote && $0.0.quoteImage == $0.1.quoteImage && $0.0.date == $0.1.date && $0.0.time == $0.1.time}) {layoutCache.removeAll(keepingCapacity:true)}
@@ -1538,7 +1540,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                     layerMotion(flight.layer,"transform",NSValue(caTransform3D:CATransform3DMakeAffineTransform(originTransform)),NSValue(caTransform3D:CATransform3DIdentity))
                     if !isPhoto {
                         let from:CGRect=source.frame.offsetBy(dx:-end.minX,dy:-end.minY-dy)
-                        let textX:CGFloat=from.minX+12-textFrame.minX,textY:CGFloat=from.minY+9-textFrame.minY
+                        let textX:CGFloat=from.minX+14-textFrame.minX,textY:CGFloat=from.minY+9-textFrame.minY
                         var quoteFrom:CGPoint?=nil
                         if let bar=source.quote {
                             // From rail to rail, title to title.
@@ -1597,12 +1599,12 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                     guard let self=self else{return};self.updateBottomInset()
                     if follow {self.scrollBottom(animated:true)}
                 })
-            } else if hasApplied && !themeChanged && previousRows.count == next.count && zip(previousRows,next).allSatisfy({$0.0.index == $0.1.index && $0.0.text == $0.1.text && ($0.0.photo == $0.1.photo || $0.0.photo.hasPrefix("wait:") && NativePhotoCache.size($0.0.photo) == NativePhotoCache.size($0.1.photo)) && $0.0.quote.isEmpty == $0.1.quote.isEmpty && $0.0.date == $0.1.date}) {
+            } else if hasApplied && !themeChanged && previousRows.count == next.count && zip(previousRows,next).allSatisfy({$0.0.index == $0.1.index && $0.0.text == $0.1.text && ($0.0.photo == $0.1.photo || $0.0.photo.hasPrefix("wait:") && NativePhotoCache.size($0.0.photo) == NativePhotoCache.size($0.1.photo)) && $0.0.quote.isEmpty == $0.1.quote.isEmpty && $0.0.date == $0.1.date}) && seams(previousRows)==seams(next) {
                 rows=next;lastRowsKey=key
                 for p in table.indexPathsForVisibleRows ?? [] where previousRows.indices.contains(p.row) && next.indices.contains(p.row) {let a=previousRows[p.row],b=next[p.row];if a.read != b.read || a.photo != b.photo || a.quote != b.quote || a.quoteImage != b.quoteImage || a.time != b.time || a.author != b.author {if let cell=table.cellForRow(at:p) as? NativeBubbleCell {configureCell(cell,p.row,animatedRead:true)}}}
             } else {rows=next;lastRowsKey=key;table.reloadData();table.layoutIfNeeded();updateBottomInset();if follow {scrollBottom(animated:false)}}
         }
-        refreshSend();hasApplied=true;rowsChanged()
+        refreshSend();hasApplied=true;refreshJump()
     }
     // As in Telegram: the old status leaves downwards while the new one arrives from above.
     private var shownStatus:(String,Bool)?
@@ -1617,49 +1619,54 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let both=CAAnimationGroup();both.animations=[fade,drop];both.duration=0.22;both.timingFunction=CAMediaTimingFunction(name:.easeInEaseOut)
         line.layer.add(both,forKey:"status")
     }
+    private func seams(_ list:[NativeMessage])->[Int] {list.indices.dropFirst().filter{list[$0].parted(from:list[$0-1])}}
     private func prefixSame(_ a:[NativeMessage],_ b:[NativeMessage])->Bool {
         b.count>=a.count && zip(a,b).allSatisfy{$0.0.index == $0.1.index && $0.0.date == $0.1.date}
     }
-    // MARK: floating date
-    private func rowsChanged(){
-        dayRows=rows.indices.filter{$0==0 || rows[$0-1].date != rows[$0].date}
-        paintDate();refreshJump()
+    // MARK: jelly
+    // As in Messages: on a quick scroll the bubbles pull apart towards the edge they come from and spring back together.
+    // One spring for the whole list; a bubble moves by the stretch times its distance from the leading edge, so bubbles never overlap.
+    private var jellyLink:CADisplayLink?,jellyStretch:CGFloat=0,jellySpeed:CGFloat=0,jellyPull:CGFloat=0,jellyOffset:CGFloat=0,jellyTime:CFTimeInterval=0
+    private var scrolledByHand:Bool {table.isDragging || table.isDecelerating}
+    private func wakeJelly(){
+        guard jellyLink==nil,scrolledByHand,sendAnimator==nil,!jumping,view.window != nil,!UIAccessibility.isReduceMotionEnabled else{return}
+        jellyOffset=table.contentOffset.y;jellyTime=0;jellyPull=0
+        let link=CADisplayLink(target:self,selector:#selector(jellyFrame(_:)))
+        link.preferredFrameRateRange=CAFrameRateRange(minimum:80,maximum:120,preferred:120)
+        jellyLink=link;link.add(to:.main,forMode:.common)
     }
-    private func dayY(_ row:Int)->CGFloat {table.rectForRow(at:IndexPath(row:row,section:0)).minY-table.contentOffset.y+tableTop+6}
-    private func cover(_ row:Int?){
-        guard row != coveredRow else{return}
-        let old=coveredRow;coveredRow=row
-        for r in [old,row] {if let r=r,r<rows.count {(table.cellForRow(at:IndexPath(row:r,section:0)) as? NativeBubbleCell)?.dayLabel.alpha=r==row ? 0:1}}
-    }
-    private func paintDate(){
-        guard hasApplied,!dayRows.isEmpty,dayRows.last!<rows.count,table.numberOfRows(inSection:0)==rows.count,table.transform.isIdentity else{return}
-        let line=header.bounds.height+4
-        var left=0,right=dayRows.count
-        while left<right {let mid=(left+right)/2;if dayY(dayRows[mid])<=line {left=mid+1} else {right=mid}}
-        guard left>0 else {cover(nil);showDate(false,instant:true);return}
-        let row=dayRows[left-1],away=line-dayY(row)
-        UIView.performWithoutAnimation {
-            self.datePill.text=self.rows[row].day
-            // The next day pushes the parked pill out from under the header.
-            let push=left<self.dayRows.count ? min(0,self.dayY(self.dayRows[left])-NativeBubbleLayout.dayRow-line):0
-            self.datePill.center=CGPoint(x:self.view.bounds.midX,y:line+11+push)
+    @objc private func jellyFrame(_ link:CADisplayLink){
+        guard jellyLink===link,view.window != nil else{calmJelly();return}
+        let y=table.contentOffset.y,dt=jellyTime==0 ? link.duration:link.timestamp-jellyTime
+        jellyTime=link.timestamp
+        guard dt>0 else{return}
+        let speed=scrolledByHand ? (y-jellyOffset)/CGFloat(dt):0;jellyOffset=y
+        jellyPull += (speed-jellyPull)*min(1,CGFloat(dt)*30)
+        let target=0.13*tanh(jellyPull/4200),steps=max(1,Int((dt/0.004).rounded(.up))),h=min(0.05,CGFloat(dt))/CGFloat(steps)
+        for _ in 0..<steps {
+            jellySpeed += (300*(target-jellyStretch)-19*jellySpeed)*h
+            jellyStretch += jellySpeed*h
         }
-        cover(away<NativeBubbleLayout.dayRow*2 ? row:nil)
-        let near=away<NativeBubbleLayout.dayRow/2
-        showDate(dateActive || near,instant:near && !dateShown)
+        if !scrolledByHand && abs(jellyStretch)<0.0004 && abs(jellySpeed)<0.004 {calmJelly();return}
+        drawJelly();paintWashes()
     }
-    private func showDate(_ visible:Bool,instant:Bool=false){
-        guard visible != dateShown || instant && datePill.alpha != (visible ? 1:0) else{return}
-        dateShown=visible
-        if instant {datePill.layer.removeAllAnimations();UIView.performWithoutAnimation{self.datePill.alpha=visible ? 1:0};return}
-        UIView.animate(withDuration:visible ? 0.3:0.4,delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.overrideInheritedDuration,.overrideInheritedCurve,.curveEaseInOut],animations:{self.datePill.alpha=visible ? 1:0})
+    private func drawJelly(){
+        guard jellyLink != nil else{return}
+        UIView.performWithoutAnimation {for case let cell as NativeBubbleCell in self.table.visibleCells {self.drawJelly(cell)}}
     }
-    private func settleDate(){
-        dateGeneration += 1;let generation=dateGeneration
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.3){[weak self] in
-            guard let self=self,self.dateGeneration==generation,!self.table.isDragging,!self.table.isDecelerating else{return}
-            self.dateActive=false;self.paintDate()
-        }
+    private func drawJelly(_ cell:NativeBubbleCell){
+        guard cell !== swipeCell else{return}
+        // The list moves up: it is pulled from its top, and the bubbles below come later. Moving down is the mirror of it.
+        let middle=cell.frame.midY-table.contentOffset.y+tableTop,height=view.bounds.height
+        let far=jellyStretch>0 ? middle:height-middle
+        cell.drift(jellyStretch*min(height,max(0,far)))
+    }
+    private func calmJelly(){
+        jellyLink?.invalidate();jellyLink=nil
+        guard jellyStretch != 0 || jellySpeed != 0 else{return}
+        jellyStretch=0;jellySpeed=0;jellyPull=0
+        UIView.performWithoutAnimation {for case let cell as NativeBubbleCell in self.table.visibleCells where cell !== self.swipeCell {cell.drift(0)}}
+        paintWashes()
     }
     // MARK: jump to the latest message
     private func placeFloating(){
@@ -1677,10 +1684,10 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         // Take the list out of its fling first, then own it until the end is reached.
         table.setContentOffset(table.contentOffset,animated:false)
         stopIncomingFollow();updateBottomInset()
-        jumping=true;bottomPinned=true;unseen=0;dateGeneration += 1;dateActive=true
+        jumping=true;bottomPinned=true;unseen=0;calmJelly()
         refreshJump()
         let from=table.contentOffset.y,target=bottomOffset(),screen=view.bounds.height
-        if UIAccessibility.isReduceMotionEnabled || abs(target-from)<1 {scrollBottom(animated:false);jumping=false;settleDate();return}
+        if UIAccessibility.isReduceMotionEnabled || abs(target-from)<1 {scrollBottom(animated:false);jumping=false;return}
         if target-from<=screen*1.4 {startIncomingFollow(from:from,duration:0.4,spring:true);return}
         // Far away: the old screen leaves upwards while the newest one arrives from below.
         guard let old=table.snapshotView(afterScreenUpdates:false) else{startIncomingFollow(from:from,duration:0.4,spring:true);return}
@@ -1695,7 +1702,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             guard let self=self else{return}
             self.table.isUserInteractionEnabled=true;self.jumping=false
             self.updateBottomInset();if self.bottomPinned {self.scrollBottom(animated:false)}
-            self.paintDate();self.refreshJump();self.settleDate()
+            self.refreshJump()
         }
     }
     // MARK: message menu
@@ -1761,7 +1768,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         CATransaction.begin();CATransaction.setDisableActions(true)
         topGlass.mask?.frame=topGlass.bounds;fitBottomMask()
         topMask.frame=topGlass.bounds
-        topMask.colors=[UIColor.black.cgColor,UIColor.black.withAlphaComponent(0.65).cgColor,UIColor.clear.cgColor];topMask.locations=[0,0.42,1]
+        topMask.colors=[UIColor.black.cgColor,UIColor.black.cgColor,UIColor.clear.cgColor];topMask.locations=[0,NSNumber(value:Double(max(0.5,(topGlass.bounds.height-16)/max(1,topGlass.bounds.height)))),1]
         bottomMask.colors=[UIColor.clear.cgColor,UIColor.black.withAlphaComponent(0.65).cgColor,UIColor.black.cgColor]
         CATransaction.commit()
         // The chosen photo keeps its own shape here too.
@@ -1831,7 +1838,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         animateArrivingBubbles(force:t>=1)
         if t>=1 {
             incomingSettleFrames += 1
-            if incomingSettleFrames>=3 {stopIncomingFollow();updateBottomInset();scrollBottom(animated:false);bottomPinned=true;incomingPending.removeAll();jumping=false;settleDate()}
+            if incomingSettleFrames>=3 {stopIncomingFollow();updateBottomInset();scrollBottom(animated:false);bottomPinned=true;incomingPending.removeAll();jumping=false}
         }
     }
     private func animateArrivingBubbles(force:Bool=false){
@@ -1854,7 +1861,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if holding {group.fillMode = .both;group.isRemovedOnCompletion=false}
         cell.bubble.layer.removeAnimation(forKey:"it255-incoming");cell.bubble.layer.add(group,forKey:"it255-incoming")
     }
-    func scrollViewWillBeginDragging(_ scrollView:UIScrollView){if scrollView===table {stopIncomingFollow();jumping=false;dateGeneration += 1;dateActive=true;animateArrivingBubbles(force:true);incomingPending.removeAll()}}
+    func scrollViewWillBeginDragging(_ scrollView:UIScrollView){if scrollView===table {stopIncomingFollow();jumping=false;wakeJelly();animateArrivingBubbles(force:true);incomingPending.removeAll()}}
     func tableView(_ tableView:UITableView,numberOfRowsInSection section:Int)->Int{rows.count}
     // Photos are loaded when their place comes to the screen.
     private var askedPhotos:[Int]=[]
@@ -1867,16 +1874,16 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let cell=tableView.dequeueReusableCell(withIdentifier:"bubble",for:indexPath) as! NativeBubbleCell
         askPhoto(indexPath.row);configureCell(cell,indexPath.row);cell.bubble.alpha=flyingRow==indexPath.row ? 0:1;cell.bubble.transform = .identity;if incomingPending.contains(indexPath.row){incomingBubbleMotion(cell,holding:true)};return cell
     }
-    private func flags(_ index:Int)->(Bool,Bool,Bool){let m=rows[index];let day=index==0 || rows[index-1].date != m.date;let start=day || rows[index-1].mine != m.mine;let end=stableRunEnds.indices.contains(index) ? stableRunEnds[index] : true;return(day,start,end)}
-    private func configureCell(_ cell:NativeBubbleCell,_ index:Int,animatedRead:Bool=false){guard rows.indices.contains(index) else{return};let (day,start,end)=flags(index);cell.ready=layoutCache[index].map{(layoutCacheWidth,$0)};cell.dayLabel.alpha=coveredRow==index ? 0:1;cell.washSpace=view;cell.configure(rows[index],day:day,start:start,end:end,inColor:inColor,outColor:outColor,ink:ink,accent:accent,outgoingMeta:outgoingMeta,dark:darkMode,wash:wash,animatedRead:animatedRead)}
+    private func flags(_ index:Int)->(Bool,Bool,Bool){let m=rows[index];let day=index==0 || m.parted(from:rows[index-1]);let start=day || rows[index-1].mine != m.mine;let end=stableRunEnds.indices.contains(index) ? stableRunEnds[index] : true;return(day,start,end)}
+    private func configureCell(_ cell:NativeBubbleCell,_ index:Int,animatedRead:Bool=false){guard rows.indices.contains(index) else{return};let (day,start,end)=flags(index);cell.ready=layoutCache[index].map{(layoutCacheWidth,$0)};cell.washSpace=view;cell.configure(rows[index],day:day,start:start,end:end,inColor:inColor,outColor:outColor,ink:ink,accent:accent,outgoingMeta:outgoingMeta,dark:darkMode,wash:wash,animatedRead:animatedRead)}
     func tableView(_ tableView:UITableView,heightForRowAt indexPath:IndexPath)->CGFloat{let w=tableView.bounds.width;if abs(layoutCacheWidth-w)>0.5 {layoutCacheWidth=w;layoutCache.removeAll(keepingCapacity:true)};if let cached=layoutCache[indexPath.row]{return cached.height};let (day,start,_)=flags(indexPath.row);let l=NativeBubbleLayout.calculate(rows[indexPath.row],width:w,showDay:day,start:start);layoutCache[indexPath.row]=l;return l.height}
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard scrollView === table else{return}
         if table.isDragging || table.isDecelerating {
             if !adjusting {bottomPinned=isNearBottom()}
-            dateActive=true
+            wakeJelly()
         }
-        paintDate();refreshJump();paintWashes()
+        drawJelly();refreshJump();paintWashes()
     }
     // Colours of the wash behind own messages; empty in every theme but the standard one.
     private var wash:[CGColor]=[]
@@ -1884,8 +1891,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         guard !wash.isEmpty else{return}
         for case let cell as NativeBubbleCell in table.visibleCells {cell.paintWash()}
     }
-    func scrollViewDidEndDragging(_ scrollView:UIScrollView,willDecelerate decelerate:Bool){if scrollView===table && !decelerate {settleDate()}}
-    func scrollViewDidEndDecelerating(_ scrollView:UIScrollView){if scrollView===table {settleDate()}}
+    func tableView(_ tableView:UITableView,willDisplay cell:UITableViewCell,forRowAt indexPath:IndexPath){if jellyLink != nil,let cell=cell as? NativeBubbleCell {drawJelly(cell)}}
     func scrollViewWillEndDragging(_ scrollView: UIScrollView,withVelocity velocity:CGPoint,targetContentOffset:UnsafeMutablePointer<CGPoint>) {
         guard scrollView === table,input.isFirstResponder else{return}
         let pan=table.panGestureRecognizer;let v=pan.velocity(in:view),t=pan.translation(in:view)
@@ -1909,15 +1915,16 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let empty=(input.text ?? "").trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && pendingPhoto.isEmpty
         placeholder.isHidden = !(input.text ?? "").isEmpty
         sendButton.isEnabled = !empty
-        let glyph:UIColor=empty ? (darkMode ? UIColor(white:0.66,alpha:1):.black):.white,plate:UIColor=empty ? glassTint:accent
-        let changed=sendLit != !empty,soft=changed && hasApplied && view.window != nil && !UIAccessibility.isReduceMotionEnabled
+        guard sendLit == empty else{return}
         sendLit = !empty
-        guard glassViews.count>4 else{sendGlyph.tintColor=glyph;return}
-        let surface=glassViews[4].contentView,rim=glassRims[4],shine:CGFloat=empty ? 1:0
-        if soft {
-            UIView.animate(withDuration:0.26,delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.curveEaseInOut,.overrideInheritedDuration],animations:{surface.backgroundColor=plate;rim.alpha=shine})
-            UIView.transition(with:sendGlyph,duration:0.26,options:[.transitionCrossDissolve,.allowUserInteraction,.overrideInheritedDuration],animations:{self.sendGlyph.tintColor=glyph})
-        } else if surface.layer.animation(forKey:"backgroundColor")==nil {surface.backgroundColor=plate;rim.alpha=shine;sendGlyph.tintColor=glyph}
+        let soft=hasApplied && view.window != nil && !UIAccessibility.isReduceMotionEnabled
+        guard soft else{sendButton.alpha=empty ? 0:1;return}
+        UIView.animate(withDuration:empty ? 0.16:0.12,delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.curveEaseOut,.overrideInheritedDuration],animations:{self.sendButton.alpha=empty ? 0:1})
+        // Only the drawn size springs: the place of the button belongs to the send motion.
+        for l in [glassViews.count>4 ? glassViews[4].layer:nil,sendGlyph.layer] {
+            let a=CASpringAnimation(keyPath:"transform.scale");a.fromValue=empty ? 1:0.35;a.toValue=empty ? 0.5:1;a.mass=1;a.stiffness=420;a.damping=empty ? 40:22;a.duration=empty ? 0.18:a.settlingDuration
+            l?.add(a,forKey:"send-pop")
+        }
     }
     private func clearAttachmentPreview(){
         pendingPhoto="";attachmentHeight.constant=0;attachmentBar.isHidden=true;attachmentThumbnail.image=nil
@@ -1939,7 +1946,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     @objc private func sendText(){
         let t=(input.text ?? "").trimmingCharacters(in:.whitespacesAndNewlines),photo=pendingPhoto
         guard !t.isEmpty || !photo.isEmpty else{return}
-        sendHaptic.impactOccurred(intensity:0.65);sendHaptic.prepare()
+        sendHaptic.impactOccurred(intensity:0.65);sendHaptic.prepare();calmJelly()
         stopIncomingFollow();animateArrivingBubbles(force:true);incomingPending.removeAll();bottomPinned=true
         view.layoutIfNeeded();table.layoutIfNeeded()
         sendSourceGeneration += 1
@@ -2273,22 +2280,6 @@ private final class NativeJumpButton:UIControl {
         if animated {nativeGlide(0.3,change)} else {UIView.performWithoutAnimation(change)}
     }
     override func point(inside point:CGPoint,with event:UIEvent?)->Bool{bounds.insetBy(dx:-8,dy:-8).contains(point)}
-}
-
-private final class NativeDatePill:UIView {
-    private let label=UILabel()
-    var text="" {didSet{
-        guard text != oldValue else{return}
-        label.text=text;let w=ceil(label.intrinsicContentSize.width)+16
-        bounds=CGRect(x:0,y:0,width:w,height:22);label.frame=bounds
-    }}
-    init(){
-        super.init(frame:.zero)
-        layer.cornerRadius=11;clipsToBounds=true;isUserInteractionEnabled=false
-        label.font=NativeBubbleLayout.dayFont;label.textColor = .white;label.textAlignment = .center;addSubview(label)
-        label.accessibilityIdentifier="floatingDate"
-    }
-    required init?(coder:NSCoder){fatalError()}
 }
 
 private final class NativeReplyMark:UIView {
