@@ -1538,7 +1538,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             if i<glassViews.count {glassViews[i].isHidden=true}
         }
         if glassViews.count==surfaces.count {
-            for (i,r) in [(1,CGFloat(22)),(3,20),(4,20),(6,21),(7,20)] where nativeLiquid(glassViews[i],radius:r) {surfaces[i].layer.borderWidth=0;glassRims[i].isHidden=true}
+            for (i,r) in [(1,CGFloat(22)),(3,20),(4,20),(6,21),(8,20)] where nativeLiquid(glassViews[i],radius:r) {surfaces[i].layer.borderWidth=0;glassRims[i].isHidden=true}
         }
         replyBar.backgroundColor = .clear;replyRail.backgroundColor=accent;replyTitle.textColor=accent;replyText.textColor=ink.withAlphaComponent(0.82);replyClose.setImage(nativeCross(18,dark),for:.normal);attachmentClose.setImage(nativeCross(20,true),for:.normal)
         let material=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight)
