@@ -75,6 +75,8 @@ extension InTouchViewController {
             step("L swipe fast",2.2){self.nativeChat?.lookSwipe([20,60,120],2200)}
             step("L open again",2){js("look('open')")}
             step("L sea",6){js("look('dark');look('fill');look('wall',35)")}
+            step("L rest",3){}
+            step("L fling",3){self.nativeChat?.lookFling(-2500)}
             step("L typing",2){self.nativeChat?.lookType("Привет")}
             step("L rays",5){js("look('wall',62)")}
             step("L storm",7){js("look('light');look('wall',49)")}
