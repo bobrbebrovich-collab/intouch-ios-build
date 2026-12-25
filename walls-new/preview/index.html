@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Обои для InTouch</title>
+<meta name="claude:search" content="Примерка пяти серых узоров для фона чата: наскальные рисунки, тюрьма, космос, Египет и вырезанные на дереве надписи. Человек выбирает узор и дневную или ночную тему и видит его под сообщениями. Похоже на экран выбора обоев в мессенджере.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{color-scheme:light;--bg:#fff;--ink:#14171a;--in:#eceef1;--out:#2386cf;--bar:#ffffffee;--sub:#66707a}
+:root.n{color-scheme:dark;--bg:#0e0e0f;--ink:#f3f3f3;--in:#242427;--out:#2b6cb0;--bar:#17171aee;--sub:#a0a0a8}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,"SF Pro Text",Roboto,"Segoe UI",sans-serif}
+main{flex:1;overflow:auto;background:var(--bg) center top/min(100%,430px) auto}
+#m{max-width:430px;min-height:100%;margin:auto;padding:16px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+#m p{margin:0;max-width:78%;padding:8px 13px;border-radius:19px;background:var(--in);align-self:flex-start}
+#m p.o{background:var(--out);color:#fff;align-self:flex-end}
+footer{background:var(--bar);padding:10px 12px 14px}
+#w{display:flex;gap:8px;max-width:560px;margin:auto}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+#w button{flex:1;font-size:13px;color:var(--sub)}
+#w i{display:block;height:84px;border-radius:12px;background:center/cover;margin-bottom:5px;box-shadow:inset 0 0 0 1px #8886}
+#w [aria-pressed=true]{color:var(--ink);font-weight:600}#w [aria-pressed=true] i{box-shadow:inset 0 0 0 3px #2386cf}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bar);padding:8px 16px}
+h1{font-size:18px;margin:0}#t{min-height:44px;padding:0 16px;border-radius:22px;background:var(--in);font-size:15px}
+button:focus-visible{outline:3px solid #2386cf;outline-offset:2px;border-radius:12px}
+</style></head><body><header><h1>Обои для InTouch</h1><button id="t"></button></header><main><div id="m"><p>Ну что, какие ставим?</p><p class="o">Щас покажу, листай внизу</p><p>О, мамонт. И охотники нормальные, не из палок</p><p class="o">Там ещё космос и Египет</p><p>На дереве D+M вырезали, как во дворе</p></div></main><footer><div id="w"></div></footer>
+<script>{
+const N=[['cave','Пещера'],['prison','Тюрьма'],['space','Космос'],['egypt','Египет'],['wood','Дерево']],$=i=>document.getElementById(i);let w='cave',n=matchMedia('(prefers-color-scheme:dark)').matches;
+const draw=()=>{const t=n?'dark':'light';document.documentElement.classList.toggle('n',n);document.querySelector('main').style.backgroundImage=`url(${t}-${w}.jpg)`;$('t').textContent=n?'Белая тема':'Тёмная тема';$('w').innerHTML=N.map(([k,v])=>`<button id="w-${k}" data-k="${k}" aria-pressed="${k===w}"><i style="background-image:url(${t}-${k}-s.jpg)"></i>${v}</button>`).join('')};
+$('w').addEventListener('click',e=>{const b=e.target.closest('button');if(b){w=b.dataset.k;draw();$('w-'+w).focus()}});$('t').addEventListener('click',()=>{n=!n;draw()});draw()}
+</script></body></html>

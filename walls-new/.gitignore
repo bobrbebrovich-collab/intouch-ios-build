@@ -1,0 +1,4 @@
+# rebuilt by src/run.sh
+*.png
+*.zip
+preview/*.jpg
