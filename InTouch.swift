@@ -678,25 +678,27 @@ private func nativeRounded(_ b:CGRect,_ r:(CGFloat,CGFloat,CGFloat,CGFloat))->UI
     p.addLine(to:CGPoint(x:b.minX,y:b.minY+a));p.addArc(withCenter:CGPoint(x:b.minX+a,y:b.minY+a),radius:a,startAngle:.pi,endAngle:.pi*1.5,clockwise:true)
     p.close();return p
 }
+// The paper plane of VK Icons (https://github.com/VKCOM/icons, MIT License, Copyright (c) 2017-present, VK LLC; the full text is in LICENSE-VK-ICONS).
 private func nativePlane(_ side:CGFloat)->UIImage {
     let curves:[(CGFloat,CGFloat,CGFloat,CGFloat,CGFloat,CGFloat)]=[
-        (4.211,5.326,3.852,4.240,3.705,3.613),
-        (3.244,1.645,2.909,1.202,4.627,2.137),
-        (6.346,3.073,14.667,7.707,16.522,8.737),
-        (18.942,10.079,18.975,9.974,16.392,11.400),
-        (14.426,12.485,6.204,16.999,4.627,17.885),
-        (3.050,18.771,3.244,18.377,3.705,16.408),
-        (3.854,15.774,4.218,14.678,4.798,13.121),
-        (5.203,12.032,6.147,11.232,7.288,11.012),
-        (8.889,10.702,10.490,10.392,12.091,10.082),
-        (12.131,10.076,12.161,10.041,12.161,10.000),
-        (12.161,9.959,12.131,9.924,12.091,9.918),
-        (10.486,9.608,8.882,9.298,7.277,8.988),
-        (6.132,8.768,5.186,7.965,4.782,6.872)
+        (6.171,20.167,5.692,21.603,5.496,22.430),
+        (4.881,25.029,4.434,25.614,6.725,24.379),
+        (9.017,23.144,20.110,17.027,22.585,15.668),
+        (25.812,13.896,25.855,14.034,22.412,12.152),
+        (19.790,10.719,8.827,4.762,6.725,3.592),
+        (4.624,2.422,4.881,2.942,5.496,5.541),
+        (5.694,6.379,6.181,7.828,6.955,9.887),
+        (6.955,9.887,6.955,9.887,6.955,9.887),
+        (7.495,11.320,8.741,12.370,10.245,12.659),
+        (12.389,13.070,14.533,13.481,16.677,13.892),
+        (16.738,13.904,16.777,13.962,16.765,14.022),
+        (16.756,14.065,16.721,14.099,16.677,14.108),
+        (14.528,14.519,12.379,14.929,10.230,15.340),
+        (8.721,15.629,7.472,16.683,6.934,18.123)
     ]
-    let path=UIBezierPath();path.move(to:CGPoint(x:4.782,y:6.872))
+    let path=UIBezierPath();path.move(to:CGPoint(x:6.934,y:18.123))
     for c in curves {path.addCurve(to:CGPoint(x:c.4,y:c.5),controlPoint1:CGPoint(x:c.0,y:c.1),controlPoint2:CGPoint(x:c.2,y:c.3))}
-    path.close();path.apply(CGAffineTransform(scaleX:side/20,y:side/20))
+    path.close();path.apply(CGAffineTransform(scaleX:side/28,y:side/28))
     return UIGraphicsImageRenderer(size:CGSize(width:side,height:side)).image{_ in UIColor.black.setFill();path.fill()}.withRenderingMode(.alwaysTemplate)
 }
 // An arrow with round ends and a rounded corner.
@@ -714,6 +716,19 @@ private let nativeHasGlass:Bool={
     #endif
     return false
 }()
+// The system's own soft blur under the bars: it follows the bar and dies away without a line.
+private func nativeSoftEdges(_ list:UIScrollView,top:UIView,bottom:UIView)->Bool {
+    #if compiler(>=6.2)
+    if #available(iOS 26.0,*) {
+        list.topEdgeEffect.style = .soft;list.bottomEdgeEffect.style = .soft
+        for (bar,edge) in [(top,UIRectEdge.top),(bottom,UIRectEdge.bottom)] {
+            let tie=UIScrollEdgeElementContainerInteraction();tie.scrollView=list;tie.edge=edge;bar.addInteraction(tie)
+        }
+        return true
+    }
+    #endif
+    return false
+}
 private func nativeLiquid(_ glass:UIVisualEffectView,radius:CGFloat,tint:UIColor?=nil)->Bool {
     #if compiler(>=6.2)
     if #available(iOS 26.0,*) {
@@ -1398,7 +1413,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         field.addSubview(input)
         placeholder.translatesAutoresizingMaskIntoConstraints=false;placeholder.font = .systemFont(ofSize:17);placeholder.textColor = .placeholderText;placeholder.isUserInteractionEnabled=false;field.addSubview(placeholder)
         attach.translatesAutoresizingMaskIntoConstraints=false;attachGlyph.image=UIImage(systemName:"plus",withConfiguration:UIImage.SymbolConfiguration(pointSize:19,weight:.medium))?.withRenderingMode(.alwaysTemplate);attach.layer.cornerRadius=20;attach.addTarget(self,action:#selector(chooseAttachment),for:.touchUpInside);dock.contentView.addSubview(attach)
-        sendButton.translatesAutoresizingMaskIntoConstraints=false;sendButton.layer.cornerRadius=20;sendGlyph.image=nativePlane(24);sendButton.addTarget(self,action:#selector(sendText),for:.touchUpInside);dock.contentView.addSubview(sendButton)
+        sendButton.translatesAutoresizingMaskIntoConstraints=false;sendButton.layer.cornerRadius=20;sendGlyph.image=nativePlane(25);sendButton.addTarget(self,action:#selector(sendText),for:.touchUpInside);dock.contentView.addSubview(sendButton)
         replyBar.translatesAutoresizingMaskIntoConstraints=false;replyBar.layer.cornerRadius=8;replyBar.clipsToBounds=true;replyBar.alpha=0;field.addSubview(replyBar)
         replyTitle.font = .systemFont(ofSize:15,weight:.medium);replyText.font = .systemFont(ofSize:15);replyText.lineBreakMode = .byTruncatingTail
         replyClose.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:13,weight:.semibold)),for:.normal);replyClose.addTarget(self,action:#selector(cancelReply),for:.touchUpInside)
@@ -1452,6 +1467,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             attachmentBar.leadingAnchor.constraint(equalTo:field.leadingAnchor,constant:10),attachmentBar.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-10),attachmentBar.topAnchor.constraint(equalTo:replyBar.bottomAnchor),
             placeholder.leadingAnchor.constraint(equalTo:input.leadingAnchor,constant:12),placeholder.topAnchor.constraint(equalTo:input.topAnchor,constant:9)
         ])
+        if nativeSoftEdges(table,top:header,bottom:dock) {topGlass.isHidden=true;bottomGlass.isHidden=true}
         let swipe=UIPanGestureRecognizer(target:self,action:#selector(panBack(_:)));swipe.delegate=self;view.addGestureRecognizer(swipe)
         let replySwipe=UIPanGestureRecognizer(target:self,action:#selector(swipeReply(_:)));replySwipe.maximumNumberOfTouches=1;replySwipe.delegate=self;table.addGestureRecognizer(replySwipe);table.panGestureRecognizer.require(toFail:replySwipe);table.panGestureRecognizer.require(toFail:swipe)
         let hold=UILongPressGestureRecognizer(target:self,action:#selector(holdMessage(_:)));table.addGestureRecognizer(hold)
