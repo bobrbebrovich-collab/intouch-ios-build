@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="stamp" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="live" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -64,6 +64,18 @@ extension InTouchViewController {
             step("T own sent",3){chat.lookSend("")}
             step("T light",3){js("look('light');look('wall',12)")}
             step("T end",2){}
+            return
+        }
+        if Look.part=="live" {
+            step("L programs",4){Look.notes += LiveWallpaperView.lookAll(w)}
+            step("L sheet away",1){w.viewWithTag(4040)?.removeFromSuperview()}
+            step("L sea",6){js("look('dark');look('fill');look('wall',35)")}
+            step("L typing",2){chat.lookType("Привет")}
+            step("L rays",5){js("look('wall',62)")}
+            step("L storm",7){js("look('light');look('wall',49)")}
+            step("L pattern",2){js("look('wall',1)")}
+            step("L sea again",3){js("look('wall',35)")}
+            step("L end",2){}
             return
         }
         if Look.part=="bare" {
@@ -291,5 +303,29 @@ extension NativeChatController {
     }
     fileprivate func lookChoose(){
         for r in rows.reversed() where !r.photo.isEmpty {if let image=NativePhotoCache.image(r.photo),image.size.height>image.size.width*2 {attachmentThumbnail.image=image;attachmentBar.isHidden=false;attachmentHeight.constant=70;view.setNeedsLayout();return}}
+    }
+}
+
+extension LiveWallpaperView {
+    // Every drawing program is put together and draws one small picture with a made-up scene.
+    static func lookAll(_ w:UIWindow)->String {
+        guard let device=device,let picture=nativeWallpaper("dark-35-1").flatMap({UIImage(contentsOfFile:$0.path)?.cgImage}) else{return "no Metal\n"}
+        var said="device \(device.name)\n";let sheet=UIView(frame:w.bounds);sheet.tag=4040;sheet.backgroundColor = .black;w.addSubview(sheet)
+        for (i,n) in (Array(31...63)+Array(82...88)).enumerated() {
+            guard let url=program(n),let text=try? String(contentsOf:url,encoding:.utf8) else{said+="\(n) no file\n";continue}
+            do {_=try device.makeLibrary(source:text,options:nil)} catch {said+="\(n) FAILED \(error.localizedDescription.prefix(700))\n";continue}
+            guard let kit=prepare(n,picture),let order=queue?.makeCommandBuffer() else{said+="\(n) no kit\n";continue}
+            let about=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:135,height:270,mipmapped:false);about.usage=[.renderTarget,.shaderRead];about.storageMode = .shared
+            let pass=MTLRenderPassDescriptor();let own=MTLRenderPipelineDescriptor(),lib=try! device.makeLibrary(source:text,options:nil);own.vertexFunction=lib.makeFunction(name:"corner");own.fragmentFunction=lib.makeFunction(name:"paint");own.colorAttachments[0].pixelFormat = .rgba8Unorm
+            guard let paper=device.makeTexture(descriptor:about),let pipe=try? device.makeRenderPipelineState(descriptor:own) else{said+="\(n) no paper\n";continue}
+            pass.colorAttachments[0].texture=paper;pass.colorAttachments[0].storeAction = .store;let pen=order.makeRenderCommandEncoder(descriptor:pass)!
+            var room=Room(res:SIMD2(135,270),img:SIMD2(Float(kit.picture.width),Float(kit.picture.height)),t:3,amt:1)
+            pen.setRenderPipelineState(pipe);pen.setFragmentBytes(&room,length:MemoryLayout<Room>.stride,index:0);pen.setFragmentTexture(kit.picture,index:0);pen.setFragmentTexture(kit.map,index:1);pen.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);pen.endEncoding();order.commit();order.waitUntilCompleted()
+            var bytes=[UInt8](repeating:0,count:135*270*4);paper.getBytes(&bytes,bytesPerRow:540,from:MTLRegionMake2D(0,0,135,270),mipmapLevel:0)
+            let c=CGContext(data:&bytes,width:135,height:270,bitsPerComponent:8,bytesPerRow:540,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)!
+            let v=UIImageView(image:c.makeImage().map{UIImage(cgImage:$0)}),k=w.bounds.width/8;v.frame=CGRect(x:CGFloat(i%8)*k,y:60+CGFloat(i/8)*k*2,width:k,height:k*2);sheet.addSubview(v)
+            said+="\(n) ok\(order.error.map{" \($0)"} ?? "")\n"
+        }
+        return said
     }
 }

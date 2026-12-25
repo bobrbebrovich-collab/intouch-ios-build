@@ -4,6 +4,7 @@ import Security
 import ImageIO
 import ObjectiveC.runtime
 import AVFoundation
+import Metal
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -1275,36 +1276,73 @@ private func nativeWarmWall(){
     DispatchQueue.global(qos:.userInitiated).async{_=nativeDrawnWall(draw,wall:wall,dark:dark)}
 }
 
-// A wallpaper that moves: a silent loop over the still picture. It rests whenever nobody can see it.
+// A living wallpaper: the picture itself is moved by a small drawing program (live-N.txt) and a small map of what may move (live-N.webp). It rests whenever nobody can see it.
 private final class LiveWallpaperView:UIView {
-    override class var layerClass:AnyClass {AVPlayerLayer.self}
-    private let player=AVQueuePlayer()
-    private var looper:AVPlayerLooper?,ready:NSKeyValueObservation?
+    override class var layerClass:AnyClass {CAMetalLayer.self}
+    private struct Room {var res:SIMD2<Float>,img:SIMD2<Float>,t:Float,amt:Float}
+    private struct Kit {let wall:Int,pipe:MTLRenderPipelineState,picture:MTLTexture,map:MTLTexture}
+    private static let device=MTLCreateSystemDefaultDevice(),queue=device?.makeCommandQueue(),work=DispatchQueue(label:"intouch.live",qos:.userInitiated)
+    private static var kept:Kit?,clock:Double=0
+    private final class Link:NSObject {weak var view:LiveWallpaperView?;@objc func tick(_ l:CADisplayLink){if let view=view {view.tick(l)} else {l.invalidate()}}}
+    let wall:Int
+    private var kit:Kit?,link:CADisplayLink?,last:CFTimeInterval=0,shown=false
     var paused=false {didSet {if paused != oldValue {refresh()}}}
-    init(url:URL){
+    static func program(_ wall:Int)->URL? {Bundle.main.url(forResource:"live-\(wall)",withExtension:"txt",subdirectory:"Web/NativeWalls")}
+    // The points of a picture as they are, in the colours of the web.
+    private static func texture(_ image:CGImage)->MTLTexture? {
+        let w=image.width,h=image.height,about=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:w,height:h,mipmapped:false)
+        guard let space=CGColorSpace(name:CGColorSpace.sRGB),let paper=CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,space:space,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue),let made=device?.makeTexture(descriptor:about) else{return nil}
+        paper.draw(image,in:CGRect(x:0,y:0,width:w,height:h));guard let bytes=paper.data else{return nil}
+        made.replace(region:MTLRegionMake2D(0,0,w,h),mipmapLevel:0,withBytes:bytes,bytesPerRow:w*4);return made
+    }
+    private static func prepare(_ wall:Int,_ picture:CGImage)->Kit? {
+        guard let device=device,let url=program(wall),let text=try? String(contentsOf:url,encoding:.utf8),
+              let chart=UIImage(contentsOfFile:url.deletingPathExtension().appendingPathExtension("webp").path)?.cgImage,
+              let library=try? device.makeLibrary(source:text,options:nil),let map=texture(chart),let still=texture(picture) else{return nil}
+        let about=MTLRenderPipelineDescriptor();about.vertexFunction=library.makeFunction(name:"corner");about.fragmentFunction=library.makeFunction(name:"paint");about.colorAttachments[0].pixelFormat = .bgra8Unorm
+        guard let pipe=try? device.makeRenderPipelineState(descriptor:about) else{return nil}
+        return Kit(wall:wall,pipe:pipe,picture:still,map:map)
+    }
+    init(wall:Int,picture:CGImage){
+        self.wall=wall
         super.init(frame:.zero)
         isUserInteractionEnabled=false;alpha=0
-        // Leave the music of other apps alone.
-        let session=AVAudioSession.sharedInstance();if session.category == .soloAmbient {try? session.setCategory(.ambient)}
-        player.isMuted=true;player.preventsDisplaySleepDuringVideoPlayback=false;player.allowsExternalPlayback=false
-        player.automaticallyWaitsToMinimizeStalling=false
-        looper=AVPlayerLooper(player:player,templateItem:AVPlayerItem(url:url))
-        let video=layer as! AVPlayerLayer;video.videoGravity = .resizeAspectFill;video.player=player
-        ready=video.observe(\.isReadyForDisplay,options:[.initial,.new]){[weak self] layer,_ in
-            guard layer.isReadyForDisplay else{return}
-            DispatchQueue.main.async{guard let self=self,self.alpha==0 else{return};UIView.animate(withDuration:0.5,delay:0,options:[.allowUserInteraction,.curveEaseOut]){self.alpha=1}}
-        }
+        let metal=layer as! CAMetalLayer;metal.device=Self.device;metal.pixelFormat = .bgra8Unorm;metal.framebufferOnly=true;metal.isOpaque=true;metal.colorspace=CGColorSpace(name:CGColorSpace.sRGB)
         for name in [UIApplication.didBecomeActiveNotification,UIApplication.didEnterBackgroundNotification,Notification.Name.NSProcessInfoPowerStateDidChange,UIAccessibility.reduceMotionStatusDidChangeNotification] {
             NotificationCenter.default.addObserver(self,selector:#selector(changed),name:name,object:nil)
         }
+        if let kept=Self.kept,kept.wall==wall {kit=kept;return}
+        Self.work.async{[weak self] in
+            let made=Self.prepare(wall,picture)
+            DispatchQueue.main.async{guard let made=made else{return};Self.kept=made;self?.kit=made;self?.refresh()}
+        }
     }
     required init?(coder:NSCoder){fatalError()}
-    deinit {NotificationCenter.default.removeObserver(self);ready?.invalidate();looper?.disableLooping();player.pause()}
+    deinit {NotificationCenter.default.removeObserver(self);link?.invalidate()}
     @objc private func changed(){DispatchQueue.main.async{[weak self] in self?.refresh()}}
     override func didMoveToWindow(){super.didMoveToWindow();refresh()}
+    override func layoutSubviews(){
+        super.layoutSubviews()
+        let metal=layer as! CAMetalLayer,scale=min(window?.screen.scale ?? 3,1206/max(bounds.width,1)),size=CGSize(width:(bounds.width*scale).rounded(),height:(bounds.height*scale).rounded())
+        if size.width>0,size.height>0,metal.drawableSize != size {metal.contentsScale=scale;metal.drawableSize=size}
+    }
     private func refresh(){
-        let rest=paused || window==nil || UIApplication.shared.applicationState == .background || ProcessInfo.processInfo.isLowPowerModeEnabled || UIAccessibility.isReduceMotionEnabled
-        if rest {player.pause()} else {player.play()}
+        let rest=kit==nil || paused || window==nil || UIApplication.shared.applicationState == .background || ProcessInfo.processInfo.isLowPowerModeEnabled || UIAccessibility.isReduceMotionEnabled
+        if rest {link?.invalidate();link=nil;return}
+        guard link==nil else{return}
+        let target=Link();target.view=self;last=0
+        let next=CADisplayLink(target:target,selector:#selector(Link.tick(_:)));next.preferredFrameRateRange=CAFrameRateRange(minimum:20,maximum:30,preferred:30);next.add(to:.main,forMode:.common);link=next
+    }
+    private func tick(_ l:CADisplayLink){
+        let metal=layer as! CAMetalLayer
+        guard let kit=kit,UIApplication.shared.applicationState != .background,metal.drawableSize.width>1,let paper=metal.nextDrawable(),let order=Self.queue?.makeCommandBuffer() else{return}
+        if last>0 {Self.clock += min(l.timestamp-last,0.06)};last=l.timestamp
+        let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=paper.texture;pass.colorAttachments[0].loadAction = .dontCare;pass.colorAttachments[0].storeAction = .store
+        guard let pen=order.makeRenderCommandEncoder(descriptor:pass) else{return}
+        var room=Room(res:SIMD2(Float(paper.texture.width),Float(paper.texture.height)),img:SIMD2(Float(kit.picture.width),Float(kit.picture.height)),t:Float(Self.clock),amt:1)
+        pen.setRenderPipelineState(kit.pipe);pen.setFragmentBytes(&room,length:MemoryLayout<Room>.stride,index:0);pen.setFragmentTexture(kit.picture,index:0);pen.setFragmentTexture(kit.map,index:1)
+        pen.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);pen.endEncoding();order.present(paper);order.commit()
+        if !shown {shown=true;UIView.animate(withDuration:0.9,delay:0.05,options:[.allowUserInteraction,.curveEaseInOut]){self.alpha=1}}
     }
 }
 private final class NativeChatController:UIViewController, UITableViewDataSource,UITableViewDelegate,UITextViewDelegate,UITextFieldDelegate,UIGestureRecognizerDelegate,UIImagePickerControllerDelegate,UINavigationControllerDelegate {
@@ -1628,11 +1666,11 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             }
         }
         }
-        let liveURL=(data["liveWall"] as? Bool ?? false) ? Bundle.main.url(forResource:"live-\(wall)",withExtension:"mp4",subdirectory:"Web/NativeWalls"):nil
-        if (liveURL != nil) != (liveWallpaper != nil) {
+        let living=(data["liveWall"] as? Bool ?? false) && LiveWallpaperView.program(wall) != nil ? wall:0
+        if living != (liveWallpaper?.wall ?? 0) {
             liveWallpaper?.removeFromSuperview();liveWallpaper=nil
-            if let liveURL=liveURL {
-                let moving=LiveWallpaperView(url:liveURL);moving.paused=wallpaperRests
+            if living>0,let picture=wallpaper.image?.cgImage {
+                let moving=LiveWallpaperView(wall:living,picture:picture);moving.paused=wallpaperRests
                 moving.frame=wallpaper.bounds;moving.autoresizingMask=[.flexibleWidth,.flexibleHeight];wallpaper.addSubview(moving);liveWallpaper=moving
             }
         }

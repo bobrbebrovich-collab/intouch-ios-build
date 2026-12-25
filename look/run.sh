@@ -7,7 +7,8 @@ s=open(sys.argv[1]).read();a='        w.makeKeyAndVisible()\n';assert s.count(a)
 open(sys.argv[2],'w').write(s.replace(a,a+'        Look.start(w)\n')+open('look/Look.swift').read())
 P
 xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -module-name InTouch -target x86_64-apple-ios15.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit -framework WebKit /tmp/$2.swift -o $B/InTouch 2>&1 | grep -E "error" || true
-cp look/index.html $B/Web/; cp -R look/w $B/Web/w; mkdir -p $B/Web/NativeWalls; cp look/live-62.mp4 look/walls/* $B/Web/NativeWalls/
+cp look/index.html $B/Web/; cp -R look/w $B/Web/w; mkdir -p $B/Web/NativeWalls; cp look/walls/* look/live/*.txt $B/Web/NativeWalls/
+for f in look/live/*.txt; do n=$(basename $f .txt); m=map; case $n in live-44|live-49|live-62) m=map2;; esac; cp look/live/$m.webp $B/Web/NativeWalls/$n.webp; done
 cat > $B/Info.plist <<'P'
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>InTouch</string><key>CFBundleIdentifier</key><string>com.intouch.look</string><key>CFBundleName</key><string>InTouch</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>MinimumOSVersion</key><string>15.0</string><key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>
 P

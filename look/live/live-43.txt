@@ -1,0 +1,22 @@
+#include <metal_stdlib>
+using namespace metal;
+#define TEX(a,b) a.sample(smp,b).rgb
+#define MR m.r
+#define MG m.g
+#define MW m.r
+#define FM m.r
+constexpr sampler smp(filter::linear,address::clamp_to_edge);
+struct Room{float2 res;float2 img;float t;float amt;};
+struct Spot{float4 pos [[position]];};
+vertex Spot corner(uint i [[vertex_id]]){Spot o;o.pos=float4(i==1?3.:-1.,i==2?3.:-1.,0.,1.);return o;}
+static float md(float a,float b){return a-b*floor(a/b);}
+static float h1(float2 p){p=float2(md(p.x,289.),md(p.y,289.));p=fract(p*float2(.1234,.4562)+float2(.31,.17));p+=dot(p,p+float2(45.32,45.32));return fract(p.x*p.y);}
+static float ns(float2 p){float2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+float2(1.,0.)),f.x),mix(h1(i+float2(0.,1.)),h1(i+float2(1.,1.)),f.x),f.y);}
+static float fbm(float2 p){float a=0.,w=.5;for(int i=0;i<4;i++){a+=w*ns(p);p=p*2.03+float2(17.1,9.2);w*=.5;}return a;}
+fragment float4 paint(Spot at [[stage_in]],constant Room &room [[buffer(0)]],texture2d<float> pic [[texture(0)]],texture2d<float> map [[texture(1)]]){
+float2 res=room.res,img=room.img;float t=room.t;float2 u=at.pos.xy/res;float sa=res.x/res.y,asp=img.x/img.y;float2 p=sa<asp?float2((u.x-.5)*sa/asp+.5,u.y):float2(u.x,(u.y-.5)*asp/sa+.5);float2 s=p;float3 m=map.sample(smp,s).rgb;float2 q=float2(p.x*asp,p.y);float2 wat=q;float lit=0.;
+{float2 a=float2(fbm(q*float4(1.5,0.04,0.075,0.).x+float2(t*float4(1.5,0.04,0.075,0.).y,3.)),fbm(q*float4(1.5,0.04,0.075,0.).x+float2(5.,-t*float4(1.5,0.04,0.075,0.).y*.8)))-float2(.47,.47);s+=a*float4(1.5,0.04,0.075,0.).z*m.b*float2(1./asp,1.);}
+float3 c=TEX(pic,s);
+{float2 e=float2(2.2/img.x,2.2/img.y);float3 b=(TEX(pic,s+e)+TEX(pic,s-e)+TEX(pic,s+float2(e.x,-e.y))+TEX(pic,s-float2(e.x,-e.y)))*.25;float a=smoothstep(.10,.30,dot(c-b,float3(.33,.33,.33)));
+float n=h1(floor(q*70.));c+=(c-b)*a*1.3*sin(t*(.7+n*1.3)+n*40.);}
+return float4(mix(pic.sample(smp,p).rgb,clamp(c,0.,1.),room.amt),1.);}
