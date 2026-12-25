@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="walls" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="status" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -55,6 +55,19 @@ extension InTouchViewController {
             step("I light fling",2){chat.lookFling(-4000)}
             step("I green",2){js("look('wall',12)")}
             step("I blue",20){js("look('wall',11)")}
+            return
+        }
+        if Look.part=="status" {
+            step("S still",2){js("look('light');look('days')")}
+            step("S typing slow",4,slow){js("look('typing',true)")}
+            step("S typing",2){}
+            step("S over slow",4,slow){js("look('typing',false)")}
+            step("S dark",2){js("look('dark')")}
+            step("S on",1.5){js("look('typing',true)")}
+            step("S off",1.5){js("look('typing',false)")}
+            step("S quick",0.15){js("look('typing',true)")}
+            step("S quick back",2){js("look('typing',false)")}
+            step("S end",1){}
             return
         }
         if Look.part=="walls" {

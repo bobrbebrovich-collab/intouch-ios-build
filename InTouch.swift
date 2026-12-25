@@ -1859,14 +1859,21 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var shownStatus:(String,Bool)?
     private func slideStatus(){
         guard !UIAccessibility.isReduceMotionEnabled,view.window != nil,let line=status.superview,let holder=line.superview else{return}
+        let ease=CAMediaTimingFunction(controlPoints:0.3,0.7,0.15,1),long=0.3
+        func move(_ layer:CALayer,_ alpha:[CGFloat],_ from:CGFloat,_ to:CGFloat){
+            // The words let each other pass: the old ones are gone before the new ones have quite come.
+            let fade=CAKeyframeAnimation(keyPath:"opacity");fade.values=alpha;fade.keyTimes=[0,0.3,0.8,1]
+            let slide=CABasicAnimation(keyPath:"transform.translation.y");slide.fromValue=from;slide.toValue=to;slide.timingFunction=ease
+            let both=CAAnimationGroup();both.animations=[fade,slide];both.duration=long;both.fillMode = .both;both.isRemovedOnCompletion=alpha.last == 1
+            layer.add(both,forKey:"status")
+        }
         if let old=line.snapshotView(afterScreenUpdates:false) {
             old.frame=line.frame;old.isUserInteractionEnabled=false;holder.addSubview(old)
-            UIView.animate(withDuration:0.22,delay:0,options:[.curveEaseInOut,.overrideInheritedDuration],animations:{old.alpha=0;old.transform=CGAffineTransform(translationX:0,y:4)},completion:{_ in old.removeFromSuperview()})
+            CATransaction.begin();CATransaction.setCompletionBlock{old.removeFromSuperview()}
+            move(old.layer,[1,0.45,0,0],0,9)
+            CATransaction.commit()
         }
-        let fade=CABasicAnimation(keyPath:"opacity");fade.fromValue=CGFloat(0);fade.toValue=CGFloat(1)
-        let drop=CABasicAnimation(keyPath:"transform.translation.y");drop.fromValue=CGFloat(-4);drop.toValue=CGFloat(0)
-        let both=CAAnimationGroup();both.animations=[fade,drop];both.duration=0.22;both.timingFunction=CAMediaTimingFunction(name:.easeInEaseOut)
-        line.layer.add(both,forKey:"status")
+        move(line.layer,[0,0.25,1,1],-9,0)
     }
     private func prefixSame(_ a:[NativeMessage],_ b:[NativeMessage])->Bool {
         b.count>=a.count && zip(a,b).allSatisfy{$0.0.index == $0.1.index && $0.0.date == $0.1.date}
