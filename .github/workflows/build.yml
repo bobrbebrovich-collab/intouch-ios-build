@@ -26,8 +26,10 @@ jobs:
           xcrun otool -L out/InTouch | tee -a out/compile.txt
           ! xcrun otool -L out/InTouch | grep -q libswiftWebKit
       - name: Hand the result back
-        if: always()
+        # a cancelled run has nothing to hand back, and its empty folder must not replace a good one
+        if: ${{ !cancelled() }}
         run: |
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -Af out && git commit -qm 'Build result [skip ci]'
-          for i in 1 2 3 4; do git pull -q --rebase origin main && git push origin HEAD:main && break; sleep 3; done
+          rm -rf /tmp/result; cp -R out /tmp/result
+          for i in 1 2 3 4; do git fetch -q origin main && git reset -q --hard origin/main && rm -rf out && cp -R /tmp/result out && git add -Af out && git commit -qm 'Build result [skip ci]' && git push origin HEAD:main && exit 0; sleep 3; done
+          exit 1
