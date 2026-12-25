@@ -1335,15 +1335,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private let jump=NativeJumpButton(),datePill=NativeDatePill(),replyMark=NativeReplyMark()
     private var dayRows:[Int]=[],coveredRow:Int?
     private var dateActive=false,dateShown=false,dateGeneration=0
-    private var jumping=false,unseen=0,softEdges=false
-    // The system's edges belong to the list and would travel with it: while the list slides as a whole, still blurs stand in for them.
-    private func holdEdges(_ on:Bool){
-        guard softEdges else{return}
-        #if compiler(>=6.2)
-        if #available(iOS 26.0,*) {table.topEdgeEffect.isHidden=on;table.bottomEdgeEffect.isHidden=on}
-        #endif
-        topGlass.isHidden = !on;bottomGlass.isHidden = !on
-    }
+    private var jumping=false,unseen=0
     private var followDuration:CFTimeInterval=0.285,followSpring=false
     init(id:Int){chatID=id;super.init(nibName:nil,bundle:nil)}
     required init?(coder:NSCoder){fatalError()}
@@ -1478,7 +1470,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             attachmentBar.leadingAnchor.constraint(equalTo:field.leadingAnchor,constant:10),attachmentBar.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-10),attachmentBar.topAnchor.constraint(equalTo:replyBar.bottomAnchor),
             placeholder.leadingAnchor.constraint(equalTo:input.leadingAnchor,constant:12),placeholder.topAnchor.constraint(equalTo:input.topAnchor,constant:9)
         ])
-        softEdges=nativeSoftEdges(table,top:header,bottom:dock);holdEdges(false)
+        if nativeSoftEdges(table,top:header,bottom:dock) {topGlass.isHidden=true;bottomGlass.isHidden=true}
         let swipe=UIPanGestureRecognizer(target:self,action:#selector(panBack(_:)));swipe.delegate=self;view.addGestureRecognizer(swipe)
         let replySwipe=UIPanGestureRecognizer(target:self,action:#selector(swipeReply(_:)));replySwipe.maximumNumberOfTouches=1;replySwipe.delegate=self;table.addGestureRecognizer(replySwipe);table.panGestureRecognizer.require(toFail:replySwipe);table.panGestureRecognizer.require(toFail:swipe)
         let hold=UILongPressGestureRecognizer(target:self,action:#selector(holdMessage(_:)));table.addGestureRecognizer(hold)
@@ -1820,7 +1812,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for r in [old,row] {if let r=r,r<rows.count {(table.cellForRow(at:IndexPath(row:r,section:0)) as? NativeBubbleCell)?.dayLabel.alpha=r==row ? 0:1}}
     }
     private func paintDate(){
-        guard hasApplied,!dayRows.isEmpty,dayRows.last!<rows.count,table.numberOfRows(inSection:0)==rows.count,table.transform.isIdentity else{return}
+        guard hasApplied,!dayRows.isEmpty,dayRows.last!<rows.count,table.numberOfRows(inSection:0)==rows.count,leapOld==nil else{return}
         let line=header.bounds.height+4
         var left=0,right=dayRows.count
         while left<right {let mid=(left+right)/2;if dayY(dayRows[mid])<=line {left=mid+1} else {right=mid}}
@@ -1911,6 +1903,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     }
     @objc fileprivate func jumpToLatest(){
         guard !rows.isEmpty else{return}
+        endSlide()
         // Take the list out of its fling first, then own it until the end is reached.
         table.setContentOffset(table.contentOffset,animated:false)
         stopIncomingFollow();updateBottomInset()
@@ -1920,20 +1913,45 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if UIAccessibility.isReduceMotionEnabled || abs(target-from)<1 {scrollBottom(animated:false);jumping=false;settleDate();return}
         if target-from<=screen*1.4 {startIncomingFollow(from:from,duration:0.4,spring:true);return}
         // Far away: the old screen leaves upwards while the newest one arrives from below.
-        guard let old=table.snapshotView(afterScreenUpdates:false) else{startIncomingFollow(from:from,duration:0.4,spring:true);return}
-        let travel=table.bounds.height
-        old.frame=CGRect(x:0,y:tableTop,width:table.bounds.width,height:travel);old.isUserInteractionEnabled=false
-        view.insertSubview(old,aboveSubview:table)
-        table.setContentOffset(CGPoint(x:0,y:target),animated:false);table.layoutIfNeeded()
-        table.isUserInteractionEnabled=false;holdEdges(true)
-        table.transform=CGAffineTransform(translationX:0,y:travel)
-        nativeGlide(0.45,{self.table.transform = .identity;old.transform=CGAffineTransform(translationX:0,y:-travel)}){[weak self] in
-            old.removeFromSuperview()
-            guard let self=self,self.leapOld==nil else{return}
-            self.holdEdges(false);self.table.isUserInteractionEnabled=true;self.jumping=false
+        slide(to:target,duration:0.45){[weak self] in
+            guard let self=self else{return}
             self.updateBottomInset();if self.bottomPinned {self.scrollBottom(animated:false)}
-            self.refreshJump()
+            self.paintDate();self.refreshJump();self.settleDate()
         }
+    }
+    // Pictures of the old bubbles and the new cells move inside the list, so the list itself, its edges and the wallpaper stand still.
+    private func slide(to target:CGFloat,duration:CFTimeInterval,done:@escaping()->Void){
+        endSlide()
+        let from=table.contentOffset.y,height=table.bounds.height,travel=(target>from ? 1:-1)*height
+        let old=UIView(frame:CGRect(x:0,y:target,width:table.bounds.width,height:height));old.isUserInteractionEnabled=false
+        for cell in table.visibleCells {
+            guard let picture=cell.snapshotView(afterScreenUpdates:false) else{continue}
+            picture.frame=cell.frame.offsetBy(dx:0,dy:-from);old.addSubview(picture)
+        }
+        jumping=true;leapTurn += 1;let turn=leapTurn
+        UIView.performWithoutAnimation {
+            table.setContentOffset(CGPoint(x:0,y:target),animated:false);table.layoutIfNeeded()
+            table.insertSubview(old,at:0);old.transform=CGAffineTransform(translationX:0,y:-travel)
+        }
+        leapOld=old;table.isUserInteractionEnabled=false
+        func move(_ layer:CALayer,_ from:CGFloat,_ to:CGFloat){
+            let a=CABasicAnimation(keyPath:"transform.translation.y");a.fromValue=from;a.toValue=to;a.duration=duration
+            a.timingFunction=CAMediaTimingFunction(controlPoints:0.38,0.7,0.125,1);layer.add(a,forKey:"slide")
+        }
+        CATransaction.begin()
+        CATransaction.setCompletionBlock{[weak self] in
+            guard let self=self,self.leapTurn==turn,self.leapOld != nil else{return}
+            self.endSlide();done()
+        }
+        move(old.layer,0,-travel)
+        for cell in table.visibleCells {move(cell.layer,travel,0)}
+        CATransaction.commit()
+    }
+    private func endSlide(){
+        guard let old=leapOld else{return}
+        old.removeFromSuperview();leapOld=nil
+        for cell in table.visibleCells {cell.layer.removeAnimation(forKey:"slide")}
+        table.isUserInteractionEnabled=true;jumping=false
     }
     // MARK: the menu of the chat
     // The pill takes its new size in one move; the words inside are never stretched.
@@ -2026,10 +2044,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private func leap(to row:Int){
         guard rows.indices.contains(row) else{return}
         NativeBubbleCell.huntedAt=rows[row].index;repaintRows()
-        leapTurn += 1;let turn=leapTurn
-        leapOld?.removeFromSuperview();leapOld=nil
-        if !table.transform.isIdentity {table.layer.removeAllAnimations();table.transform = .identity}
-        table.isUserInteractionEnabled=true;jumping=false;holdEdges(false)
+        endSlide();leapTurn += 1;let turn=leapTurn
+        jumping=false
         stopIncomingFollow();incomingPending.removeAll();calmJelly()
         table.setContentOffset(table.contentOffset,animated:false);updateBottomInset()
         let middle=(header.bounds.height+dock.frame.minY)/2,from=table.contentOffset.y,end=bottomOffset()
@@ -2046,18 +2062,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             DispatchQueue.main.asyncAfter(deadline:.now()+0.3,execute:light);return
         }
         // Far away: the old screen leaves while the place of the message arrives.
-        guard let old=table.snapshotView(afterScreenUpdates:false) else{table.setContentOffset(CGPoint(x:0,y:target),animated:false);light();return}
-        let travel=(target>from ? 1:-1)*table.bounds.height
-        old.frame=CGRect(x:0,y:tableTop,width:table.bounds.width,height:table.bounds.height);old.isUserInteractionEnabled=false
-        view.insertSubview(old,aboveSubview:table);leapOld=old;jumping=true
-        table.setContentOffset(CGPoint(x:0,y:target),animated:false);table.layoutIfNeeded()
-        table.isUserInteractionEnabled=false;holdEdges(true);table.transform=CGAffineTransform(translationX:0,y:travel)
-        nativeGlide(0.4,{self.table.transform = .identity;old.transform=CGAffineTransform(translationX:0,y:-travel)}){[weak self] in
-            old.removeFromSuperview()
-            guard let self=self,self.leapTurn==turn else{return}
-            self.leapOld=nil;self.holdEdges(false);self.table.isUserInteractionEnabled=true;self.jumping=false
-            self.paintDate();self.refreshJump();light()
-        }
+        slide(to:target,duration:0.4){[weak self] in self?.paintDate();self?.refreshJump();self?.settleDate()}
     }
     // MARK: message menu
     @objc private func holdMessage(_ g:UILongPressGestureRecognizer){

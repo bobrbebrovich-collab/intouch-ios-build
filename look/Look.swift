@@ -72,7 +72,8 @@ extension InTouchViewController {
             step("S jump slow",8,0.12){chat.jumpToLatest()}
             step("S jump there",2){}
             step("S light",4){js("look('light');look('wall',12)")}
-            step("S light search",3){chat.startHunt()}
+            step("S light search",5){chat.startHunt()}
+            step("S light words",4){chat.lookHunt("погода")}
             step("S light far slow",8,0.12){chat.lookHunt("старое")}
             step("S light off",2){chat.endHunt()}
             step("S light jump slow",8,0.12){chat.jumpToLatest()}
