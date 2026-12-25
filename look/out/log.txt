@@ -1,37 +1,27 @@
-12:46:58
+13:07:48
 Recording started
-com.intouch.look: 15257
-S wait: 2.09 s, main thread 0.15 s
-S days: 3.15 s, main thread 0.88 s
-S typing: 2.08 s, main thread 0.02 s
-S typing off: 1.57 s, main thread 0.02 s
-S letter: 2.15 s, main thread 0.07 s
-S no letter: 1.64 s, main thread 0.09 s
-S fling up: 3.07 s, main thread 0.61 s
-S fling down: 3.15 s, main thread 0.72 s
-S sent slow: 5.33 s, main thread 0.22 s
-S menu: 7.64 s, main thread 0.39 s
-S menu off: 2.07 s, main thread 0.30 s
-S search: 5.47 s, main thread 1.57 s
-S words: 3.44 s, main thread 0.92 s
-S older: 2.63 s, main thread 0.22 s
-S older 2: 2.60 s, main thread 0.27 s
-S newer: 2.81 s, main thread 0.22 s
-S far: 3.11 s, main thread 0.31 s
-S nothing: 2.67 s, main thread 0.11 s
-S search off: 2.26 s, main thread 0.33 s
-S walls: 2.60 s, main thread 0.07 s
-S walls back: 3.15 s, main thread 0.09 s
-S light: 4.20 s, main thread 0.63 s
-S light search: 3.61 s, main thread 0.88 s
-S light words: 3.19 s, main thread 0.50 s
-S light search off: 2.31 s, main thread 0.31 s
-S light menu: 3.27 s, main thread 0.49 s
-S light menu off: 2.09 s, main thread 0.25 s
-S wipe: 2.62 s, main thread 0.04 s
-S end: 2.10 s, main thread 0.00 s
+com.intouch.look: 14943
+S wait: 2.09 s, main thread 0.04 s
+S days: 3.03 s, main thread 0.42 s
+S search: 6.71 s, main thread 1.70 s
+S words: 3.20 s, main thread 0.22 s
+S far slow: 8.40 s, main thread 0.22 s
+S far there: 2.10 s, main thread 0.01 s
+S near slow: 23.67 s, main thread 0.20 s
+S search off: 2.26 s, main thread 0.26 s
+S far again: 6.17 s, main thread 1.35 s
+S off: 2.35 s, main thread 0.35 s
+S jump slow: 8.52 s, main thread 0.23 s
+S jump there: 2.10 s, main thread 0.00 s
+S light: 4.20 s, main thread 0.36 s
+S light search: 9.19 s, main thread 0.39 s
+S light far slow: 8.42 s, main thread 0.43 s
+S light off: 2.17 s, main thread 0.25 s
+S light jump slow: 8.48 s, main thread 0.15 s
+S menu: 10.99 s, main thread 0.37 s
+S end: 2.09 s, main thread 0.15 s
 DONE
-15257	0	UIKitApplication:com.intouch.look[1aa1][rb-legacy]
+14943	0	UIKitApplication:com.intouch.look[10b0][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -39,10 +29,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 11056
-drwxr-xr-x  6 runner  staff      192 Dec 25 12:49 .
-drwxr-xr-x  8 runner  staff      256 Dec 25 12:33 ..
--rw-r--r--  1 runner  staff     9864 Dec 25 12:33 devices.txt
--rw-r--r--  1 runner  staff  4556595 Dec 25 12:49 final.mov
--rw-r--r--@ 1 runner  staff  1084994 Dec 25 12:49 final.png
--rw-r--r--  1 runner  staff     1411 Dec 25 12:49 log.txt
+total 16504
+drwxr-xr-x  6 runner  staff      192 Dec 25 13:10 .
+drwxr-xr-x  8 runner  staff      256 Dec 25 12:56 ..
+-rw-r--r--  1 runner  staff     9864 Dec 25 12:56 devices.txt
+-rw-r--r--  1 runner  staff  7315939 Dec 25 13:10 final.mov
+-rw-r--r--@ 1 runner  staff  1110263 Dec 25 13:10 final.png
+-rw-r--r--  1 runner  staff     1035 Dec 25 13:10 log.txt
