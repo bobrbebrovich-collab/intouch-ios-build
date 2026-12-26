@@ -1,0 +1,35 @@
+01:10:03
+com.intouch.look: 18097
+Recording started
+L dark bottom: 4.21 s, main thread 0.83 s
+L dark up: 4.21 s, main thread 0.10 s
+L dark down: 4.20 s, main thread 0.07 s
+L typing: 3.23 s, main thread 0.12 s
+L sent: 3.20 s, main thread 0.16 s
+L plus slow: 5.24 s, main thread 0.27 s
+L plus: 2.03 s, main thread 0.07 s
+L plus off slow: 3.15 s, main thread 0.24 s
+L pattern bottom: 3.22 s, main thread 0.42 s
+L pattern up: 3.08 s, main thread 0.10 s
+L light bottom: 4.25 s, main thread 0.54 s
+L light plus: 3.15 s, main thread 0.05 s
+L light plus off: 1.58 s, main thread 0.03 s
+L light up: 4.02 s, main thread 0.11 s
+L bridge: 6.29 s, main thread 0.46 s
+L end: 2.05 s, main thread 0.00 s
+DONE
+18097	0	UIKitApplication:com.intouch.look[e0e2][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 9152
+drwxr-xr-x  6 runner  staff      192 Dec 26 01:11 .
+drwxr-xr-x  9 runner  staff      288 Dec 26 00:57 ..
+-rw-r--r--  1 runner  staff     9864 Dec 26 00:57 devices.txt
+-rw-r--r--  1 runner  staff  4005651 Dec 26 01:11 final.mov
+-rw-r--r--@ 1 runner  staff   660760 Dec 26 01:11 final.png
+-rw-r--r--  1 runner  staff      932 Dec 26 01:11 log.txt
