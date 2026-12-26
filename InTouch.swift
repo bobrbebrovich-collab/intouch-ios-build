@@ -357,6 +357,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             return
         }
         if body["type"] as? String == "sysBars" {bars?.show(body,still:nativeChat != nil || !web.transform.isIdentity || retainedProfileChat != nil);return}
+        if body["type"] as? String == "sysDrag" {bars?.drag(body);return}
         if body["type"] as? String == "sysAsk" {ask(body);return}
         if body["type"] as? String == "tilt" { tilt(body["on"] as? Bool == true); return }
         if body["type"] as? String == "ownWall" {
@@ -1339,20 +1340,24 @@ private final class LetThrough:UIView {
 private final class SystemBars:NSObject,UITabBarDelegate {
     var tap:((String,Int)->Void)?
     private weak var web:WKWebView?
-    private let head=LetThrough(),veil=UIVisualEffectView(effect:UIBlurEffect(style:.systemUltraThinMaterial)),fade=CAGradientLayer(),nav=UINavigationBar(),tabs=UITabBar()
+    private let head=LetThrough(),veil=UIVisualEffectView(effect:UIBlurEffect(style:.systemUltraThinMaterial)),fade=CAGradientLayer(),nav=UINavigationBar(),plates=UIView(),tabs=UITabBar()
     private var screen="",depth = -1,navKey="",tabKey="",turn=0
     private weak var tied:UIScrollView?
     private var tie:UIInteraction?
     private var shape:NSKeyValueObservation?
+    private var watch:Timer?
+    deinit {watch?.invalidate()}
     init(web:WKWebView,host:UIView){
         self.web=web;super.init()
         for v in [head,tabs] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;web.addSubview(v);v.alpha=0;v.isUserInteractionEnabled=false}
-        for v in [veil,nav] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;head.addSubview(v)}
+        for v in [veil,nav,plates,words] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;head.addSubview(v)}
+        for v in [plates,words] as [UIView] {v.isUserInteractionEnabled=false;NSLayoutConstraint.activate([v.leadingAnchor.constraint(equalTo:nav.leadingAnchor),v.trailingAnchor.constraint(equalTo:nav.trailingAnchor),v.topAnchor.constraint(equalTo:nav.topAnchor),v.heightAnchor.constraint(equalToConstant:44)])}
         // The blur ends in nothing: no line where it stops.
         let mask=UIView();fade.colors=[UIColor.black.cgColor,UIColor.black.cgColor,UIColor.clear.cgColor];fade.locations=[0,0.62,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
         shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;CATransaction.commit()}
         let clear=UINavigationBarAppearance();clear.configureWithTransparentBackground();nav.standardAppearance=clear;nav.scrollEdgeAppearance=clear;nav.compactAppearance=clear
         tabs.delegate=self
+        watch=Timer.scheduledTimer(withTimeInterval:0.12,repeats:true){[weak self] _ in guard let self=self,self.head.alpha>0,self.pull==nil,self.web?.window != nil else{return};self.hold()}
         NSLayoutConstraint.activate([
             head.leadingAnchor.constraint(equalTo:web.leadingAnchor),head.trailingAnchor.constraint(equalTo:web.trailingAnchor),head.topAnchor.constraint(equalTo:web.topAnchor),head.bottomAnchor.constraint(equalTo:nav.bottomAnchor),
             nav.leadingAnchor.constraint(equalTo:head.leadingAnchor),nav.trailingAnchor.constraint(equalTo:head.trailingAnchor),nav.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.topAnchor),
@@ -1364,7 +1369,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     private func button(_ v:Any?,_ side:String)->UIBarButtonItem? {
         guard let v=v as? [String:Any] else{return nil}
         let text=v["text"] as? String ?? "",act=v["act"] as? String ?? "",action=UIAction{[weak self] _ in self?.tap?(side,0)}
-        let sign=v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus"][act]
+        let sign=Self.sign(v)
         let b:UIBarButtonItem
         if let sign=sign {b=UIBarButtonItem(title:nil,image:UIImage(systemName:sign,withConfiguration:UIImage.SymbolConfiguration(weight:.semibold)),primaryAction:action)} else {b=UIBarButtonItem(title:text,primaryAction:action)}
         b.title=sign==nil ? text:nil;b.accessibilityLabel=v["say"] as? String;b.isEnabled=v["off"] as? Bool != true
@@ -1374,34 +1379,113 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         if #available(iOS 26,*) {b.identifier=side} // the same glass turns into the next button, between sections and on the way deeper
         return b
     }
-    // The words of the title fade into the next ones; a button is touched only when it is another one.
+    // The title stands exactly in the middle, whatever the buttons are. The old words leave and the new ones come, by themselves or under the finger.
     private final class SoftTitle:UIView {
-        private var label:UILabel?,text="",edges:[NSLayoutConstraint]=[]
-        func say(_ next:String,_ soft:Bool){
-            guard next != text || label==nil else{return};text=next;translatesAutoresizingMaskIntoConstraints=false
-            let old=label,new=UILabel();new.text=next;new.font = .systemFont(ofSize:17,weight:.semibold);new.textColor = .label;new.accessibilityTraits = .header
-            new.translatesAutoresizingMaskIntoConstraints=false;new.lineBreakMode = .byTruncatingTail;new.setContentCompressionResistancePriority(.defaultHigh,for:.horizontal)
-            label=new;NSLayoutConstraint.deactivate(edges);addSubview(new)
-            NSLayoutConstraint.activate([new.centerXAnchor.constraint(equalTo:centerXAnchor),new.centerYAnchor.constraint(equalTo:centerYAnchor)])
-            edges=[new.leadingAnchor.constraint(equalTo:leadingAnchor),new.trailingAnchor.constraint(equalTo:trailingAnchor),new.topAnchor.constraint(equalTo:topAnchor),new.bottomAnchor.constraint(equalTo:bottomAnchor)]
-            NSLayoutConstraint.activate(edges)
-            guard soft,let old=old else{old?.removeFromSuperview();return}
-            new.alpha=0;new.transform=CGAffineTransform(scaleX:0.94,y:0.94)
-            UIView.animate(withDuration:0.14,delay:0,options:[.curveEaseIn],animations:{old.alpha=0;old.transform=CGAffineTransform(scaleX:0.94,y:0.94)}){_ in old.removeFromSuperview()}
-            UIView.animate(withDuration:0.30,delay:0.05,options:[.curveEaseOut],animations:{new.alpha=1;new.transform = .identity})
+        private final class Word:UILabel {var room:CGFloat=0}
+        private var word:Word?,coming:Word?,way:CGFloat=0
+        private func make(_ text:String,_ room:CGFloat)->Word {
+            let w=Word();w.text=text;w.room=room;w.font = .systemFont(ofSize:17,weight:.semibold);w.textColor = .label;w.textAlignment = .center;w.adjustsFontSizeToFitWidth=true;w.minimumScaleFactor=0.7;w.accessibilityTraits = .header;addSubview(w);put(w);return w
         }
+        private func put(_ w:Word){let s=w.intrinsicContentSize;w.bounds=CGRect(x:0,y:0,width:min(ceil(s.width),max(60,w.room)),height:ceil(s.height));w.center=CGPoint(x:bounds.midX,y:bounds.midY)}
+        override func layoutSubviews(){super.layoutSubviews();for w in [word,coming] {if let w=w {put(w)}}}
+        private func pose(_ p:CGFloat){
+            word?.alpha=max(0,1-p/0.62);word?.transform=CGAffineTransform(translationX:way*p*40,y:0)
+            coming?.alpha=max(0,(p-0.38)/0.62);coming?.transform=CGAffineTransform(translationX:way*(p-1)*40,y:0)
+        }
+        func say(_ text:String,_ room:CGFloat,_ soft:Bool,_ way:CGFloat){
+            drop();if let w=word,w.text==text {w.room=room;put(w);return}
+            guard soft,let old=word else{word?.removeFromSuperview();word=make(text,room);return}
+            let new=make(text,room);word=new;new.alpha=0;new.transform=CGAffineTransform(translationX:-way*40,y:0)
+            UIView.animate(withDuration:0.18,delay:0,options:[.curveEaseIn],animations:{old.alpha=0;old.transform=CGAffineTransform(translationX:way*30,y:0)}){_ in old.removeFromSuperview()}
+            UIView.animate(withDuration:0.34,delay:0.06,options:[.curveEaseOut],animations:{new.alpha=1;new.transform = .identity})
+        }
+        func begin(_ text:String,_ room:CGFloat,_ way:CGFloat){drop();if word?.text != text {coming=make(text,room)};self.way=way;move(0)}
+        func move(_ p:CGFloat){if coming != nil {pose(p)}}
+        func finish(_ done:Bool){if done,let c=coming {word?.removeFromSuperview();word=c;coming=nil};drop()}
+        private func drop(){coming?.removeFromSuperview();coming=nil;word?.alpha=1;word?.transform = .identity}
+    }
+    // One button of the bar while a finger turns the page: the same glass grows from the old button into the new one.
+    private struct Key {
+        var text="",sign:String?,badge="",done=false,off=false
+        init?(_ v:Any?){guard let v=v as? [String:Any] else{return nil};text=v["text"] as? String ?? "";sign=SystemBars.sign(v);badge=v["badge"] as? String ?? "";done=v["done"] as? Bool == true;off=v["off"] as? Bool == true}
+        var width:CGFloat {sign != nil ? 44:max(44,ceil((text as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:17,weight:.medium)]).width)+32)}
+    }
+    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus"][v["act"] as? String ?? ""]}
+    private final class Turning:UIView {
+        private let glass=UIVisualEffectView(),right:Bool,a:Key?,b:Key?,tint:UIColor
+        private var faces:[UIView?]=[],marks:[UIView?]=[]
+        init(_ a:Key?,_ b:Key?,right:Bool,tint:UIColor){
+            self.right=right;self.a=a;self.b=b;self.tint=tint;super.init(frame:.zero);isUserInteractionEnabled=false;addSubview(glass)
+            if !nativeLiquid(glass,radius:22) {glass.effect=nil}
+            faces=[a,b].map{k in guard let k=k else{return nil};let v=face(k);glass.contentView.addSubview(v);return v}
+            marks=[a,b].map{k in guard let n=k?.badge,!n.isEmpty else{return nil};let l=UILabel();l.text=n;l.font = .systemFont(ofSize:12,weight:.semibold);l.textColor = .white;l.textAlignment = .center;l.backgroundColor=tint;l.layer.cornerRadius=9;l.clipsToBounds=true;l.bounds=CGRect(x:0,y:0,width:max(18,ceil(l.intrinsicContentSize.width)+9),height:18);addSubview(l);return l}
+        }
+        required init?(coder:NSCoder){nil}
+        private func face(_ k:Key)->UIView {
+            let v:UIView
+            if let sign=k.sign {let i=UIImageView(image:UIImage(systemName:sign,withConfiguration:UIImage.SymbolConfiguration(textStyle:.body,scale:.large).applying(UIImage.SymbolConfiguration(weight:.semibold))));i.contentMode = .center;i.tintColor = .label;v=i}
+            else {let l=UILabel();l.text=k.text;l.font = .systemFont(ofSize:17,weight:.medium);l.textColor = .label;l.textAlignment = .center;v=l}
+            v.bounds=CGRect(x:0,y:0,width:k.width,height:44);return v
+        }
+        func pose(_ p:CGFloat,_ span:CGFloat){
+            guard a != nil || b != nil else{return}
+            let wa=a?.width ?? 44,wb=b?.width ?? 44,w=wa+(wb-wa)*p
+            frame=CGRect(x:right ? span-16-w:16,y:0,width:w,height:44);glass.frame=bounds
+            let there:CGFloat=a==nil ? p:b==nil ? 1-p:1
+            glass.alpha=min(1,there*1.6);transform=CGAffineTransform(scaleX:0.6+0.4*there,y:0.6+0.4*there)
+            for (i,f) in faces.enumerated() {guard let f=f else{continue};let mine=i==0 ? 1-p:p,k=i==0 ? a:b
+                f.center=CGPoint(x:w/2,y:22);f.alpha=max(0,min(1,(mine-0.3)/0.7))*(k?.off==true ? 0.4:1);f.transform=CGAffineTransform(scaleX:0.7+0.3*mine,y:0.7+0.3*mine)}
+            for (i,m) in marks.enumerated() {guard let m=m else{continue};let mine=i==0 ? 1-p:p;m.center=CGPoint(x:w-6,y:6);m.alpha=max(0,min(1,(mine-0.3)/0.7));m.transform=CGAffineTransform(scaleX:0.6+0.4*mine,y:0.6+0.4*mine)}
+        }
+    }
+    private let words=SoftTitle()
+    private struct Drag {var from:[String:Any],to:[String:Any],left:Turning,right:Turning,tabsA:CGFloat,tabsB:CGFloat,ending=false}
+    private var pull:Drag?,pullTurn=0,later:[String:Any]?
+    private func room(_ v:[String:Any])->CGFloat {let l=Key(v["left"])?.width ?? 0,r=Key(v["right"])?.width ?? 0;return (web?.bounds.width ?? 390)-2*(max(l,r)+16+10)}
+    private func pose(_ p:CGFloat){
+        guard let d=pull else{return};let span=nav.bounds.width;d.left.pose(p,span);d.right.pose(p,span);words.move(p)
+        if d.tabsA != d.tabsB {let on=d.tabsA+(d.tabsB-d.tabsA)*p;tabs.alpha=on;tabs.transform=CGAffineTransform(translationX:0,y:70*(1-on))}
+    }
+    // The page is being turned by a finger: the header is as far as the finger is, and stays the old one when the page goes back.
+    func drag(_ v:[String:Any]){
+        let phase=v["phase"] as? String ?? "",p=CGFloat((v["p"] as? NSNumber)?.doubleValue ?? 0)
+        if phase=="start" {
+            settle(false);guard head.alpha>0.5,let from=v["from"] as? [String:Any],let to=v["to"] as? [String:Any],let a=from["nav"] as? [String:Any],let b=to["nav"] as? [String:Any] else{return}
+            let rtl=nav.semanticContentAttribute == .forceRightToLeft,tint=nav.tintColor ?? .systemBlue
+            if said(a) != navKey {let item=UINavigationItem();fill(item,a,false);nav.setItems([item],animated:false);navKey=said(a)}
+            turn += 1
+            let d=Drag(from:from,to:to,left:Turning(Key(a["left"]),Key(b["left"]),right:rtl,tint:tint),right:Turning(Key(a["right"]),Key(b["right"]),right:!rtl,tint:tint),tabsA:from["tabs"] as? Bool == true ? 1:0,tabsB:to["tabs"] as? Bool == true ? 1:0)
+            for t in [d.left,d.right] {plates.addSubview(t)}
+            words.say(a["title"] as? String ?? "",room(a),false,0);words.begin(b["title"] as? String ?? "",room(b),CGFloat((v["way"] as? NSNumber)?.doubleValue ?? 1))
+            pull=d;pose(p);nav.alpha=0;return
+        }
+        guard pull != nil else{return}
+        if phase=="end" {
+            let done=v["done"] as? Bool == true,ms=(v["ms"] as? NSNumber)?.doubleValue ?? 0;pull?.ending=true;pullTurn += 1;let mine=pullTurn
+            if ms<20 || UIAccessibility.isReduceMotionEnabled {settle(done);return}
+            UIView.animate(withDuration:min(0.6,ms/1000),delay:0,options:[.curveEaseOut,.beginFromCurrentState],animations:{self.pose(done ? 1:0)}){_ in if self.pullTurn==mine {self.settle(done)}}
+        } else if pull?.ending==false {pose(p)}
+    }
+    private func settle(_ done:Bool){
+        guard let d=pull else{return};pull=nil;pullTurn += 1;let end=done ? d.to:d.from
+        if let bar=end["nav"] as? [String:Any] {
+            if done {let item=UINavigationItem();fill(item,bar,false);nav.setItems([item],animated:false);navKey=said(bar);screen=end["screen"] as? String ?? "";depth=(end["depth"] as? NSNumber)?.intValue ?? 0}
+        }
+        words.finish(done);let on=done ? d.tabsB:d.tabsA;tabs.alpha=on;tabs.transform=on>0 ? .identity:CGAffineTransform(translationX:0,y:70);tabs.isUserInteractionEnabled=on>0
+        if done,let at=(end["at"] as? NSNumber)?.intValue,let items=tabs.items,items.indices.contains(at) {tabs.selectedItem=items[at]}
+        nav.alpha=1;UIView.performWithoutAnimation{nav.layoutIfNeeded()};d.left.removeFromSuperview();d.right.removeFromSuperview()
+        if let next=later {later=nil;show(next,still:true)}
     }
     private var sideKeys=["",""]
     private func fill(_ item:UINavigationItem,_ v:[String:Any],_ animated:Bool){
         item.hidesBackButton=true
-        let title=item.titleView as? SoftTitle ?? SoftTitle();title.say(v["title"] as? String ?? "",animated)
-        if item.titleView == nil {item.titleView=title}
         let keys=[said(v["left"]),said(v["right"])],fresh=nav.topItem !== item
         if fresh || keys[0] != sideKeys[0] {item.setLeftBarButton(button(v["left"],"left"),animated:animated)}
         if fresh || keys[1] != sideKeys[1] {item.setRightBarButton(button(v["right"],"right"),animated:animated)}
         sideKeys=keys
     }
     func show(_ v:[String:Any],still:Bool){
+        if let d=pull {if d.ending {later=v;return};settle(false)}
         let tint=UIColor(web:v["tint"] as? String ?? ""),calm=still || UIAccessibility.isReduceMotionEnabled
         if let tint=tint {nav.tintColor=tint;tabs.tintColor=tint}
         let way:UISemanticContentAttribute=v["rtl"] as? Bool == true ? .forceRightToLeft:.forceLeftToRight
@@ -1409,6 +1493,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         let now=v["screen"] as? String ?? "",deep=(v["depth"] as? NSNumber)?.intValue ?? 0
         let bar=v["nav"] as? [String:Any],key=said(bar)
         if let bar=bar,key != navKey || now != screen {
+            words.say(bar["title"] as? String ?? "",room(bar),!calm && head.alpha>0.5 && depth>=0,deep>depth ? -1:deep<depth ? 1:0)
             if now==screen || deep==depth,let item=nav.topItem {fill(item,bar,!calm && head.alpha>0.5)} else {
                 turn += 1;let mine=turn,item=UINavigationItem();fill(item,bar,false)
                 if calm || depth<0 || head.alpha<0.5 {nav.setItems([item],animated:false)}
@@ -1431,7 +1516,6 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             if let items=tabs.items,items.indices.contains(at),tabs.selectedItem !== items[at] {tabs.selectedItem=items[at]}
         }
         turnTo(tabs,!list.isEmpty,calm,70);hold()
-        for t in [0.15,0.6] {DispatchQueue.main.asyncAfter(deadline:.now()+t){[weak self] in self?.hold()}}
     }
     private func turnTo(_ v:UIView,_ on:Bool,_ calm:Bool,_ down:CGFloat){
         guard v.isUserInteractionEnabled != on else{return};v.isUserInteractionEnabled=on
@@ -1443,7 +1527,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     private func hold(){
         guard #available(iOS 26,*),let web=web else{return}
         var best:UIScrollView?
-        func seek(_ v:UIView){for x in v.subviews {if let s=x as? UIScrollView,s !== web.scrollView,!s.isHidden,s.bounds.width>=web.bounds.width-1,s.bounds.height>(best?.bounds.height ?? 200) {best=s};seek(x)}}
+        func seek(_ v:UIView){for x in v.subviews {if let s=x as? UIScrollView,s !== web.scrollView,!s.isHidden,s.window != nil,s.bounds.width>=web.bounds.width-1,s.bounds.height>(best?.bounds.height ?? 200) {best=s};seek(x)}}
         seek(web.scrollView)
         guard best !== tied else{return}
         if let old=tie {head.removeInteraction(old);tie=nil};tied=best

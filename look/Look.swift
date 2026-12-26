@@ -44,16 +44,33 @@ extension InTouchViewController {
             step("S list",3){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
             step("S rolled",2){js("look('roll',300)")}
             step("S classes",1){var t="";func say(_ v:UIView,_ d:Int){t += String(repeating:" ",count:d)+String(describing:type(of:v))+" \(v.frame.integral)\n";if d<9 {v.subviews.forEach{say($0,d+1)}}};say(self.web,0);Look.notes += t}
-            step("S settings slow",9,0.08){js("look('sys','settings')")}
-            step("S rolled 2",2){js("look('roll',400)")}
-            step("S deeper slow",9,0.08){js("look('sys','looks')")}
-            step("S deeper",1.5){js("look('sys','wallpapers')")}
-            step("S rolled 3",2){js("look('roll',500)")}
-            step("S back slow",9,0.08){js("look('sys','looks')")}
-            step("S back tabs",2){js("look('sys','settings')")}
-            step("S friends slow",9,0.08){js("look('sys','contacts')")}
-            step("S chats slow",9,0.08){js("look('sys','messages')")}
-            step("S friends",2){js("look('sys','contacts')")}
+            step("S first time",1.4){js("look('fresh','looks')")}
+            step("S first rolled",2){js("look('roll',260)")}
+            step("S back home",2){js("document.getElementById('sys').remove();look('sys','messages')")}
+            step("S pull 0",1.5){js("look('pull',{to:'settings',way:-1})")}
+            step("S pull 5",1.2){js("look('at',0.05)")}
+            step("S pull 15",1.2){js("look('at',0.15)")}
+            step("S pull 30",1.2){js("look('at',0.30)")}
+            step("S pull 45",1.2){js("look('at',0.45)")}
+            step("S pull 60",1.2){js("look('at',0.60)")}
+            step("S pull 75",1.2){js("look('at',0.75)")}
+            step("S pull 90",1.2){js("look('at',0.90)")}
+            step("S pull 100",1.2){js("look('at',1.00)")}
+            step("S let go",1.5){js("look('let',{done:true,ms:300});screenName='settings'")}
+            step("S same bar",1.5){js("look('sys','settings')")}
+            step("S pull back 0",1){js("look('pull',{to:'contacts',way:1})")}
+            step("S pull back 50",1.2){js("look('at',0.5)")}
+            step("S pull back 80",1.2){js("look('at',0.8)")}
+            step("S given up slow",5,0.1){js("look('let',{done:false,ms:300})")}
+            step("S deeper",2){js("look('sys','looks')")}
+            step("S leave 0",1){js("look('pull',{to:'settings',way:1})")}
+            step("S leave 30",1.2){js("look('at',0.3)")}
+            step("S leave 60",1.2){js("look('at',0.6)")}
+            step("S left",1.5){js("look('let',{done:true,ms:250});screenName='settings'")}
+            step("S left bar",1.5){js("look('sys','settings')")}
+            step("S friends slow",8,0.08){js("look('sys','contacts')")}
+            step("S deep slow",8,0.08){js("look('sys','wallpapers')")}
+            step("S tabs again",2){js("look('sys','contacts')")}
             step("S ask",2.5){js("post({type:'sysAsk',style:'alert',title:'Удалить чат?',body:'Сообщения исчезнут с этого телефона.',list:[{text:'Отмена',cancel:true},{text:'Удалить',red:true}]})")}
             step("S asked",1.5){self.presentedViewController?.dismiss(animated:true)}
             step("S sheet",2.5){js("post({type:'sysAsk',style:'sheet',title:'',body:'',list:[{text:'Выбрать фото'},{text:'Удалить фото',red:true},{text:'Отмена',cancel:true}]})")}
