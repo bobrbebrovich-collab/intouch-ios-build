@@ -69,6 +69,9 @@ extension InTouchViewController {
         if Look.part=="live" {
             step("L file",2){js("file456()")}
             step("L file said",1){self.web.evaluateJavaScript("said456.join('\\n')"){v,e in Look.notes += "FILE "+((v as? String) ?? "\(String(describing:e))")+"\n"}}
+            step("L words",5){js("look('dark');look('days');look('extra',{wall:1,wallDraw:{ground:'#203040',art:5,ink:'#ffffff',alpha:1,way:'line',lang:'de'}})")}
+            step("L words off",2){js("look('extra',{wallDraw:{ground:'#203040',art:5,ink:'#ffffff',alpha:1,way:'line'}})")}
+            step("L no words",1){js("delete extra.wall;delete extra.wallDraw")}
             step("L dark bottom",4){js("look('dark');look('fill');look('wall',35)")}
             step("L dark up",4){self.nativeChat?.lookUp()}
             step("L dark down",4){self.nativeChat?.lookFling(5200)}

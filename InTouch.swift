@@ -1243,7 +1243,54 @@ private func nativeWallLayer(_ name:String)->CGImage? {
 }
 private func nativeDrawnWallKey(_ draw:[String:Any],wall:Int,dark:Bool)->String {
     let n={(k:String) in (draw[k] as? NSNumber)?.stringValue ?? "-"},s={(k:String) in draw[k] as? String ?? ""}
-    return "\(dark ? "dark":"light")-\(wall)-draw-"+[s("ground"),n("art"),s("ink"),n("alpha"),s("way")].joined(separator:"_")
+    return "\(dark ? "dark":"light")-\(wall)-draw-"+[s("ground"),n("art"),s("ink"),n("alpha"),s("way"),s("lang")].joined(separator:"_")
+}
+// The words of a drawing in the language of the app (w/words-….js, the page reads the same files): the old words are rubbed out, the lines of the wood go on,
+// the new words are cut in. The drawing is repeated, so what goes over one edge comes in at the other. nil: the drawing stays as it is.
+private func nativeWordedPlate(_ drawing:CGImage,art:Int,lang:String)->CGImage? {
+    func row(_ name:String)->[String:Any]? {
+        guard let url=Bundle.main.url(forResource:"words-"+name,withExtension:"js",subdirectory:"Web/w"),let text=try? String(contentsOf:url,encoding:.utf8),let a=text.firstIndex(of:"{"),let b=text.lastIndex(of:"}") else{return nil}
+        return (try? JSONSerialization.jsonObject(with:Data(text[a...b].utf8))) as? [String:Any]
+    }
+    let n=art==5 ? 1:0,w=CGFloat(drawing.width),h=CGFloat(drawing.height)
+    guard art==3 || art==5,!lang.isEmpty,lang.allSatisfy({$0.isLetter}),let all=row("all"),let mine=(row(lang)?["a"] as? [[String:Any]])?.dropFirst(n).first,
+          let cut=(all["c"] as? [[[Int]]])?.dropFirst(n).first,let grain=all["g"] as? [[Int]],let shapes=mine["m"] as? [[[Int]]],let places=mine["q"] as? [[Int]],let extra=mine["e"] as? [[Int]],
+          places.allSatisfy({$0.count==7 && shapes.indices.contains($0[0])}) else{return nil}
+    // Its first point, then the steps from point to point, in halves; the drawing counts from the top.
+    func sheet()->CGContext? {
+        let c=CGContext(data:nil,width:drawing.width,height:drawing.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:CGImageAlphaInfo.none.rawValue)
+        c?.setFillColor(gray:0,alpha:1);c?.fill(CGRect(x:0,y:0,width:w,height:h));c?.translateBy(x:0,y:h);c?.scaleBy(x:1,y:-1);c?.setLineJoin(.round);return c
+    }
+    func points(_ v:[Int])->[CGPoint] {
+        var x=0,y=0,o=[CGPoint]();for i in stride(from:0,to:v.count-1,by:2) {x+=v[i];y+=v[i+1];o.append(CGPoint(x:CGFloat(x)/2,y:CGFloat(y)/2))};return o
+    }
+    func shape(_ rings:[[Int]])->CGPath {let p=CGMutablePath();for r in rings {p.addLines(between:points(r));p.closeSubpath()};return p}
+    func lay(_ path:CGPath,_ wide:CGFloat=0,_ paint:(CGPath)->Void){
+        let box=path.boundingBox.insetBy(dx:-wide,dy:-wide),paper=CGRect(x:0,y:0,width:w,height:h)
+        for dx in [-w,0,w] {for dy in [-h,0,h] where box.offsetBy(dx:dx,dy:dy).intersects(paper) {var move=CGAffineTransform(translationX:dx,y:dy);if let p=path.copy(using:&move) {paint(p)}}}
+    }
+    guard let c=sheet() else{return nil}
+    c.saveGState();c.translateBy(x:0,y:h);c.scaleBy(x:1,y:-1);c.draw(drawing,in:CGRect(x:0,y:0,width:w,height:h));c.restoreGState()
+    c.setFillColor(gray:0,alpha:1);for r in cut {lay(shape([r])){c.addPath($0);c.fillPath()}}
+    let letters=shapes.map(shape),words=places.compactMap{q->CGPath? in
+        let a=CGFloat(q[3])/1e4,b=CGFloat(q[4])/1e4;var put=CGAffineTransform(a:a,b:b,c:-b,d:a,tx:CGFloat(q[1])/2,ty:CGFloat(q[2])/2);return letters[q[0]].copy(using:&put)
+    }
+    guard words.count==places.count else{return nil}
+    if art==5 {
+        guard let g=sheet() else{return nil}
+        g.setStrokeColor(gray:146/255,alpha:1);g.setLineWidth(2)
+        for v in grain {let p=points(v);guard p.count==4 else{continue};let line=CGMutablePath();line.move(to:p[0]);line.addCurve(to:p[3],control1:p[1],control2:p[2]);lay(line,2){g.addPath($0);g.strokePath()}}
+        // The wood keeps clear of the letters, by the shape of the word.
+        g.setStrokeColor(gray:0,alpha:1);g.setLineWidth(19);for p in words {lay(p,10){g.addPath($0);g.strokePath()}}
+        guard let lines=g.makeImage() else{return nil}
+        c.saveGState();c.translateBy(x:0,y:h);c.scaleBy(x:1,y:-1);c.setBlendMode(.lighten);c.draw(lines,in:CGRect(x:0,y:0,width:w,height:h));c.restoreGState()
+    }
+    c.setFillColor(gray:1,alpha:1);c.setStrokeColor(gray:1,alpha:1);for r in extra {lay(shape([r])){c.addPath($0);c.fillPath()}}
+    for (q,p) in zip(places,words) {
+        let line=CGFloat(q[6])/10
+        lay(p,line){if q[5]==1 {c.addPath($0);c.fillPath(using:.evenOdd)};if line>0 {c.setLineWidth(line);c.addPath($0);c.strokePath()}}
+    }
+    return c.makeImage()
 }
 private func nativeDrawnWall(_ draw:[String:Any],wall:Int,dark:Bool)->UIImage? {
     let key=nativeDrawnWallKey(draw,wall:wall,dark:dark) as NSString
@@ -1254,7 +1301,9 @@ private func nativeDrawnWall(_ draw:[String:Any],wall:Int,dark:Bool)->UIImage? {
     // The mask in plain grey: white is a line, black is nothing.
     var mask:CGImage?
     if art>=0 {
-        guard let drawing=nativeWallLayer("art-\(art)"),let plate=CGContext(data:nil,width:drawing.width,height:drawing.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:CGImageAlphaInfo.none.rawValue) else{return nil}
+        guard let plain=nativeWallLayer("art-\(art)") else{return nil}
+        let drawing=nativeWordedPlate(plain,art:art,lang:draw["lang"] as? String ?? "") ?? plain
+        guard let plate=CGContext(data:nil,width:drawing.width,height:drawing.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:CGImageAlphaInfo.none.rawValue) else{return nil}
         plate.draw(drawing,in:CGRect(x:0,y:0,width:drawing.width,height:drawing.height));mask=plate.makeImage()
     }
     let screen=UIScreen.main,size=CGSize(width:min(screen.bounds.width,screen.bounds.height),height:max(screen.bounds.width,screen.bounds.height)),full=CGRect(origin:.zero,size:size)
