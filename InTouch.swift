@@ -1333,7 +1333,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         b.title=sign==nil ? text:nil;b.accessibilityLabel=v["say"] as? String;b.isEnabled=v["off"] as? Bool != true
         if v["done"] as? Bool == true {b.style = .done}
         if act.hasPrefix("drop") {b.tintColor = .systemRed}
-        if #available(iOS 26,*),let n=Int(v["badge"] as? String ?? ""),n>0 {b.badge = .count(n)}
+        if #available(iOS 26,*),let n=Int(v["badge"] as? String ?? ""),n>0 {var mark=UIBarButtonItem.Badge.count(n);mark.backgroundColor=nav.tintColor;mark.foregroundColor = .white;b.badge=mark}
         return b
     }
     private func fill(_ item:UINavigationItem,_ v:[String:Any],_ animated:Bool){
