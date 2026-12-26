@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="new" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="voice" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -85,6 +85,30 @@ extension InTouchViewController {
             step("S own veil dark rolled",3){js("look('roll',300)")}
             step("S chat over it slow",4,0.3){js("screenName='chat';document.getElementById('sys').style.display='none';publish()")}
             step("S chat",1){}
+            return
+        }
+        if Look.part=="voice" {
+            var tape:NativeVoiceRecorder?
+            step("V chat",3){js("look('dark');look('voices')")}
+            step("V play",2.2){self.nativeChat?.lookVoice(1)}
+            step("V other",1.5){self.nativeChat?.lookVoice(2)}
+            step("V stop",1.2){self.nativeChat?.lookVoice(2)}
+            step("V hold",1.8){NativeVoiceRecorder.pretend=true;self.nativeChat?.lookMic(0)}
+            step("V slide",1.2){self.nativeChat?.lookMic(-60)}
+            step("V thrown",1.5){self.nativeChat?.lookMic(-200)}
+            step("V hold again",2.6){self.nativeChat?.lookMic(0)}
+            step("V sent slow",4,0.15){self.nativeChat?.lookMic(1)}
+            step("V short touch",2.4){self.nativeChat?.lookSend("")}
+            step("V locked sent",2){self.nativeChat?.lookSend("")}
+            step("V typing",1.2){self.nativeChat?.lookType("П")}
+            step("V typed off",1){self.nativeChat?.lookType("")}
+            step("V light",2){js("look('light')")}
+            step("V light green",2){js("look('wall',12)")}
+            step("V light hold",2){self.nativeChat?.lookMic(0)}
+            step("V light lock",1.5){self.nativeChat?.lookMic(2)}
+            step("V light sent",2){self.nativeChat?.lookSend("")}
+            step("V real",1.6){NativeVoiceRecorder.pretend=false;Look.notes += "MIC \(AVAudioSession.sharedInstance().recordPermission.rawValue)\n";let r=NativeVoiceRecorder();Look.notes += "START \(r.start())\n";tape=r;for i in 1...20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)*0.05){_=r.level()}}}
+            step("V real end",1){let v=tape?.finish(true);Look.notes += "TAPE \(v.map{"\($0.0.count) bytes \($0.1) s \($0.2) \($0.0.prefix(12).map{String(format:"%02x",$0)}.joined())"} ?? "none")\n";if let d=v?.0 {let k=NativeVoices.keep("data:audio/mp4;base64,"+d.base64EncodedString()),p=NativeVoices.file(k).flatMap{try? AVAudioPlayer(contentsOf:$0)};Look.notes += "PLAYS \(p?.duration ?? -1)\n"}}
             return
         }
         if Look.part=="insta" {
@@ -355,6 +379,10 @@ extension NativeChatController {
         input.text=words;imagePickerController(UIImagePickerController(),didFinishPickingMediaWithInfo:[.originalImage:img])
     }
     fileprivate func lookType(_ t:String){input.text=t;textViewDidChange(input)}
+    fileprivate func lookVoice(_ row:Int){(table.cellForRow(at:IndexPath(row:row,section:0)) as? NativeBubbleCell)?.voice.tap(CGPoint(x:30,y:30))}
+    fileprivate func lookMic(_ x:CGFloat){
+        if x==0 {startVoice(locked:false)} else if x==1 {endVoice(send:true)} else if x==2 {lockVoice()} else if x < -105 {endVoice(send:false)} else {sendButton.transform=CGAffineTransform(translationX:x,y:0);recBar?.slide(x)}
+    }
     fileprivate func lookSend(_ t:String){input.text=t;refreshSend();sendText()}
     fileprivate func lookFling(_ speed:CGFloat){
         var v=speed,last=CACurrentMediaTime();Look.hand=true;input.resignFirstResponder()
