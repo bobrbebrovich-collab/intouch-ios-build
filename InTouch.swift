@@ -5,6 +5,8 @@ import ImageIO
 import ObjectiveC.runtime
 import AVFoundation
 import Metal
+import CoreMotion
+import CoreImage
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -336,7 +338,13 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "painted",let id=(body["id"] as? NSNumber)?.intValue { webPainted(id); return }
         if body["type"] as? String == "tabs" { webTabs = body["on"] as? Bool == true; return }
         if body["type"] as? String == "profileClose" { closeProfile(); return }
+        if body["type"] as? String == "tilt" { tilt(body["on"] as? Bool == true); return }
         if body["type"] as? String == "wallReady" {
+            if body["photo"] as? Bool == true {
+                let key=body["key"] as? String ?? "",soft=body["blur"] as? Bool == true,hour=body["hour"] as? String ?? ""
+                if soft || !hour.isEmpty {nativeWallDesk.async{_=nativePhotoWall(key,hour:hour,soft:soft)}}
+                return
+            }
             if let draw=body["draw"] as? [String:Any],let wall=(body["wall"] as? NSNumber)?.intValue {let dark=body["dark"] as? Bool == true;nativeWallDesk.async{_=nativeDrawnWall(draw,wall:wall,dark:dark)}}
             return
         }
@@ -487,6 +495,19 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         default:break
         }
     }
+    private var motion:CMMotionManager?
+    private func tilt(_ on:Bool){
+        guard on,!UIAccessibility.isReduceMotionEnabled else{motion?.stopDeviceMotionUpdates();motion=nil;return}
+        guard motion==nil else{return}
+        let sense=CMMotionManager();guard sense.isDeviceMotionAvailable else{return}
+        motion=sense;sense.deviceMotionUpdateInterval=1/60
+        sense.startDeviceMotionUpdates(to:.main){[weak self] now,_ in
+            guard let self=self,let g=now?.gravity,UIApplication.shared.applicationState == .active else{return}
+            let x=asin(max(-1,min(1,g.x))),y=asin(max(-1,min(1,-g.z)))
+            self.web.evaluateJavaScript(String(format:"window.it460Lean&&it460Lean(%.4f,%.4f)",x,y),completionHandler:nil)
+        }
+    }
+
     private func receiveNativeChat(_ body: [String:Any]) {
         guard body["active"] as? Bool == true, let id = (body["id"] as? NSNumber)?.intValue else {
             nativeSuppressed = false
@@ -1341,11 +1362,41 @@ private func nativeWarmWall(){
     DispatchQueue.global(qos:.userInitiated).async{_=nativeDrawnWall(draw,wall:wall,dark:dark)}
 }
 
+// Photo wallpapers that are not shown as they lie in the package: blurred, or put together from two pictures of the day ("a-b-percent": 0 morning, 1 day, 2 evening, 3 night).
+private let nativePhotoWalls:NSCache<NSString,UIImage>={let c=NSCache<NSString,UIImage>();c.countLimit=3;return c}()
+private func nativePhotoWall(_ key:String,hour:String,soft:Bool)->UIImage? {
+    let name="\(key)|\(hour)|\(soft)" as NSString
+    if let done=nativePhotoWalls.object(forKey:name) {return done}
+    func read(_ url:URL?)->CGImage? {
+        guard let url=url,let source=CGImageSourceCreateWithURL(url as CFURL,nil) else{return nil}
+        // A blurred picture has no fine points, so a small one is read.
+        if soft {return CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:660] as CFDictionary)}
+        return CGImageSourceCreateImageAtIndex(source,0,[kCGImageSourceShouldCacheImmediately:true] as CFDictionary)
+    }
+    var picture:CGImage?
+    let parts=hour.split(separator:"-").compactMap{Int($0)}
+    if parts.count==3 {
+        func light(_ n:Int)->CGImage? {read(Bundle.main.url(forResource:"hour-\(n)",withExtension:"webp",subdirectory:"Web/NativeWalls"))}
+        guard let first=light(parts[0]) else{return nil}
+        picture=first
+        if parts[2]>0,let second=light(parts[1]),let paper=CGContext(data:nil,width:first.width,height:first.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue) {
+            let full=CGRect(x:0,y:0,width:first.width,height:first.height)
+            paper.draw(first,in:full);paper.setAlpha(CGFloat(parts[2])/100);paper.draw(second,in:full);picture=paper.makeImage()
+        }
+    } else {picture=read(nativeWallpaper(key) ?? nativeWallpaper(key.replacingOccurrences(of:"-0$",with:"-1",options:.regularExpression)))}
+    guard var made=picture else{return nil}
+    if soft {
+        let wide=CGFloat(made.width),image=CIImage(cgImage:made),near=image.clampedToExtent().applyingGaussianBlur(sigma:Double(wide)*0.0298).cropped(to:image.extent)
+        if let clean=CIContext(options:[.workingColorSpace:NSNull()]).createCGImage(near,from:image.extent) {made=clean}
+    }
+    let done=UIImage(cgImage:made);nativePhotoWalls.setObject(done,forKey:name);return done
+}
+
 // A living wallpaper: the picture itself is moved by a small drawing program (live-N.txt) and a small map of what may move (live-N.webp). It rests whenever nobody can see it.
 private final class LiveWallpaperView:UIView {
     override class var layerClass:AnyClass {CAMetalLayer.self}
     private struct Room {var res:SIMD2<Float>,img:SIMD2<Float>,t:Float,amt:Float}
-    private struct Kit {let wall:Int,pipe:MTLRenderPipelineState,picture:MTLTexture,map:MTLTexture}
+    private struct Kit {let wall:Int,look:String,pipe:MTLRenderPipelineState,picture:MTLTexture,map:MTLTexture}
     private static let device=MTLCreateSystemDefaultDevice(),queue=device?.makeCommandQueue(),work=DispatchQueue(label:"intouch.live",qos:.userInitiated)
     private static var kept:Kit?,clock:Double=0
     // The drawing is ordered beside the main thread, never on it, and one picture at a time.
@@ -1354,6 +1405,8 @@ private final class LiveWallpaperView:UIView {
     private var drawing=false,ease=0.0,slow=0
     private final class Link:NSObject {weak var view:LiveWallpaperView?;@objc func tick(_ l:CADisplayLink){if let view=view {view.tick(l)} else {l.invalidate()}}}
     let wall:Int
+    private(set) var look:String
+    private var soft:Bool {look.hasSuffix("~")}
     private var kit:Kit?,link:CADisplayLink?,last:CFTimeInterval=0,shown=false
     var paused=false {didSet {if paused != oldValue {refresh()}}}
     static func program(_ wall:Int)->URL? {Bundle.main.url(forResource:"live-\(wall)",withExtension:"txt",subdirectory:"Web/NativeWalls")}
@@ -1364,35 +1417,42 @@ private final class LiveWallpaperView:UIView {
         paper.draw(image,in:CGRect(x:0,y:0,width:w,height:h));guard let bytes=paper.data else{return nil}
         made.replace(region:MTLRegionMake2D(0,0,w,h),mipmapLevel:0,withBytes:bytes,bytesPerRow:w*4);return made
     }
-    private static func prepare(_ wall:Int,_ picture:CGImage)->Kit? {
+    private static func prepare(_ wall:Int,_ look:String,_ picture:CGImage,_ old:Kit?)->Kit? {
+        if let old=old,old.wall==wall {return texture(picture).map{Kit(wall:wall,look:look,pipe:old.pipe,picture:$0,map:old.map)}}
         guard let device=device,let url=program(wall),let text=try? String(contentsOf:url,encoding:.utf8),
               let chart=UIImage(contentsOfFile:url.deletingPathExtension().appendingPathExtension("webp").path)?.cgImage,
               let library=try? device.makeLibrary(source:text,options:nil),let map=texture(chart),let still=texture(picture) else{return nil}
         let about=MTLRenderPipelineDescriptor();about.vertexFunction=library.makeFunction(name:"corner");about.fragmentFunction=library.makeFunction(name:"paint");about.colorAttachments[0].pixelFormat = .bgra8Unorm
         guard let pipe=try? device.makeRenderPipelineState(descriptor:about) else{return nil}
-        return Kit(wall:wall,pipe:pipe,picture:still,map:map)
+        return Kit(wall:wall,look:look,pipe:pipe,picture:still,map:map)
     }
-    init(wall:Int,picture:CGImage){
-        self.wall=wall
+    init(wall:Int,look:String,picture:CGImage){
+        self.wall=wall;self.look=look
         super.init(frame:.zero)
         isUserInteractionEnabled=false;alpha=0
         let metal=layer as! CAMetalLayer;metal.device=Self.device;metal.pixelFormat = .bgra8Unorm;metal.framebufferOnly=true;metal.isOpaque=true;metal.colorspace=CGColorSpace(name:CGColorSpace.sRGB)
         for name in [UIApplication.didBecomeActiveNotification,UIApplication.didEnterBackgroundNotification,Notification.Name.NSProcessInfoPowerStateDidChange,ProcessInfo.thermalStateDidChangeNotification,UIAccessibility.reduceMotionStatusDidChangeNotification] {
             NotificationCenter.default.addObserver(self,selector:#selector(changed),name:name,object:nil)
         }
-        if let kept=Self.kept,kept.wall==wall {kit=kept;return}
+        if let kept=Self.kept,kept.wall==wall,kept.look==look {kit=kept;return}
+        ready(picture)
+    }
+    private func ready(_ picture:CGImage){
+        let wall=self.wall,look=self.look,old=Self.kept
         Self.work.async{[weak self] in
-            let made=Self.prepare(wall,picture)
-            DispatchQueue.main.async{guard let made=made else{return};Self.kept=made;self?.kit=made;self?.refresh()}
+            let made=Self.prepare(wall,look,picture,old)
+            DispatchQueue.main.async{guard let made=made,self==nil || self?.look==look else{return};Self.kept=made;self?.kit=made;self?.setNeedsLayout();self?.refresh()}
         }
     }
+    // The same wallpaper in another light, or blurred: the movement goes on.
+    func dress(_ next:String,_ picture:CGImage){guard next != look else{return};look=next;ready(picture)}
     required init?(coder:NSCoder){fatalError()}
     deinit {NotificationCenter.default.removeObserver(self);link?.invalidate()}
     @objc private func changed(){DispatchQueue.main.async{[weak self] in self?.refresh()}}
     override func didMoveToWindow(){super.didMoveToWindow();refresh()}
     override func layoutSubviews(){
         super.layoutSubviews()
-        let metal=layer as! CAMetalLayer,scale=min(window?.screen.scale ?? 3,900/max(bounds.width,1))*Self.quality,size=CGSize(width:(bounds.width*scale).rounded(),height:(bounds.height*scale).rounded())
+        let metal=layer as! CAMetalLayer,scale=min(window?.screen.scale ?? 3,(soft ? 300:900)/max(bounds.width,1))*(soft ? 1:Self.quality),size=CGSize(width:(bounds.width*scale).rounded(),height:(bounds.height*scale).rounded())
         if size.width>0,size.height>0,metal.drawableSize != size {metal.contentsScale=scale;metal.drawableSize=size}
     }
     private func refresh(){
@@ -1415,7 +1475,7 @@ private final class LiveWallpaperView:UIView {
             guard let paper=metal.nextDrawable(),let order=Self.queue?.makeCommandBuffer() else{free(0);return}
             let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=paper.texture;pass.colorAttachments[0].loadAction = .dontCare;pass.colorAttachments[0].storeAction = .store
             guard let pen=order.makeRenderCommandEncoder(descriptor:pass) else{free(0);return}
-            var room=Room(res:SIMD2(Float(paper.texture.width),Float(paper.texture.height)),img:SIMD2(Float(kit.picture.width),Float(kit.picture.height)),t:time,amt:1)
+            var room=Room(res:SIMD2(Float(paper.texture.width),Float(paper.texture.height)),img:SIMD2(Float(kit.picture.width)*(kit.look.hasSuffix("~") ? 2.6:1),Float(kit.picture.height)*(kit.look.hasSuffix("~") ? 2.6:1)),t:time,amt:1)
             pen.setRenderPipelineState(kit.pipe);pen.setFragmentBytes(&room,length:MemoryLayout<Room>.stride,index:0);pen.setFragmentTexture(kit.picture,index:0);pen.setFragmentTexture(kit.map,index:1)
             pen.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);pen.endEncoding();order.addCompletedHandler{done in free(done.gpuEndTime-done.gpuStartTime)};order.present(paper);order.commit()
         }
@@ -1464,6 +1524,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var stableRunEnds:[Bool]=[]
     private let table=UITableView(frame:.zero,style:.plain), header=UIVisualEffectView(effect:nil)
     private var liveWallpaper:LiveWallpaperView?
+    private let wallFrame=UIView()
+    private var wallLeans=false
     var wallpaperRests=false {didSet {liveWallpaper?.paused=wallpaperRests}}
     private let wallpaper=UIImageView(), topGlass=UIVisualEffectView(effect:nil), bottomGlass=UIVisualEffectView(effect:nil)
     private var lastDockHeight:CGFloat=0
@@ -1533,8 +1595,10 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     override func viewDidLoad(){
         super.viewDidLoad()
         view.backgroundColor=UIColor(red:0.88,green:0.92,blue:0.96,alpha:1)
-        wallpaper.translatesAutoresizingMaskIntoConstraints=false;wallpaper.contentMode = .scaleAspectFill;wallpaper.clipsToBounds=true;view.addSubview(wallpaper)
-        NSLayoutConstraint.activate([wallpaper.topAnchor.constraint(equalTo:view.topAnchor),wallpaper.bottomAnchor.constraint(equalTo:view.bottomAnchor),wallpaper.leadingAnchor.constraint(equalTo:view.leadingAnchor),wallpaper.trailingAnchor.constraint(equalTo:view.trailingAnchor)])
+        // The wallpaper may be a little larger than the screen and lean with the hand; its frame cuts what stands out.
+        wallFrame.translatesAutoresizingMaskIntoConstraints=false;wallFrame.clipsToBounds=true;wallFrame.isUserInteractionEnabled=false;view.addSubview(wallFrame)
+        wallpaper.translatesAutoresizingMaskIntoConstraints=false;wallpaper.contentMode = .scaleAspectFill;wallpaper.clipsToBounds=true;wallFrame.addSubview(wallpaper)
+        for (inner,outer) in [(wallFrame,view!),(wallpaper,wallFrame)] {NSLayoutConstraint.activate([inner.topAnchor.constraint(equalTo:outer.topAnchor),inner.bottomAnchor.constraint(equalTo:outer.bottomAnchor),inner.leadingAnchor.constraint(equalTo:outer.leadingAnchor),inner.trailingAnchor.constraint(equalTo:outer.trailingAnchor)])}
         table.translatesAutoresizingMaskIntoConstraints=false;table.backgroundColor = .clear;table.separatorStyle = .none
         table.register(NativeBubbleCell.self,forCellReuseIdentifier:"bubble");table.dataSource=self;table.delegate=self
         table.rowHeight=44;table.estimatedRowHeight=0;table.contentInsetAdjustmentBehavior = .never
@@ -1695,7 +1759,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let dark=data["dark"] as? Bool ?? false
         let wall=(data["wall"] as? NSNumber)?.intValue ?? 0
         let icons=(data["wallIcons"] as? Bool ?? true) ? 1:0
-        let drawn=data["wallDraw"] as? [String:Any] ?? [:],wallpaperKey=drawn.isEmpty ? "\(dark ? "dark":"light")-\(wall)-\(icons)":nativeDrawnWallKey(drawn,wall:wall,dark:dark)
+        let drawn=data["wallDraw"] as? [String:Any] ?? [:],plainWall="\(dark ? "dark":"light")-\(wall)-\(icons)"
+        let softWall=drawn.isEmpty && data["wallBlur"] as? Bool == true,hour=drawn.isEmpty ? data["wallHour"] as? String ?? "":""
+        let wallpaperKey=drawn.isEmpty ? plainWall+(softWall ? "|soft":"")+(hour.isEmpty ? "":"|"+hour):nativeDrawnWallKey(drawn,wall:wall,dark:dark)
         let themeKey=wallpaperKey+"|"+(data["accent"] as? String ?? "")+"|"+(data["theme"] as? String ?? "")+(sway ? "":"|still")
         let themeChanged=themeKey != appearanceKey
         if themeChanged {
@@ -1745,6 +1811,11 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             wallKey=wallpaperKey
             if !drawn.isEmpty,let picture=nativeDrawnWall(drawn,wall:wall,dark:dark) {
                 wallpaper.image=picture;UserDefaults.standard.set(["draw":drawn,"wall":wall,"dark":dark],forKey:"intouch.wall")
+            } else if softWall || !hour.isEmpty {
+                let next=nativePhotoWall(plainWall,hour:hour,soft:softWall)
+                // The hour goes on while one looks: the light changes softly.
+                if hasApplied,!hour.isEmpty {UIView.transition(with:wallpaper,duration:0.8,options:[.transitionCrossDissolve,.allowUserInteraction]){self.wallpaper.image=next}} else {wallpaper.image=next}
+                UserDefaults.standard.removeObject(forKey:"intouch.wall")
             } else {
                 let url=nativeWallpaper(wallpaperKey) ?? nativeWallpaper("\(dark ? "dark":"light")-\(wall)-1")
                 wallpaper.image=url.flatMap{UIImage(contentsOfFile:$0.path)};UserDefaults.standard.removeObject(forKey:"intouch.wall")
@@ -1752,10 +1823,13 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         }
         }
         let living=(data["liveWall"] as? Bool ?? false) && LiveWallpaperView.program(wall) != nil ? wall:0
+        let look=hour+(softWall ? "~":"")
+        lean(data["wallMove"] as? Bool == true && drawn.isEmpty && (31...88).contains(wall) && !(64...81).contains(wall) || data["wallMove"] as? Bool == true && wall==94)
+        if living>0,living==liveWallpaper?.wall,let picture=wallpaper.image?.cgImage {liveWallpaper?.dress(look,picture)}
         if living != (liveWallpaper?.wall ?? 0) {
             liveWallpaper?.removeFromSuperview();liveWallpaper=nil
             if living>0,let picture=wallpaper.image?.cgImage {
-                let moving=LiveWallpaperView(wall:living,picture:picture);moving.paused=wallpaperRests
+                let moving=LiveWallpaperView(wall:living,look:look,picture:picture);moving.paused=wallpaperRests
                 moving.frame=wallpaper.bounds;moving.autoresizingMask=[.flexibleWidth,.flexibleHeight];wallpaper.addSubview(moving);liveWallpaper=moving
             }
         }
@@ -2489,6 +2563,19 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if abs(inputHeight.constant-height)>0.5 {inputHeight.constant=height;UIView.animate(withDuration:0.24,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.view.layoutIfNeeded()})}
         refreshSend()
         draftTimer?.invalidate();draftTimer=Timer.scheduledTimer(withTimeInterval:0.15,repeats:false){[weak self] _ in guard let self=self else{return};self.action?("draft",self.input.text ?? "")}
+    }
+    // The wallpaper leans with the hand, as if it lay behind the glass; the system itself reads the hand and keeps still for those who asked for less motion.
+    private func lean(_ on:Bool){
+        guard on != wallLeans else{return}
+        wallLeans=on;wallpaper.motionEffects.forEach(wallpaper.removeMotionEffect)
+        let move={self.wallpaper.transform=on ? CGAffineTransform(scaleX:1.1,y:1.1):.identity}
+        if hasApplied {UIView.animate(withDuration:0.35,delay:0,options:[.allowUserInteraction,.curveEaseInOut],animations:move)} else {move()}
+        guard on else{return}
+        let both=UIMotionEffectGroup()
+        let across=UIInterpolatingMotionEffect(keyPath:"center.x",type:.tiltAlongHorizontalAxis),along=UIInterpolatingMotionEffect(keyPath:"center.y",type:.tiltAlongVerticalAxis)
+        across.minimumRelativeValue=18.0;across.maximumRelativeValue = -18.0;along.minimumRelativeValue=20.0;along.maximumRelativeValue = -20.0
+        both.motionEffects=[across,along]
+        wallpaper.addMotionEffect(both)
     }
     private var glassTint:UIColor {nativeGlassTint(dark:darkMode,wall:wallNumber)}
     private var sendLit=false,sendTheme=""
