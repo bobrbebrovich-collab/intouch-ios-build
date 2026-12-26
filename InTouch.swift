@@ -1684,7 +1684,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for glass in [topGlass,bottomGlass] {glass.backgroundColor = .clear;glass.effect=material;glass.alpha=1}
         // The bar is a blur; a light tint keeps the name readable when messages pass under it.
         topGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.18):UIColor.white.withAlphaComponent(0.28)
-        bottomGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.22):UIColor.white.withAlphaComponent(0.16)
+        // The dark blur of the system is a grey mist on a black chat: black over it makes it a shade.
+        bottomGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.64):UIColor.white.withAlphaComponent(0.06)
         field.layer.borderColor=UIColor(white:0.38,alpha:0.65).cgColor;replyBar.layer.borderWidth=0
         if wallpaperKey != wallKey {
             wallKey=wallpaperKey

@@ -67,10 +67,6 @@ extension InTouchViewController {
             return
         }
         if Look.part=="live" {
-            step("L programs",4){Look.notes += LiveWallpaperView.lookAll(w)}
-            step("L sheet away",1){w.viewWithTag(4040)?.removeFromSuperview()}
-            step("L webgl",25){self.web.evaluateJavaScript("gls454()",completionHandler:nil)}
-            step("L webgl said",2){self.web.evaluateJavaScript("said454.join('\\n')"){v,e in Look.notes += "WEB "+((v as? String) ?? "\(String(describing:e))")+"\n"}}
             step("L dark bottom",4){js("look('dark');look('fill');look('wall',35)")}
             step("L dark up",4){self.nativeChat?.lookUp()}
             step("L dark down",4){self.nativeChat?.lookFling(5200)}
