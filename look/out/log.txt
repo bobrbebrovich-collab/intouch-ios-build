@@ -1,0 +1,48 @@
+Device already booted, nothing to do.
+
+22:56:26
+Recording started
+com.intouch.look: 18955
+V chat: 3.14 s, main thread 0.20 s
+V play: 4.72 s, main thread 0.45 s
+V faster: 1.26 s, main thread 0.16 s
+V other: 1.66 s, main thread 0.16 s
+V stop: 1.27 s, main thread 0.01 s
+V hold: 2.04 s, main thread 0.28 s
+V slide: 1.26 s, main thread 0.08 s
+V thrown: 1.56 s, main thread 0.08 s
+V hold again: 2.77 s, main thread 0.25 s
+V sent slow: 4.25 s, main thread 0.15 s
+V short touch: 2.54 s, main thread 0.17 s
+V locked sent: 2.13 s, main thread 0.11 s
+V typing: 1.28 s, main thread 0.08 s
+V typed off: 1.05 s, main thread 0.04 s
+V light: 2.05 s, main thread 0.23 s
+V light green: 2.09 s, main thread 0.21 s
+V light hold: 2.14 s, main thread 0.22 s
+V light lock: 1.58 s, main thread 0.12 s
+V light held: 1.26 s, main thread 0.02 s
+V light on: 1.25 s, main thread 0.07 s
+V light sent: 2.11 s, main thread 0.11 s
+MIC 1735552628
+START true
+V real: 7.65 s, main thread 0.06 s
+TAPE 58228 bytes 4.662886740999966 s 00000000000000000000000000000000000000000000000000000000 0000001c667479704d344120
+PLAYS 4.665759637188208
+V real end: 1.39 s, main thread 0.05 s
+DONE
+18955	0	UIKitApplication:com.intouch.look[6559][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 6408
+drwxr-xr-x  6 runner  staff      192 Dec 26 22:58 .
+drwxr-xr-x  9 runner  staff      288 Dec 26 22:40 ..
+-rw-r--r--  1 runner  staff     9864 Dec 26 22:40 devices.txt
+-rw-r--r--  1 runner  staff  2074936 Dec 26 22:58 final.mov
+-rw-r--r--@ 1 runner  staff  1183811 Dec 26 22:58 final.png
+-rw-r--r--  1 runner  staff     1387 Dec 26 22:58 log.txt
