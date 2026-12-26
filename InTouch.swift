@@ -339,6 +339,10 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "tabs" { webTabs = body["on"] as? Bool == true; return }
         if body["type"] as? String == "profileClose" { closeProfile(); return }
         if body["type"] as? String == "tilt" { tilt(body["on"] as? Bool == true); return }
+        if body["type"] as? String == "ownWall" {
+            if let stamp=body["stamp"] as? String,let text=body["data"] as? String,let photo=Data(base64Encoded:text) {nativeKeepOwnWall(stamp,photo)}
+            return
+        }
         if body["type"] as? String == "wallReady" {
             if body["photo"] as? Bool == true {
                 let key=body["key"] as? String ?? "",soft=body["blur"] as? Bool == true,hour=body["hour"] as? String ?? ""
@@ -1254,7 +1258,23 @@ private let nativeSameWallpapers:[String:String]={
     guard let url=Bundle.main.url(forResource:"same",withExtension:"json",subdirectory:"Web/NativeWalls"),let data=try? Data(contentsOf:url) else {return [:]}
     return (try? JSONSerialization.jsonObject(with:data)) as? [String:String] ?? [:]
 }()
+// Photos of one's own for the chats: the page keeps them, the chat has a copy of the one in use.
+private let nativeOwnWalls:URL?={
+    guard let home=try? FileManager.default.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true) else{return nil}
+    let place=home.appendingPathComponent("walls",isDirectory:true);try? FileManager.default.createDirectory(at:place,withIntermediateDirectories:true);return place
+}()
+private func nativeOwnWall(_ stamp:String)->URL? {
+    guard !stamp.isEmpty,stamp.allSatisfy({$0.isNumber}),let file=nativeOwnWalls?.appendingPathComponent(stamp+".jpg"),FileManager.default.fileExists(atPath:file.path) else{return nil}
+    return file
+}
+private func nativeKeepOwnWall(_ stamp:String,_ photo:Data){
+    guard !stamp.isEmpty,stamp.allSatisfy({$0.isNumber}),let place=nativeOwnWalls else{return}
+    let file=place.appendingPathComponent(stamp+".jpg");if FileManager.default.fileExists(atPath:file.path) {return}
+    try? photo.write(to:file,options:.atomic)
+    for old in (try? FileManager.default.contentsOfDirectory(at:place,includingPropertiesForKeys:nil)) ?? [] where old.lastPathComponent != file.lastPathComponent {try? FileManager.default.removeItem(at:old)}
+}
 private func nativeWallpaper(_ key:String)->URL? {
+    if key.hasPrefix("own-") {return nativeOwnWall(String(key.dropFirst(4)))}
     let name=nativeSameWallpapers[key] ?? key
     for type in ["heic","jpg"] {if let url=Bundle.main.url(forResource:name,withExtension:type,subdirectory:"Web/NativeWalls") {return url}}
     return nil
@@ -1759,7 +1779,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let dark=data["dark"] as? Bool ?? false
         let wall=(data["wall"] as? NSNumber)?.intValue ?? 0
         let icons=(data["wallIcons"] as? Bool ?? true) ? 1:0
-        let drawn=data["wallDraw"] as? [String:Any] ?? [:],plainWall="\(dark ? "dark":"light")-\(wall)-\(icons)"
+        let drawn=data["wallDraw"] as? [String:Any] ?? [:],own=data["wallOwn"] as? String ?? "",plainWall=own.isEmpty ? "\(dark ? "dark":"light")-\(wall)-\(icons)":"own-"+own
         let softWall=drawn.isEmpty && data["wallBlur"] as? Bool == true,hour=drawn.isEmpty ? data["wallHour"] as? String ?? "":""
         let wallpaperKey=drawn.isEmpty ? plainWall+(softWall ? "|soft":"")+(hour.isEmpty ? "":"|"+hour):nativeDrawnWallKey(drawn,wall:wall,dark:dark)
         let themeKey=wallpaperKey+"|"+(data["accent"] as? String ?? "")+"|"+(data["theme"] as? String ?? "")+(sway ? "":"|still")
@@ -1817,14 +1837,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 if hasApplied,!hour.isEmpty {UIView.transition(with:wallpaper,duration:0.8,options:[.transitionCrossDissolve,.allowUserInteraction]){self.wallpaper.image=next}} else {wallpaper.image=next}
                 UserDefaults.standard.removeObject(forKey:"intouch.wall")
             } else {
-                let url=nativeWallpaper(wallpaperKey) ?? nativeWallpaper("\(dark ? "dark":"light")-\(wall)-1")
+                let url=nativeWallpaper(plainWall) ?? nativeWallpaper("\(dark ? "dark":"light")-\(wall)-1")
                 wallpaper.image=url.flatMap{UIImage(contentsOfFile:$0.path)};UserDefaults.standard.removeObject(forKey:"intouch.wall")
             }
         }
         }
         let living=(data["liveWall"] as? Bool ?? false) && LiveWallpaperView.program(wall) != nil ? wall:0
         let look=hour+(softWall ? "~":"")
-        lean(data["wallMove"] as? Bool == true && drawn.isEmpty && (31...88).contains(wall) && !(64...81).contains(wall) || data["wallMove"] as? Bool == true && wall==94)
+        lean(data["wallMove"] as? Bool == true && drawn.isEmpty && (wall>=94 || (31...63).contains(wall) || (82...88).contains(wall)))
         if living>0,living==liveWallpaper?.wall,let picture=wallpaper.image?.cgImage {liveWallpaper?.dress(look,picture)}
         if living != (liveWallpaper?.wall ?? 0) {
             liveWallpaper?.removeFromSuperview();liveWallpaper=nil
