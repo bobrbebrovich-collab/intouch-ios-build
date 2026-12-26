@@ -1434,7 +1434,7 @@ private final class NativeVoiceRecorder:NSObject {
 // What stands in place of the message field while a voice message is being recorded: a coloured bar with a bin, the voice as it is heard, and the time.
 private final class NativeVoiceBar:UIView {
     let clock=UILabel(),stop=UIButton(type:.custom),hold=UIButton(type:.custom)
-    private let back=UIView(),window=UIView(),belt=UIView(),fade=CAGradientLayer(),bin=UIImageView()
+    private let back=UIView(),pane=UIView(),belt=UIView(),fade=CAGradientLayer(),bin=UIImageView()
     private var loud:CGFloat=0,half=false,bars:[UIView]=[],locked=false,edge:CGFloat=0
     private let step:CGFloat=5.5
     init(accent:UIColor,cancel:String){
@@ -1444,8 +1444,8 @@ private final class NativeVoiceBar:UIView {
         stop.backgroundColor = .white;stop.layer.cornerRadius=16;stop.accessibilityLabel=cancel;stop.isUserInteractionEnabled=false
         bin.image=UIImage(systemName:"trash.fill",withConfiguration:small);bin.tintColor=accent;bin.contentMode = .center;stop.addSubview(bin)
         hold.tintColor = .white;hold.alpha=0;hold.isUserInteractionEnabled=false;paused(false)
-        fade.startPoint=CGPoint(x:0,y:0.5);fade.endPoint=CGPoint(x:1,y:0.5);fade.colors=[UIColor.clear.cgColor,UIColor.black.cgColor];fade.locations=[0,0.16];window.layer.mask=fade
-        window.addSubview(belt);for v in [window,clock,stop,hold] {back.addSubview(v)}
+        fade.startPoint=CGPoint(x:0,y:0.5);fade.endPoint=CGPoint(x:1,y:0.5);fade.colors=[UIColor.clear.cgColor,UIColor.black.cgColor];fade.locations=[0,0.16];pane.layer.mask=fade
+        pane.addSubview(belt);for v in [pane,clock,stop,hold] {back.addSubview(v)}
     }
     required init?(coder:NSCoder){nil}
     override func layoutSubviews(){
@@ -1453,8 +1453,8 @@ private final class NativeVoiceBar:UIView {
         stop.bounds=CGRect(x:0,y:0,width:32,height:32);stop.center=CGPoint(x:20,y:h/2);bin.frame=stop.bounds;hold.frame=CGRect(x:38,y:0,width:38,height:h);clock.frame=CGRect(x:bounds.width-70,y:0,width:56,height:h);room()
     }
     private func room(){
-        let x:CGFloat=locked ? 78:46;window.frame=CGRect(x:x,y:0,width:max(0,bounds.width-x-66),height:bounds.height)
-        CATransaction.begin();CATransaction.setDisableActions(true);fade.frame=window.bounds;CATransaction.commit();belt.bounds = .zero;belt.center=CGPoint(x:window.bounds.width,y:0)
+        let x:CGFloat=locked ? 78:46;pane.frame=CGRect(x:x,y:0,width:max(0,bounds.width-x-66),height:bounds.height)
+        CATransaction.begin();CATransaction.setDisableActions(true);fade.frame=pane.bounds;CATransaction.commit();belt.bounds = .zero;belt.center=CGPoint(x:pane.bounds.width,y:0)
     }
     // Asked twenty times a second; every second time a new stroke comes in from the right and the rest move on evenly.
     func hear(_ v:CGFloat){
@@ -1466,10 +1466,10 @@ private final class NativeVoiceBar:UIView {
     }
     func paused(_ on:Bool){hold.setImage(UIImage(systemName:on ? "mic.fill":"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:17,weight:.semibold)),for:.normal)}
     // The nearer the finger, the bigger the bin.
-    func slide(_ x:CGFloat){let k=max(0,min(1,-x/105));stop.transform=CGAffineTransform(scaleX:1+0.16*k,y:1+0.16*k);bin.transform=CGAffineTransform(rotationAngle:-0.35*k);window.alpha=1-0.65*k}
+    func slide(_ x:CGFloat){let k=max(0,min(1,-x/105));stop.transform=CGAffineTransform(scaleX:1+0.16*k,y:1+0.16*k);bin.transform=CGAffineTransform(rotationAngle:-0.35*k);pane.alpha=1-0.65*k}
     func lock(){
         locked=true;stop.isUserInteractionEnabled=true;hold.isUserInteractionEnabled=true
-        UIView.animate(withDuration:0.28,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.slide(0);self.hold.alpha=1;self.window.frame.origin.x=78;self.window.frame.size.width=max(0,self.bounds.width-144);self.belt.center.x=self.window.bounds.width}){_ in self.room()}
+        UIView.animate(withDuration:0.28,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.slide(0);self.hold.alpha=1;self.pane.frame.origin.x=78;self.pane.frame.size.width=max(0,self.bounds.width-144);self.belt.center.x=self.pane.bounds.width}){_ in self.room()}
     }
 }
 
