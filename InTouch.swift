@@ -6,6 +6,8 @@ import ObjectiveC.runtime
 import AVFoundation
 import Metal
 import CoreMotion
+import PhotosUI
+import UniformTypeIdentifiers
 import CoreImage
 
 @main
@@ -21,7 +23,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, UIGestureRecognizerDelegate {
+final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, UIGestureRecognizerDelegate, PHPickerViewControllerDelegate {
     private var dialogCancel = "Cancel"
     private var web: WKWebView!
     private var ready = false
@@ -338,6 +340,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "painted",let id=(body["id"] as? NSNumber)?.intValue { webPainted(id); return }
         if body["type"] as? String == "tabs" { webTabs = body["on"] as? Bool == true; return }
         if body["type"] as? String == "profileClose" { closeProfile(); return }
+        if body["type"] as? String == "pickWall" { pickWall(); return }
         if body["type"] as? String == "tilt" { tilt(body["on"] as? Bool == true); return }
         if body["type"] as? String == "ownWall" {
             if let stamp=body["stamp"] as? String,let text=body["data"] as? String,let photo=Data(base64Encoded:text) {nativeKeepOwnWall(stamp,photo)}
@@ -500,6 +503,21 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         }
     }
     private var motion:CMMotionManager?
+    // The system's own gallery, without a menu before it; it needs no permission.
+    private func pickWall(){
+        guard presentedViewController==nil else{return}
+        var wish=PHPickerConfiguration();wish.filter = .images;wish.selectionLimit=1
+        let sheet=PHPickerViewController(configuration:wish);sheet.delegate=self;present(sheet,animated:true)
+    }
+    func picker(_ picker:PHPickerViewController,didFinishPicking results:[PHPickerResult]){
+        picker.dismiss(animated:true)
+        guard let found=results.first?.itemProvider,found.hasItemConformingToTypeIdentifier(UTType.image.identifier) else{return}
+        found.loadDataRepresentation(forTypeIdentifier:UTType.image.identifier){[weak self] data,_ in
+            var text=""
+            if let data,let source=CGImageSourceCreateWithData(data as CFData,nil),let small=CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:3600] as CFDictionary),let photo=UIImage(cgImage:small).jpegData(compressionQuality:0.9) {text=photo.base64EncodedString()}
+            DispatchQueue.main.async{self?.web.callAsyncJavaScript("window.it460Take&&window.it460Take(photo)",arguments:["photo":text],in:nil,in:.page,completionHandler:nil)}
+        }
+    }
     private func tilt(_ on:Bool){
         guard on,!UIAccessibility.isReduceMotionEnabled else{motion?.stopDeviceMotionUpdates();motion=nil;return}
         guard motion==nil else{return}

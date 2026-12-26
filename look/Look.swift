@@ -76,6 +76,8 @@ extension InTouchViewController {
             step("L own blurred",3){js("look('extra',{wall:95,wallOwn:'1700000000001',wallBlur:true,wallMove:true})")}
             step("L tilt",2){js("post({type:'tilt',on:true})")}
             step("L tilt off",1){js("post({type:'tilt',on:false});for(const k of ['wall','wallHour','wallBlur','wallMove','wallOwn','liveWall'])delete extra[k]")}
+            step("L gallery",6){js("post({type:'pickWall'})")}
+            step("L gallery away",2){Look.notes += "GALLERY \(self.presentedViewController.map{String(describing:type(of:$0))} ?? "none")\n";self.presentedViewController?.dismiss(animated:true)}
             step("L file",2){js("file456()")}
             step("L file said",1){self.web.evaluateJavaScript("said456.join('\\n')"){v,e in Look.notes += "FILE "+((v as? String) ?? "\(String(describing:e))")+"\n"}}
             step("L ready",2){js("post({type:'wallReady',wall:1,dark:true,draw:{ground:'#203040',art:5,ink:'#ffffff',alpha:1,way:'line',lang:'de'}})")}
