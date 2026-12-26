@@ -1366,6 +1366,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         if v["done"] as? Bool == true {b.style = .done}
         if act.hasPrefix("drop") {b.tintColor = .systemRed}
         if #available(iOS 26,*),let n=Int(v["badge"] as? String ?? ""),n>0 {var mark=UIBarButtonItem.Badge.count(n);mark.backgroundColor=nav.tintColor;mark.foregroundColor = .white;b.badge=mark}
+        if #available(iOS 26,*) {b.identifier=side} // the same glass turns into the next button, between sections and on the way deeper
         return b
     }
     // The words of the title fade into the next ones; a button is touched only when it is another one.
