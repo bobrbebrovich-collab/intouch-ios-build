@@ -2601,10 +2601,10 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         }
     }
     @objc private func chooseAttachment(){
-        var list:[(String,()->Void)]=[]
-        if UIImagePickerController.isSourceTypeAvailable(.camera){list.append((word("camera","Camera"),{[weak self] in self?.pick(.camera)}))}
-        list.append((word("photos","Photo library"),{[weak self] in self?.pick(.photoLibrary)}))
-        list.append((word("more","More (original chat)"),{[weak self] in self?.action?("legacy","")}))
+        var list:[(String,String,()->Void)]=[]
+        if UIImagePickerController.isSourceTypeAvailable(.camera){list.append((word("camera","Camera"),"camera",{[weak self] in self?.pick(.camera)}))}
+        list.append((word("photos","Photo library"),"photo.on.rectangle",{[weak self] in self?.pick(.photoLibrary)}))
+        list.append((word("more","More (original chat)"),"ellipsis.circle",{[weak self] in self?.action?("legacy","")}))
         let panel=NativePanel(list,cancel:word("cancel","Cancel"),dark:darkMode,accent:accent)
         present(panel,animated:true)
     }
@@ -2630,40 +2630,90 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
 }
 
 
-// Choices on the system's own sheet at the bottom of the screen.
-private final class NativePanel:UIViewController {
-    private let list:[(String,()->Void)],cancel:String,accent:UIColor
-    init(_ list:[(String,()->Void)],cancel:String,dark:Bool,accent:UIColor){
+// Choices on a sheet that lies against the edges of the screen, with the system's own list in it.
+private final class NativePanel:UIViewController,UITableViewDataSource,UITableViewDelegate,UIViewControllerTransitioningDelegate {
+    private let list:[(String,String,()->Void)],cancel:String,accent:UIColor
+    private let table=UITableView(frame:.zero,style:.insetGrouped),grabber=UIView(),row:CGFloat=52
+    init(_ list:[(String,String,()->Void)],cancel:String,dark:Bool,accent:UIColor){
         self.list=list;self.cancel=cancel;self.accent=accent;super.init(nibName:nil,bundle:nil)
-        overrideUserInterfaceStyle=dark ? .dark:.light;modalPresentationStyle = .pageSheet
-        if let sheet=sheetPresentationController {
-            let tall=CGFloat(list.count)*60+100
-            if #available(iOS 16.0,*) {sheet.detents=[.custom{_ in tall}]} else {sheet.detents=[.medium()]}
-            sheet.prefersGrabberVisible=true
-            if #available(iOS 17.0,*) {sheet.traitOverrides.userInterfaceStyle=dark ? .dark:.light}
-            if !nativeHasGlass {sheet.preferredCornerRadius=26}
-        }
+        overrideUserInterfaceStyle=dark ? .dark:.light;modalPresentationStyle = .custom;transitioningDelegate=self
     }
     required init?(coder:NSCoder){fatalError()}
-    private func button(_ title:String,_ bold:Bool,_ tag:Int)->UIButton {
-        let b=UIButton(type:.system);b.setTitle(title,for:.normal);b.tag=tag
-        b.titleLabel?.font = .systemFont(ofSize:18,weight:bold ? .semibold:.medium);b.setTitleColor(bold ? accent:.label,for:.normal)
-        b.backgroundColor=UIColor.label.withAlphaComponent(0.08);b.layer.cornerRadius=18;b.layer.cornerCurve = .continuous
-        b.heightAnchor.constraint(equalToConstant:52).isActive=true;b.addTarget(self,action:#selector(chosen(_:)),for:.touchUpInside)
-        return b
-    }
+    // The grabber, the rows, the way out, and the bottom of the phone.
+    func tall(_ safe:CGFloat)->CGFloat {24+CGFloat(list.count)*row+16+row+max(16,safe)}
     override func viewDidLoad(){
-        super.viewDidLoad()
-        // The sheet takes its light or dark glass from the phone; the chat has a theme of its own, so the ground is painted here.
-        let dark=overrideUserInterfaceStyle == .dark;view.backgroundColor=(dark ? UIColor(red:0.11,green:0.11,blue:0.125,alpha:1):UIColor(red:0.955,green:0.96,blue:0.97,alpha:1)).withAlphaComponent(nativeHasGlass ? 0.92:1)
-        let stack=UIStackView(arrangedSubviews:list.indices.map{button(list[$0].0,false,$0)}+[button(cancel,true,-1)])
-        stack.axis = .vertical;stack.spacing=8;stack.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(stack)
-        if stack.arrangedSubviews.count>1 {stack.setCustomSpacing(14,after:stack.arrangedSubviews[stack.arrangedSubviews.count-2])}
-        NSLayoutConstraint.activate([stack.topAnchor.constraint(equalTo:view.topAnchor,constant:26),stack.leadingAnchor.constraint(equalTo:view.leadingAnchor,constant:16),stack.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-16)])
+        super.viewDidLoad();let dark=overrideUserInterfaceStyle == .dark
+        view.backgroundColor=dark ? UIColor(red:0.11,green:0.11,blue:0.118,alpha:1):.systemGroupedBackground
+        view.layer.cornerRadius=nativeHasGlass ? 34:12;view.layer.cornerCurve = .continuous;view.layer.maskedCorners=[.layerMinXMinYCorner,.layerMaxXMinYCorner];view.clipsToBounds=true
+        table.dataSource=self;table.delegate=self;table.isScrollEnabled=false;table.backgroundColor = .clear;table.rowHeight=row;table.contentInsetAdjustmentBehavior = .never
+        table.sectionHeaderHeight=0;table.sectionFooterHeight=0;table.register(UITableViewCell.self,forCellReuseIdentifier:"row");view.addSubview(table)
+        grabber.backgroundColor = .tertiaryLabel;grabber.layer.cornerRadius=2.5;view.addSubview(grabber)
     }
-    @objc private func chosen(_ b:UIButton){
-        let go=list.indices.contains(b.tag) ? list[b.tag].1:nil
+    override func viewDidLayoutSubviews(){
+        super.viewDidLayoutSubviews();grabber.frame=CGRect(x:view.bounds.midX-18,y:6,width:36,height:5);table.frame=CGRect(x:0,y:24,width:view.bounds.width,height:view.bounds.height-24)
+    }
+    func numberOfSections(in tableView:UITableView)->Int {2}
+    func tableView(_ tableView:UITableView,numberOfRowsInSection section:Int)->Int {section==0 ? list.count:1}
+    func tableView(_ tableView:UITableView,heightForHeaderInSection section:Int)->CGFloat {section==0 ? 0.01:16}
+    func tableView(_ tableView:UITableView,heightForFooterInSection section:Int)->CGFloat {0.01}
+    func tableView(_ tableView:UITableView,viewForHeaderInSection section:Int)->UIView? {UIView()}
+    func tableView(_ tableView:UITableView,viewForFooterInSection section:Int)->UIView? {UIView()}
+    func tableView(_ tableView:UITableView,cellForRowAt at:IndexPath)->UITableViewCell {
+        let cell=tableView.dequeueReusableCell(withIdentifier:"row",for:at);var look=cell.defaultContentConfiguration()
+        if at.section==0 {
+            look.text=list[at.row].0;look.image=UIImage(systemName:list[at.row].1);look.imageProperties.tintColor=accent;look.imageProperties.reservedLayoutSize=CGSize(width:30,height:0)
+            look.imageProperties.preferredSymbolConfiguration=UIImage.SymbolConfiguration(pointSize:19,weight:.regular)
+        } else {look.text=cancel;look.textProperties.color=accent;look.textProperties.alignment = .center;look.textProperties.font = .systemFont(ofSize:17,weight:.semibold)}
+        cell.contentConfiguration=look
+        if overrideUserInterfaceStyle == .dark {cell.backgroundColor=UIColor(red:0.173,green:0.173,blue:0.184,alpha:1)}
+        cell.accessibilityTraits = .button;return cell
+    }
+    func tableView(_ tableView:UITableView,didSelectRowAt at:IndexPath){
+        tableView.deselectRow(at:at,animated:true);let go=at.section==0 ? list[at.row].2:nil
         dismiss(animated:true){go?()}
+    }
+    func presentationController(forPresented presented:UIViewController,presenting:UIViewController?,source:UIViewController)->UIPresentationController? {NativeEdgeSheet(presentedViewController:presented,presenting:presenting)}
+    func animationController(forPresented presented:UIViewController,presenting:UIViewController,source:UIViewController)->UIViewControllerAnimatedTransitioning? {NativeEdgeSlide(up:true)}
+    func animationController(forDismissed dismissed:UIViewController)->UIViewControllerAnimatedTransitioning? {NativeEdgeSlide(up:false)}
+}
+private final class NativeEdgeSlide:NSObject,UIViewControllerAnimatedTransitioning {
+    let up:Bool
+    init(up:Bool){self.up=up}
+    func transitionDuration(using c:UIViewControllerContextTransitioning?)->TimeInterval {up ? 0.42:0.30}
+    func animateTransition(using c:UIViewControllerContextTransitioning){
+        guard let page=c.view(forKey:up ? .to:.from) else{c.completeTransition(false);return}
+        if up {c.containerView.addSubview(page);if let v=c.viewController(forKey:.to){page.frame=c.finalFrame(for:v)};page.layoutIfNeeded();page.transform=CGAffineTransform(translationX:0,y:page.bounds.height)}
+        UIView.animate(withDuration:transitionDuration(using:c),delay:0,usingSpringWithDamping:1,initialSpringVelocity:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:{
+            page.transform=self.up ? .identity:CGAffineTransform(translationX:0,y:page.bounds.height)
+        }){_ in c.completeTransition(!c.transitionWasCancelled)}
+    }
+}
+private final class NativeEdgeSheet:UIPresentationController {
+    private let shade=UIView()
+    override var frameOfPresentedViewInContainerView:CGRect {
+        guard let box=containerView else{return .zero};let tall=(presentedViewController as? NativePanel)?.tall(box.safeAreaInsets.bottom) ?? 300,wide=min(box.bounds.width,560)
+        return CGRect(x:(box.bounds.width-wide)/2,y:box.bounds.height-tall,width:wide,height:tall)
+    }
+    override func presentationTransitionWillBegin(){
+        guard let box=containerView else{return}
+        shade.backgroundColor=UIColor.black.withAlphaComponent(presentedViewController.overrideUserInterfaceStyle == .dark ? 0.42:0.22);shade.frame=box.bounds;shade.autoresizingMask=[.flexibleWidth,.flexibleHeight];shade.alpha=0;box.insertSubview(shade,at:0)
+        shade.addGestureRecognizer(UITapGestureRecognizer(target:self,action:#selector(away)))
+        presentedView?.addGestureRecognizer(UIPanGestureRecognizer(target:self,action:#selector(drag(_:))))
+        presentedViewController.transitionCoordinator?.animate(alongsideTransition:{_ in self.shade.alpha=1})
+    }
+    override func dismissalTransitionWillBegin(){presentedViewController.transitionCoordinator?.animate(alongsideTransition:{_ in self.shade.alpha=0})}
+    override func containerViewDidLayoutSubviews(){super.containerViewDidLayoutSubviews();if let page=presentedView,page.transform.isIdentity {page.frame=frameOfPresentedViewInContainerView}}
+    @objc private func away(){presentedViewController.dismiss(animated:true)}
+    // The sheet goes with the finger: down it leaves, up it only gives a little.
+    @objc private func drag(_ pan:UIPanGestureRecognizer){
+        guard let page=presentedView else{return};let y=pan.translation(in:containerView).y,tall=max(1,page.bounds.height)
+        switch pan.state {
+        case .changed:page.transform=CGAffineTransform(translationX:0,y:y>0 ? y:0);shade.alpha=1-max(0,min(1,y/tall))
+        case .ended,.cancelled:
+            if pan.state == .ended,pan.velocity(in:containerView).y>600 || (y>tall*0.4 && pan.velocity(in:containerView).y > -100) {away();return}
+            UIView.animate(withDuration:0.34,delay:0,usingSpringWithDamping:1,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{page.transform = .identity;self.shade.alpha=1})
+        default:break
+        }
     }
 }
 

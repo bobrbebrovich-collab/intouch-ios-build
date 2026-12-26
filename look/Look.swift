@@ -72,9 +72,14 @@ extension InTouchViewController {
             step("L dark down",4){self.nativeChat?.lookFling(5200)}
             step("L typing",3){self.nativeChat?.lookType("Привет")}
             step("L sent",3){self.nativeChat?.lookSend("Привет")}
+            step("L plus slow",5,0.2){self.nativeChat?.lookPlus()}
+            step("L plus",2){}
+            step("L plus off slow",3,0.2){self.nativeChat?.dismiss(animated:true)}
             step("L pattern bottom",3){js("look('wall',1)")}
             step("L pattern up",3){self.nativeChat?.lookUp()}
             step("L light bottom",4){js("look('light');look('wall',12)");self.nativeChat?.lookFling(5200)}
+            step("L light plus",3){self.nativeChat?.lookPlus()}
+            step("L light plus off",1.5){self.nativeChat?.dismiss(animated:true)}
             step("L light up",4){self.nativeChat?.lookUp()}
             step("L bridge",6){js("look('dark');look('wall',61)");self.nativeChat?.lookFling(5200)}
             step("L end",2){}
