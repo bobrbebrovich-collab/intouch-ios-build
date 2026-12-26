@@ -1,0 +1,13 @@
+/tmp/final.swift:3489:34: error: missing arguments for parameters #3, #4 in call
+3488 |             do {_=try device.makeLibrary(source:text,options:nil)} catch {said+="\(n) FAILED \(error.localizedDescription.prefix(700))\n";continue}
+     |                                  `- error: missing arguments for parameters #3, #4 in call
+/tmp/final.swift:3489:37: error: 'CGImage' is not convertible to 'String'
+3488 |             do {_=try device.makeLibrary(source:text,options:nil)} catch {said+="\(n) FAILED \(error.localizedDescription.prefix(700))\n";continue}
+     |                                     |- error: 'CGImage' is not convertible to 'String'
+An error was encountered processing the command (domain=IXUserPresentableErrorDomain, code=1):
+App installation failed: Unable to Install “InTouch”
+Please try again later.
+final.app is missing its bundle executable. Please check your build settings to make sure that a bundle executable is produced at the path "final.app/InTouch".
+Underlying error (domain=IXUserPresentableErrorDomain, code=1):
+	Unable to Install “InTouch”
+	Please try again later.
