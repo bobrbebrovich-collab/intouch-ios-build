@@ -67,6 +67,8 @@ extension InTouchViewController {
             return
         }
         if Look.part=="live" {
+            step("L file",2){js("file456()")}
+            step("L file said",1){self.web.evaluateJavaScript("said456.join('\\n')"){v,e in Look.notes += "FILE "+((v as? String) ?? "\(String(describing:e))")+"\n"}}
             step("L dark bottom",4){js("look('dark');look('fill');look('wall',35)")}
             step("L dark up",4){self.nativeChat?.lookUp()}
             step("L dark down",4){self.nativeChat?.lookFling(5200)}

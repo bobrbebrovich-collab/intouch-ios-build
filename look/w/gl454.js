@@ -12,3 +12,7 @@ const said454=[];async function gls454(){
   let light=0,moved=0;for(let i=0;i<px[0].length;i+=404){light+=px[0][i];moved+=Math.abs(px[0][i]-px[1][i])>3}const e=gl.getError();said454.push(n+(e||!light?' BAD '+e:' ok')+' moved '+moved+' '+Math.round(performance.now()-t0)+'ms')}catch(e){said454.push(n+' BAD '+e.message)}
   await new Promise(r=>setTimeout(r,10))}
  cv.remove();said454.push('ALL')}
+
+// May a picture that lies beside the page be handed to WebGL, and the same picture inside the page?
+const said456=[];async function file456(){const cv=document.createElement('canvas'),gl=cv.getContext('webgl');gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ for(const [n,src] of [['picture beside the page','w/4d5e6f.webp'],['picture inside the page','data:image/webp;base64,UklGRuIAAABXRUJQVlA4INYAAABwCQCdASo8ADwAPm00lUckIyIhKhzIAIANiWMA1QFBfgGplcR/CX8leRi7S/gBigX2D7QPeB/Vbix3ADeZv1gA6VK0m98ErMYW6anR+UxaFJCEsgAA/ulo+haJbY0/RfebyggQH9e5ZJ2DCr2hcfTnJDw2o05vA9eIJ+BBXTJFpveRwca4sAjHoInzo+xqWHYnllyPZlbnwPXffyP4MNu/FCPGiRMdlJ4o/Vx79i2lM17eLwt/dNfnnYg3i/tvyKO8b1XUTVUtUR5302Yw7xZMa0iEAAAA']])try{const i=new Image();i.src=src;await i.decode();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,i);said456.push(n+' ok '+gl.getError())}catch(e){said456.push(n+' BAD '+e.name+' '+e.message)}said456.push('END')}
