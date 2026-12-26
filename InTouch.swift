@@ -336,6 +336,10 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "painted",let id=(body["id"] as? NSNumber)?.intValue { webPainted(id); return }
         if body["type"] as? String == "tabs" { webTabs = body["on"] as? Bool == true; return }
         if body["type"] as? String == "profileClose" { closeProfile(); return }
+        if body["type"] as? String == "wallReady" {
+            if let draw=body["draw"] as? [String:Any],let wall=(body["wall"] as? NSNumber)?.intValue {let dark=body["dark"] as? Bool == true;nativeWallDesk.async{_=nativeDrawnWall(draw,wall:wall,dark:dark)}}
+            return
+        }
         if body["type"] as? String == "profileState" { webIsChatProfile=body["active"] as? Bool == true;if body["left"] as? Bool == true {dropRetained()};return }
         guard body["type"] as? String == "theme", let value = body["dark"] as? Bool else { return }
         guard dark != value else{return}
@@ -1331,6 +1335,7 @@ private func nativeDrawnWall(_ draw:[String:Any],wall:Int,dark:Bool)->UIImage? {
     nativeDrawnWalls.setObject(picture,forKey:key);return picture
 }
 // The wallpaper of the last chat is put together at the start of the app, so the first chat opens with it at once.
+private let nativeWallDesk=DispatchQueue(label:"intouch.wall",qos:.utility)
 private func nativeWarmWall(){
     guard let kept=UserDefaults.standard.dictionary(forKey:"intouch.wall"),let draw=kept["draw"] as? [String:Any],let wall=kept["wall"] as? Int,let dark=kept["dark"] as? Bool else{return}
     DispatchQueue.global(qos:.userInitiated).async{_=nativeDrawnWall(draw,wall:wall,dark:dark)}
