@@ -947,9 +947,9 @@ private struct NativeBubbleLayout {
         var vr=CGRect.zero
         if !m.voice.isEmpty {
             // Longer words, a longer wave.
-            bw=min(maxBubble,max(200+CGFloat(min(m.secs,60))*0.9,quoteH>0 ? 205:0));bh=quoteH+52
+            bw=min(maxBubble,max(118+6*CGFloat(max(12,min(32,(4+m.secs*5).rounded()))),quoteH>0 ? 205:0));bh=quoteH+62
             if quoteH>0 {qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
-            vr=CGRect(x:0,y:quoteH,width:bw,height:52);mr=CGRect(x:bw-10-timeW,y:bh-22,width:timeW,height:16)
+            vr=CGRect(x:0,y:quoteH,width:bw,height:62);mr=CGRect(x:bw-11-timeW,y:bh-25,width:timeW,height:16)
         } else if let img=photo {
             // The whole picture is shown: a tall one gets narrower instead of losing its top and bottom.
             let limit=min(maxBubble,min(242,w*0.67)),iw=max(1,img.width),ih=max(1,img.height)
@@ -1235,6 +1235,8 @@ private final class NativeBubbleCell:UITableViewCell {
         let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
+        timeLabel.alpha=1;tick.alpha=1
+        voice.heard={[weak self] on,soft in guard let self=self else{return};let f={self.timeLabel.alpha=on ? 0:1;self.tick.alpha=on ? 0:1};if soft {UIView.animate(withDuration:0.2,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:f)} else {f()}}
         voice.isHidden=m.voice.isEmpty;if !m.voice.isEmpty {voice.set(m,ink:stableInk,accent:m.mine && (lit || wash.count>1) ? .white:stableAccent)}
         bodyLabel.isHidden=m.text.isEmpty && (shown || !m.voice.isEmpty);metaPill.isHidden = !shown || !m.text.isEmpty
         timeLabel.font=metaPill.isHidden ? NativeBubbleLayout.timeFont:NativeBubbleLayout.photoTimeFont
@@ -1334,15 +1336,18 @@ private final class NativeVoicePlayer:NSObject,AVAudioPlayerDelegate {
     private(set) var key=""
     var going:Bool {player?.isPlaying == true}
     func place(_ k:String)->Double {if k==key,let p=player,p.duration>0 {return p.currentTime/p.duration};return left[k] ?? 0}
+    private var pace:Float=1
+    var paceText:String {pace==1 ? "1x":pace==1.5 ? "1.5x":"2x"}
+    func faster(){pace=pace==1 ? 1.5:pace==1.5 ? 2:1;player?.rate=pace;say()}
     private func say(){NotificationCenter.default.post(name:Self.moved,object:nil)}
     func toggle(_ k:String){
         if k==key,let p=player {if p.isPlaying {pause()} else {begin()};return}
         stop();guard let url=NativeVoices.file(k),let p=try? AVAudioPlayer(contentsOf:url) else{return}
-        player=p;key=k;p.delegate=self;p.prepareToPlay();if let at=left[k] {p.currentTime=at*p.duration};begin()
+        player=p;key=k;p.delegate=self;p.enableRate=true;p.prepareToPlay();p.rate=pace;if let at=left[k] {p.currentTime=at*p.duration};begin()
     }
     private func begin(){
         let s=AVAudioSession.sharedInstance();try? s.setCategory(.playback,mode:.spokenAudio);try? s.setActive(true)
-        guard player?.play()==true else{stop();return}
+        player?.rate=pace;guard player?.play()==true else{stop();return}
         if link==nil {link=CADisplayLink(target:self,selector:#selector(beat));link?.add(to:.main,forMode:.common)};say()
     }
     private func pause(){player?.pause();rest();say()}
@@ -1355,46 +1360,58 @@ private final class NativeVoicePlayer:NSObject,AVAudioPlayerDelegate {
 private final class NativeVoiceView:UIView {
     private let sign=UIImageView(),quiet=CAShapeLayer(),loud=CAShapeLayer(),cut=CALayer(),length=UILabel()
     private var key="",wave="",secs=0.0,drawn="",on=false
-    private let lines=CGRect(x:46,y:12,width:0,height:28),right:CGFloat=64
+    private let lines=CGRect(x:48,y:12,width:0,height:38),right:CGFloat=68,pace=UILabel()
+    // The speed stands where the time of the message is, for as long as the voice is being heard.
+    var heard:((Bool,Bool)->Void)?
     override init(frame:CGRect){
         super.init(frame:frame);isUserInteractionEnabled=false
-        sign.contentMode = .center;sign.frame=CGRect(x:6,y:6,width:36,height:40);addSubview(sign)
-        length.font = .monospacedDigitSystemFont(ofSize:13,weight:.medium);length.textAlignment = .right;addSubview(length)
+        sign.contentMode = .center;sign.frame=CGRect(x:8,y:11,width:34,height:40);addSubview(sign)
+        pace.font = .monospacedDigitSystemFont(ofSize:12,weight:.bold);pace.textAlignment = .center;pace.layer.cornerRadius=10;pace.clipsToBounds=true;pace.alpha=0;addSubview(pace)
+        length.font = .monospacedDigitSystemFont(ofSize:13.5,weight:.semibold);length.textAlignment = .right;addSubview(length)
         cut.backgroundColor=UIColor.black.cgColor;cut.anchorPoint = .zero;loud.mask=cut;layer.addSublayer(quiet);layer.addSublayer(loud);isAccessibilityElement=true;accessibilityTraits = .button
         NotificationCenter.default.addObserver(self,selector:#selector(moved),name:NativeVoicePlayer.moved,object:nil)
     }
     required init?(coder:NSCoder){nil}
     func set(_ m:NativeMessage,ink:UIColor,accent:UIColor){
-        key=m.voice;wave=m.wave;secs=m.secs;sign.tintColor=accent;length.textColor=ink
-        CATransaction.begin();CATransaction.setDisableActions(true);loud.fillColor=accent.cgColor;self.quiet.fillColor=ink.withAlphaComponent(0.36).cgColor;CATransaction.commit()
-        turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,false);draw();show()
+        key=m.voice;wave=m.wave;secs=m.secs;sign.tintColor=accent;length.textColor=ink;pace.textColor=ink;pace.backgroundColor=ink.withAlphaComponent(0.2)
+        CATransaction.begin();CATransaction.setDisableActions(true);loud.fillColor=accent.cgColor;self.quiet.fillColor=ink.withAlphaComponent(0.38).cgColor;CATransaction.commit()
+        turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,false);pill(false);draw();show()
+    }
+    // A triangle with very round corners, of our own.
+    static let go:UIImage={UIGraphicsImageRenderer(size:CGSize(width:24,height:26)).image{_ in let p=UIBezierPath();p.move(to:CGPoint(x:6,y:6.5));p.addLine(to:CGPoint(x:18.5,y:13));p.addLine(to:CGPoint(x:6,y:19.5));p.close();p.lineWidth=7;p.lineJoinStyle = .round;UIColor.black.set();p.stroke();p.fill()}.withRenderingMode(.alwaysTemplate)}()
+    private func pill(_ soft:Bool){
+        let on=NativeVoicePlayer.shared.key==key && !key.isEmpty,t=NativeVoicePlayer.shared.paceText;if pace.text != t {pace.text=t}
+        guard (pace.alpha>0.5) != on || !soft else{return};heard?(on,soft)
+        let f={self.pace.alpha=on ? 1:0;self.pace.transform=on ? .identity:CGAffineTransform(scaleX:0.6,y:0.6)}
+        if soft {UIView.animate(withDuration:0.22,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:f)} else {f()}
     }
     private func turn(_ now:Bool,_ soft:Bool){
         guard now != on || sign.image==nil else{return};on=now
-        let next=UIImage(systemName:now ? "pause.fill":"play.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:23,weight:.semibold))
+        let next=now ? UIImage(systemName:"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:23,weight:.semibold)):Self.go
         if soft && !UIAccessibility.isReduceMotionEnabled {UIView.transition(with:sign,duration:0.2,options:[.transitionCrossDissolve,.allowUserInteraction],animations:{self.sign.image=next})} else {sign.image=next}
     }
-    override func layoutSubviews(){super.layoutSubviews();length.frame=CGRect(x:bounds.width-right,y:8,width:right-12,height:17);draw();show()}
+    override func layoutSubviews(){super.layoutSubviews();length.frame=CGRect(x:bounds.width-right,y:13,width:right-14,height:17);let c=pace.transform;pace.transform = .identity;pace.frame=CGRect(x:bounds.width-52,y:34,width:42,height:20);pace.transform=c;draw();show()}
     // Thick rounded strokes, as high as the voice was loud.
     private func draw(){
         let w=bounds.width-lines.minX-right,mark="\(wave)|\(w)";guard w>20,mark != drawn else{return};drawn=mark
-        let n=max(8,Int(w/5)),v=wave.unicodeScalars.map{CGFloat(Int(String($0),radix:32) ?? 0)/31},p=UIBezierPath()
+        let n=max(8,Int((w+3)/6)),v=wave.unicodeScalars.map{CGFloat(Int(String($0),radix:32) ?? 0)/31},p=UIBezierPath()
         for i in 0..<n {
             var level:CGFloat=0
             if !v.isEmpty {let a=i*v.count/n,b=max(a+1,(i+1)*v.count/n);level=v[a..<min(b,v.count)].max() ?? 0}
-            let h=max(3,level*lines.height);p.append(UIBezierPath(roundedRect:CGRect(x:lines.minX+CGFloat(i)*w/CGFloat(n),y:lines.midY-h/2,width:3,height:h),cornerRadius:1.5))
+            let h=max(3,level*lines.height);p.append(UIBezierPath(roundedRect:CGRect(x:lines.minX+CGFloat(i)*6,y:lines.midY-h/2,width:3,height:h),cornerRadius:1.5))
         }
         CATransaction.begin();CATransaction.setDisableActions(true);quiet.path=p.cgPath;loud.path=p.cgPath;CATransaction.commit()
     }
     private func show(){
         let p=NativeVoicePlayer.shared.place(key),w=bounds.width-lines.minX-right
-        CATransaction.begin();CATransaction.setDisableActions(true);cut.bounds=CGRect(x:0,y:0,width:lines.minX+w*CGFloat(p),height:max(1,bounds.height));CATransaction.commit()
+        CATransaction.begin();CATransaction.setDisableActions(true);cut.bounds=CGRect(x:0,y:0,width:p>0 || NativeVoicePlayer.shared.key==key ? lines.minX+w*CGFloat(p):bounds.width,height:max(1,bounds.height));CATransaction.commit()
         length.text=NativeVoices.clock(p>0 ? secs*p:secs);alpha=key=="wait:" ? 0.6:1;accessibilityValue=length.text
     }
-    @objc private func moved(){guard !isHidden,!key.isEmpty else{return};turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,true);show()}
+    @objc private func moved(){guard !isHidden,!key.isEmpty else{return};turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,true);pill(true);show()}
     // A touch on the wave goes to that place, anywhere else it plays or stops.
     func tap(_ at:CGPoint){
         let w=bounds.width-lines.minX-right,player=NativeVoicePlayer.shared
+        if player.key==key,at.x>bounds.width-right+4 {player.faster();return}
         if player.key==key,at.x>lines.minX-4,at.x<lines.minX+w+4 {player.seek(key,Double((at.x-lines.minX)/max(1,w)))} else {player.toggle(key)}
     }
 }

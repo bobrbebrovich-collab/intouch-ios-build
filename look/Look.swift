@@ -91,6 +91,7 @@ extension InTouchViewController {
             var tape:NativeVoiceRecorder?
             step("V chat",3){js("look('dark');look('voices')")}
             step("V play",2.2){self.nativeChat?.lookVoice(1)}
+            step("V faster",1.2){NativeVoicePlayer.shared.faster()}
             step("V other",1.5){self.nativeChat?.lookVoice(2)}
             step("V stop",1.2){self.nativeChat?.lookVoice(2)}
             step("V hold",1.8){NativeVoiceRecorder.pretend=true;self.nativeChat?.lookMic(0)}
