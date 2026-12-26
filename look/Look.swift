@@ -113,14 +113,14 @@ extension InTouchViewController {
             return
         }
         if Look.part=="web" {
-            step("G pill",2){js("look('light');look('wall',12);look('days')")}
+            step("G pill",3){js("look('light');look('wall',12);look('days')")}
+            step("G pill dark",3){js("look('dark');look('wall',1)")}
             step("G list",2){js("look('list')")}
-            step("G light",3){js("glass458(0)")}
-            step("G said",1){self.web.evaluateJavaScript("said458"){v,e in Look.notes += "GLASS "+((v as? String) ?? "\(String(describing:e))")+"\n"}}
-            step("G slide",3){js("slide458()")}
-            step("G dark",3){js("glass458(1)")}
-            step("G dark slide",3){js("slide458()")}
-            step("G end",1){}
+            step("G light",4){js("page458(0)")}
+            step("G light turn",4){js("turn458()")}
+            step("G dark",4){js("page458(1,1)")}
+            step("G dark turn",4){js("turn458()")}
+            step("G end",2){}
             return
         }
         if Look.part=="files" {step("F",2){};step("F end",1){};return}
