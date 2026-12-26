@@ -1,16 +1,34 @@
-11:40:32
-com.intouch.look: 16832
+12:10:14
 Recording started
-G pill: 3.21 s, main thread 1.03 s
-G pill dark: 3.14 s, main thread 0.45 s
-G list: 2.07 s, main thread 0.18 s
-G light: 4.13 s, main thread 0.20 s
-G light turn: 4.20 s, main thread 0.13 s
-G dark: 4.20 s, main thread 0.15 s
-G dark turn: 4.20 s, main thread 0.13 s
-G end: 2.07 s, main thread 0.00 s
+com.intouch.look: 17501
+L file: 2.06 s, main thread 0.04 s
+FILE own picture read back 255 stream function
+picture beside the page BAD SecurityError The operation is insecure.
+picture inside the page ok 0
+END
+L file said: 1.05 s, main thread 0.02 s
+L ready: 2.09 s, main thread 0.00 s
+L words: 5.25 s, main thread 0.43 s
+L words off: 2.06 s, main thread 0.19 s
+L no words: 1.02 s, main thread 0.02 s
+L dark bottom: 4.20 s, main thread 0.42 s
+L dark up: 4.22 s, main thread 0.11 s
+L dark down: 4.16 s, main thread 0.23 s
+L typing: 3.24 s, main thread 0.19 s
+L sent: 3.26 s, main thread 0.33 s
+L plus slow: 5.13 s, main thread 0.30 s
+L plus: 2.10 s, main thread 0.07 s
+L plus off slow: 3.13 s, main thread 0.13 s
+L pattern bottom: 3.13 s, main thread 0.16 s
+L pattern up: 3.16 s, main thread 0.11 s
+L light bottom: 4.17 s, main thread 0.41 s
+L light plus: 3.15 s, main thread 0.04 s
+L light plus off: 1.57 s, main thread 0.02 s
+L light up: 4.14 s, main thread 0.10 s
+L bridge: 6.29 s, main thread 0.47 s
+L end: 2.08 s, main thread 0.00 s
 DONE
-16832	0	UIKitApplication:com.intouch.look[fd7c][rb-legacy]
+17501	0	UIKitApplication:com.intouch.look[c3e8][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -18,10 +36,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 3360
-drwxr-xr-x  6 runner  staff      192 Dec 26 11:42 .
-drwxr-xr-x  9 runner  staff      288 Dec 26 11:28 ..
--rw-r--r--  1 runner  staff     9864 Dec 26 11:28 devices.txt
--rw-r--r--  1 runner  staff  1295427 Dec 26 11:42 final.mov
--rw-r--r--@ 1 runner  staff   404557 Dec 26 11:42 final.png
--rw-r--r--  1 runner  staff      592 Dec 26 11:42 log.txt
+total 13816
+drwxr-xr-x  6 runner  staff      192 Dec 26 12:12 .
+drwxr-xr-x  9 runner  staff      288 Dec 26 11:58 ..
+-rw-r--r--  1 runner  staff     9864 Dec 26 11:58 devices.txt
+-rw-r--r--  1 runner  staff  6396583 Dec 26 12:12 final.mov
+-rw-r--r--@ 1 runner  staff   657168 Dec 26 12:12 final.png
+-rw-r--r--  1 runner  staff     1307 Dec 26 12:12 log.txt
