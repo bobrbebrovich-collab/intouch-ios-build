@@ -1,35 +1,3 @@
-InTouch.swift:1437:31: error: overriding property must be as accessible as its enclosing type
-1435 | private final class NativeVoiceBar:UIView {
-1436 |     let clock=UILabel(),stop=UIButton(type:.custom),hold=UIButton(type:.custom)
-1437 |     private let back=UIView(),window=UIView(),belt=UIView(),fade=CAGradientLayer(),bin=UIImageView()
-     |                               `- error: overriding property must be as accessible as its enclosing type
-1438 |     private var loud:CGFloat=0,half=false,bars:[UIView]=[],locked=false,edge:CGFloat=0
-1439 |     private let step:CGFloat=5.5
-
-/Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIView.h:227:55: note: overridden declaration is here
-225 | @property(nullable, nonatomic,readonly) UIView       *superview;
-226 | @property(nonatomic,readonly,copy) NSArray<__kindof UIView *> *subviews;
-227 | @property(nullable, nonatomic,readonly) UIWindow     *window;
-    |                                                       `- note: overridden declaration is here
-228 | 
-229 | - (void)removeFromSuperview;
-
-InTouch.swift:1437:31: error: property 'window' with type 'UIView' cannot override a property with type 'UIWindow?'
-1435 | private final class NativeVoiceBar:UIView {
-1436 |     let clock=UILabel(),stop=UIButton(type:.custom),hold=UIButton(type:.custom)
-1437 |     private let back=UIView(),window=UIView(),belt=UIView(),fade=CAGradientLayer(),bin=UIImageView()
-     |                               `- error: property 'window' with type 'UIView' cannot override a property with type 'UIWindow?'
-1438 |     private var loud:CGFloat=0,half=false,bars:[UIView]=[],locked=false,edge:CGFloat=0
-1439 |     private let step:CGFloat=5.5
-
-/Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIView.h:227:55: note: attempt to override property here
-225 | @property(nullable, nonatomic,readonly) UIView       *superview;
-226 | @property(nonatomic,readonly,copy) NSArray<__kindof UIView *> *subviews;
-227 | @property(nullable, nonatomic,readonly) UIWindow     *window;
-    |                                                       `- note: attempt to override property here
-228 | 
-229 | - (void)removeFromSuperview;
-
 InTouch.swift:1409:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
 1407 |         let s=AVAudioSession.sharedInstance()
 1408 |         do {
@@ -40,3 +8,51 @@ InTouch.swift:1409:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: rena
 1411 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
 
 [#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+out/InTouch:
+Load command 56
+      cmd LC_BUILD_VERSION
+  cmdsize 24
+ platform IOS
+    minos 15.0
+      sdk 26.0
+   ntools 0
+out/InTouch:
+	/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 9126.2.4)
+	/System/Library/Frameworks/WebKit.framework/WebKit (compatibility version 1.0.0, current version 623.1.14)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+	/System/Library/Frameworks/AVFAudio.framework/AVFAudio (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/Contacts.framework/Contacts (compatibility version 0.0.0, current version 3804.255.31)
+	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 4201.0.0)
+	/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics (compatibility version 64.0.0, current version 1965.2.3)
+	/System/Library/Frameworks/CoreImage.framework/CoreImage (compatibility version 1.0.0, current version 7.0.0)
+	/System/Library/Frameworks/CoreMotion.framework/CoreMotion (compatibility version 1.0.0, current version 3064.0.10)
+	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 4201.0.0)
+	/System/Library/Frameworks/ImageIO.framework/ImageIO (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/Metal.framework/Metal (compatibility version 1.0.0, current version 370.64.2)
+	/System/Library/Frameworks/PhotosUI.framework/PhotosUI (compatibility version 1.0.0, current version 822.0.140)
+	/System/Library/Frameworks/QuartzCore.framework/QuartzCore (compatibility version 1.2.0, current version 1193.47.2)
+	/System/Library/Frameworks/Security.framework/Security (compatibility version 1.0.0, current version 61901.60.40)
+	/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2000.67.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/usr/lib/swift/libswiftAVFoundation.dylib (compatibility version 1.0.0, current version 2395.6.1, weak)
+	/usr/lib/swift/libswiftCore.dylib (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/swift/libswiftCoreAudio.dylib (compatibility version 1.0.0, current version 411.255.0, weak)
+	/usr/lib/swift/libswiftCoreFoundation.dylib (compatibility version 1.0.0, current version 120.100.0)
+	/usr/lib/swift/libswiftCoreImage.dylib (compatibility version 1.0.0, current version 2.2.0, weak)
+	/usr/lib/swift/libswiftCoreLocation.dylib (compatibility version 1.0.0, current version 53.0.0, weak)
+	/usr/lib/swift/libswiftCoreMIDI.dylib (compatibility version 1.0.0, current version 6.0.0, weak)
+	/usr/lib/swift/libswiftCoreMedia.dylib (compatibility version 1.0.0, current version 3290.6.1, weak)
+	/usr/lib/swift/libswiftDarwin.dylib (compatibility version 1.0.0, current version 347.40.2, weak)
+	/usr/lib/swift/libswiftDispatch.dylib (compatibility version 1.0.0, current version 56.0.0)
+	/usr/lib/swift/libswiftMetal.dylib (compatibility version 1.0.0, current version 370.64.2, weak)
+	/usr/lib/swift/libswiftOSLog.dylib (compatibility version 1.0.0, current version 10.0.0, weak)
+	/usr/lib/swift/libswiftObjectiveC.dylib (compatibility version 1.0.0, current version 951.1.0)
+	/usr/lib/swift/libswiftQuartzCore.dylib (compatibility version 1.0.0, current version 5.0.0)
+	/usr/lib/swift/libswiftUniformTypeIdentifiers.dylib (compatibility version 1.0.0, current version 879.2.4)
+	/usr/lib/swift/libswiftXPC.dylib (compatibility version 1.0.0, current version 105.0.14, weak)
+	/usr/lib/swift/libswiftos.dylib (compatibility version 1.0.0, current version 1076.40.2, weak)
+	/usr/lib/swift/libswiftsimd.dylib (compatibility version 1.0.0, current version 23.0.0, weak)
+	/usr/lib/swift/libswiftUIKit.dylib (compatibility version 1.0.0, current version 1.0.0)
+	/usr/lib/swift/libswiftCoreGraphics.dylib (compatibility version 1.0.0, current version 1.0.0)
+	/usr/lib/swift/libswiftFoundation.dylib (compatibility version 1.0.0, current version 1.0.0)
+	/usr/lib/swift/libswiftPhotosUI.dylib (compatibility version 1.0.0, current version 822.0.140)
