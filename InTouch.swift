@@ -63,6 +63,8 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         config.mediaTypesRequiringUserActionForPlayback = []
         config.defaultWebpagePreferences.preferredContentMode = .mobile
         config.applicationNameForUserAgent = "InTouchNative/400"
+        // The page's own buttons may ask for the system's glass (iOS 26 and later) through this switch.
+        if nativeHasGlass,config.preferences.responds(to:NSSelectorFromString("_setUseSystemAppearance:")) {config.preferences.setValue(true,forKey:"useSystemAppearance")}
         config.userContentController.addUserScript(WKUserScript(source: Self.languageScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let bridge = """
         (() => {
@@ -1631,7 +1633,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let guide=floorGuide;view.addLayoutGuide(guide)
         liveEdges=[guide.topAnchor.constraint(equalTo:view.keyboardLayoutGuide.topAnchor),header.bottomAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor,constant:48)]
         // The pill is as wide as the name and the status need, in the middle of the screen.
-        let roomy=crest.widthAnchor.constraint(greaterThanOrEqualToConstant:172);roomy.priority = .defaultHigh
+        let roomy=crest.widthAnchor.constraint(greaterThanOrEqualToConstant:204);roomy.priority = .defaultHigh
         NSLayoutConstraint.activate(liveEdges+[guide.leadingAnchor.constraint(equalTo:view.leadingAnchor),guide.widthAnchor.constraint(equalToConstant:0),guide.heightAnchor.constraint(equalToConstant:0)])
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo:view.topAnchor),header.leadingAnchor.constraint(equalTo:view.leadingAnchor),header.trailingAnchor.constraint(equalTo:view.trailingAnchor),
