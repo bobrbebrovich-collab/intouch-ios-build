@@ -69,19 +69,18 @@ extension InTouchViewController {
         if Look.part=="live" {
             step("L programs",4){Look.notes += LiveWallpaperView.lookAll(w)}
             step("L sheet away",1){w.viewWithTag(4040)?.removeFromSuperview()}
-            step("L swipe held",2.2){chat.lookSwipe([20,50,90,120,110,90],-150)}
-            step("L swipe out",2.2){chat.lookSwipe([20,50,90,130,170],420)}
-            step("L open",2){js("look('open')")}
-            step("L swipe fast",2.2){self.nativeChat?.lookSwipe([20,60,120],2200)}
-            step("L open again",2){js("look('open')")}
-            step("L sea",6){js("look('dark');look('fill');look('wall',35)")}
-            step("L rest",3){}
-            step("L fling",3){self.nativeChat?.lookFling(-2500)}
-            step("L typing",2){self.nativeChat?.lookType("Привет")}
-            step("L rays",5){js("look('wall',62)")}
-            step("L storm",7){js("look('light');look('wall',49)")}
-            step("L pattern",2){js("look('wall',1)")}
-            step("L sea again",3){js("look('wall',35)")}
+            step("L webgl",25){self.web.evaluateJavaScript("gls454()",completionHandler:nil)}
+            step("L webgl said",2){self.web.evaluateJavaScript("said454.join('\\n')"){v,e in Look.notes += "WEB "+((v as? String) ?? "\(String(describing:e))")+"\n"}}
+            step("L dark bottom",4){js("look('dark');look('fill');look('wall',35)")}
+            step("L dark up",4){self.nativeChat?.lookUp()}
+            step("L dark down",4){self.nativeChat?.lookFling(5200)}
+            step("L typing",3){self.nativeChat?.lookType("Привет")}
+            step("L sent",3){self.nativeChat?.lookSend("Привет")}
+            step("L pattern bottom",3){js("look('wall',1)")}
+            step("L pattern up",3){self.nativeChat?.lookUp()}
+            step("L light bottom",4){js("look('light');look('wall',12)");self.nativeChat?.lookFling(5200)}
+            step("L light up",4){self.nativeChat?.lookUp()}
+            step("L bridge",6){js("look('dark');look('wall',61)");self.nativeChat?.lookFling(5200)}
             step("L end",2){}
             return
         }

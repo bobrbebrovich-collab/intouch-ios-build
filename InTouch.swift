@@ -246,7 +246,6 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         setKeyboardViewport(position)
     }
     @objc private func keyboardWillChange(_ n: Notification) {
-        LiveWallpaperView.hold(0.55)
         guard nativeChat == nil else { return }
         guard updateInset(n) else { return }
         guard abs(lastTarget - keyboardInset) > 0.5 else { return }
@@ -495,7 +494,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         guard !nativeSuppressed else { return }
         if let chat = nativeChat, chat.chatID == id { chat.apply(body); return }
         if let chat=retainedProfileChat,chat.chatID==id {
-            retainedProfileChat=nil;LiveWallpaperView.hold(0.5);chat.wallpaperRests=false;nativeChat=chat;profileReturnPending=false;profileTransitionRunning=true
+            retainedProfileChat=nil;chat.wallpaperRests=false;nativeChat=chat;profileReturnPending=false;profileTransitionRunning=true
             chatUnderlay=savedListUnderlay;chatUnderlay?.isHidden=false;savedListUnderlay=nil;pendingUnderlay=nil
             chat.apply(body)
             if profilePopInProgress {profilePopInProgress=false;UIView.performWithoutAnimation{self.view.sendSubviewToBack(self.web);self.view.bringSubviewToFront(chat.view);chat.view.transform = .identity;self.web.transform = .identity};profileTransitionRunning=false;return}
@@ -568,7 +567,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             chatUnderlay?.transform=CGAffineTransform(translationX:-width*0.24,y:0)
             chat.view.alpha=0;UIView.animate(withDuration:0.2){chat.view.alpha=1}
         } else if !UIAccessibility.isReduceMotionEnabled {
-            LiveWallpaperView.hold(0.65);chat.view.transform = CGAffineTransform(translationX:width,y:0)
+            chat.view.transform = CGAffineTransform(translationX:width,y:0)
             let animator = UIViewPropertyAnimator(duration:0.42,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)) {
                 chat.view.transform = .identity
                 self.chatUnderlay?.transform = CGAffineTransform(translationX:-width*0.24,y:0)
@@ -731,13 +730,12 @@ private let nativeHasGlass:Bool={
     return false
 }()
 // The system's own soft blur under the bars: it follows the bar and dies away without a line.
-private func nativeSoftEdges(_ list:UIScrollView,top:UIView,bottom:UIView)->Bool {
+private func nativeSoftEdges(_ list:UIScrollView,top:UIView)->Bool {
     #if compiler(>=6.2)
     if #available(iOS 26.0,*) {
-        list.topEdgeEffect.style = .soft;list.bottomEdgeEffect.style = .soft
-        for (bar,edge) in [(top,UIRectEdge.top),(bottom,UIRectEdge.bottom)] {
-            let tie=UIScrollEdgeElementContainerInteraction();tie.scrollView=list;tie.edge=edge;bar.addInteraction(tie)
-        }
+        // Below, the system takes its shade away as soon as the last message is reached: there the chat has its own, always the same.
+        list.topEdgeEffect.style = .soft;list.bottomEdgeEffect.isHidden=true
+        let tie=UIScrollEdgeElementContainerInteraction();tie.scrollView=list;tie.edge = .top;top.addInteraction(tie)
         return true
     }
     #endif
@@ -1296,9 +1294,6 @@ private final class LiveWallpaperView:UIView {
     private struct Kit {let wall:Int,pipe:MTLRenderPipelineState,picture:MTLTexture,map:MTLTexture}
     private static let device=MTLCreateSystemDefaultDevice(),queue=device?.makeCommandQueue(),work=DispatchQueue(label:"intouch.live",qos:.userInitiated)
     private static var kept:Kit?,clock:Double=0
-    // Lists, typing, sending and the keyboard come first: the picture stands still for them and then starts again softly.
-    private static var hush:CFTimeInterval=0
-    static func hold(_ seconds:CFTimeInterval){hush=max(hush,CACurrentMediaTime()+seconds)}
     // The drawing is ordered beside the main thread, never on it, and one picture at a time.
     private static let desk=DispatchQueue(label:"intouch.live.draw",qos:.userInitiated)
     private static var quality:CGFloat=1
@@ -1347,16 +1342,17 @@ private final class LiveWallpaperView:UIView {
         if size.width>0,size.height>0,metal.drawableSize != size {metal.contentsScale=scale;metal.drawableSize=size}
     }
     private func refresh(){
-        let rest=kit==nil || paused || window==nil || UIApplication.shared.applicationState == .background || ProcessInfo.processInfo.isLowPowerModeEnabled || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue || UIAccessibility.isReduceMotionEnabled
+        let rest=kit==nil || paused || window==nil || UIApplication.shared.applicationState == .background || ProcessInfo.processInfo.thermalState == .critical || UIAccessibility.isReduceMotionEnabled
         if rest {link?.invalidate();link=nil;return}
-        guard link==nil else{return}
+        // It never stands still while it can be seen; a hot phone or one that saves its battery only draws it less often.
+        let calm=ProcessInfo.processInfo.isLowPowerModeEnabled || ProcessInfo.processInfo.thermalState == .serious,pace=calm ? CAFrameRateRange(minimum:12,maximum:20,preferred:20):CAFrameRateRange(minimum:20,maximum:30,preferred:30)
+        guard link==nil else{link?.preferredFrameRateRange=pace;return}
         let target=Link();target.view=self;last=0
-        let next=CADisplayLink(target:target,selector:#selector(Link.tick(_:)));next.preferredFrameRateRange=CAFrameRateRange(minimum:20,maximum:30,preferred:30);next.add(to:.main,forMode:.common);link=next
+        let next=CADisplayLink(target:target,selector:#selector(Link.tick(_:)));next.preferredFrameRateRange=pace;next.add(to:.main,forMode:.common);link=next
     }
     private func tick(_ l:CADisplayLink){
         let metal=layer as! CAMetalLayer
         guard let kit=kit,UIApplication.shared.applicationState != .background,metal.drawableSize.width>1 else{return}
-        if CACurrentMediaTime()<Self.hush {last=0;ease=0;return}
         guard !drawing else{return}
         if last>0 {let step=min(l.timestamp-last,0.06);ease=min(1,ease+step/0.3);Self.clock += step*ease};last=l.timestamp
         drawing=true;let time=Float(Self.clock)
@@ -1611,7 +1607,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             attachmentBar.leadingAnchor.constraint(equalTo:field.leadingAnchor,constant:10),attachmentBar.trailingAnchor.constraint(equalTo:field.trailingAnchor,constant:-10),attachmentBar.topAnchor.constraint(equalTo:replyBar.bottomAnchor),
             placeholder.leadingAnchor.constraint(equalTo:input.leadingAnchor,constant:12),placeholder.topAnchor.constraint(equalTo:input.topAnchor,constant:9)
         ])
-        if nativeSoftEdges(table,top:header,bottom:dock) {topGlass.isHidden=true;bottomGlass.isHidden=true}
+        if nativeSoftEdges(table,top:header) {topGlass.isHidden=true}
         let swipe=UIPanGestureRecognizer(target:self,action:#selector(panBack(_:)));swipe.delegate=self;view.addGestureRecognizer(swipe)
         let replySwipe=UIPanGestureRecognizer(target:self,action:#selector(swipeReply(_:)));replySwipe.maximumNumberOfTouches=1;replySwipe.delegate=self;table.addGestureRecognizer(replySwipe);table.panGestureRecognizer.require(toFail:replySwipe);table.panGestureRecognizer.require(toFail:swipe)
         let hold=UILongPressGestureRecognizer(target:self,action:#selector(holdMessage(_:)));table.addGestureRecognizer(hold)
@@ -1688,6 +1684,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         for glass in [topGlass,bottomGlass] {glass.backgroundColor = .clear;glass.effect=material;glass.alpha=1}
         // The bar is a blur; a light tint keeps the name readable when messages pass under it.
         topGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.18):UIColor.white.withAlphaComponent(0.28)
+        bottomGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.22):UIColor.white.withAlphaComponent(0.16)
         field.layer.borderColor=UIColor(white:0.38,alpha:0.65).cgColor;replyBar.layer.borderWidth=0
         if wallpaperKey != wallKey {
             wallKey=wallpaperKey
@@ -1955,10 +1952,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         b.count>=a.count && zip(a,b).allSatisfy{$0.0.index == $0.1.index && $0.0.date == $0.1.date}
     }
     // MARK: floating date
-    private var stillRows = -1
     private func rowsChanged(){
-        // Only new or vanished messages move the list; a new status or tick does not stop the wallpaper.
-        if rows.count != stillRows {if stillRows>=0 {LiveWallpaperView.hold(0.45)};stillRows=rows.count}
         dayRows=rows.indices.filter{$0==0 || rows[$0-1].date != rows[$0].date}
         if rows.isEmpty {showDate(false,instant:true)}
         if hunting {let row=huntHits.indices.contains(huntAt) ? huntHits[huntAt]:-1;findHits();huntAt=huntHits.firstIndex(of:row) ?? 0;showHits();let now=huntHits.indices.contains(huntAt) ? rows[huntHits[huntAt]].index:-1;if now != NativeBubbleCell.huntedAt {NativeBubbleCell.huntedAt=now;repaintRows()}}
@@ -2408,7 +2402,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private func configureCell(_ cell:NativeBubbleCell,_ index:Int,animatedRead:Bool=false){guard rows.indices.contains(index) else{return};let (day,start,end)=flags(index);cell.ready=layoutCache[index].map{(layoutCacheWidth,$0)};cell.dayLabel.alpha=coveredRow==index ? 0:1;cell.washSpace=view;cell.washAll=wash;cell.washRest=sway ? nil:{[weak self] in self?.restTop(index)};cell.configure(rows[index],day:day,start:start,end:end,inColor:inColor,outColor:outColor,ink:ink,accent:accent,outgoingMeta:outgoingMeta,dark:darkMode,wash:wash,animatedRead:animatedRead)}
     func tableView(_ tableView:UITableView,heightForRowAt indexPath:IndexPath)->CGFloat{let w=tableView.bounds.width;if abs(layoutCacheWidth-w)>0.5 {layoutCacheWidth=w;layoutCache.removeAll(keepingCapacity:true)};if let cached=layoutCache[indexPath.row]{return cached.height};let (day,start,_)=flags(indexPath.row);let l=NativeBubbleLayout.calculate(rows[indexPath.row],width:w,showDay:day,start:start);layoutCache[indexPath.row]=l;return l.height}
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        LiveWallpaperView.hold(0.18)
         guard scrollView === table else{return}
         if table.isDragging || table.isDecelerating {
             if !adjusting {bottomPinned=isNearBottom()}
@@ -2434,7 +2427,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         // The dock carries the list up; the reading position is never thrown to the end.
     }
     func textViewDidChange(_ textView:UITextView){
-        LiveWallpaperView.hold(0.3)
         action?("typing",!(textView.text ?? "").trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
         let size=input.sizeThatFits(CGSize(width:max(1,input.bounds.width),height:1000))
         let height=min(130,max(40,ceil(size.height)))
@@ -2488,7 +2480,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         return (latestPayload["uiWords"] as? [String:String])?[key] ?? fallback
     }
     @objc private func sendText(){
-        LiveWallpaperView.hold(0.7)
         let t=(input.text ?? "").trimmingCharacters(in:.whitespacesAndNewlines),photo=pendingPhoto
         guard !t.isEmpty || !photo.isEmpty else{return}
         sendHaptic.impactOccurred(intensity:0.65);sendHaptic.prepare();calmJelly()
@@ -2529,7 +2520,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         action?("reply",m.index);input.becomeFirstResponder()
     }
     @objc private func swipeReply(_ g:UIPanGestureRecognizer){
-        LiveWallpaperView.hold(0.4)
         switch g.state {
         case .began:
             guard let p=table.indexPathForRow(at:g.location(in:table)),rows.indices.contains(p.row),rows[p.row].system.isEmpty,let cell=table.cellForRow(at:p) as? NativeBubbleCell else{return}
@@ -2582,7 +2572,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     func gestureRecognizer(_ gestureRecognizer:UIGestureRecognizer,shouldRecognizeSimultaneouslyWith otherGestureRecognizer:UIGestureRecognizer)->Bool{false}
     @objc private func panBack(_ g:UIPanGestureRecognizer){
         guard !leaving else{return}
-        LiveWallpaperView.hold(0.6)
         let space=view.superview ?? view,width=max(1,view.bounds.width)
         let x=max(0,min(width,g.translation(in:space).x+backPanStart))
         let velocity=g.velocity(in:space).x

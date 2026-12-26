@@ -19,7 +19,7 @@ static float ns(float2 p){float2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mi
 static float osc(float t,float f,float x){float a=f*6.2831853;float g=.5+.5*sin(t*.37-x*2.2+1.3*sin(t*.13+1.));g=.45+.55*g*g;return g*(.55*sin(t*(1.25+.5*f)+a)+.30*sin(t*(2.1+.8*f)+a*3.)+.15*sin(t*3.7+a*7.)+.35);}
 fragment float4 paint(Spot at [[stage_in]],constant Room &room [[buffer(0)]],texture2d<float> pic [[texture(0)]],texture2d<float> map [[texture(1)]]){
 float2 res=room.res,img=room.img;float t=room.t;float2 u=at.pos.xy/res;float sa=res.x/res.y,asp=img.x/img.y;float2 p=sa<asp?float2((u.x-.5)*sa/asp+.5,u.y):float2(u.x,(u.y-.5)*asp/sa+.5);float2 s=p;float3 m=map.sample(smp,float2(clamp(s.x,.003,.997)*0.5,s.y)).rgb;float2 q=float2(p.x*asp,p.y);float2 wat=q;float lit=0.;
-{float3 v=CV(p);s-=(v.rg*2.-1.004)*float4(0.01352,1.43,0.,0.).x*osc(t*float4(0.01352,1.43,0.,0.).y,v.b,p.x)*float2(1./asp,1.);}
+{float3 v=CV(p);s-=(v.rg*2.-1.004)*float4(0.01825,1.43,0.,0.).x*osc(t*float4(0.01825,1.43,0.,0.).y,v.b,p.x)*float2(1./asp,1.);}
 float3 c=TEX(pic,s);
 for(int i=0;i<13;i++){float n=float(i);float T=13.+9.*hh(n+3.);float k=t/T+hh(n+7.);float r=floor(k);float y=fract(k);float z=.010+.013*hh(n+r*3.1+30.);
 float2 e=float2(hh(n*1.7+r*5.3+11.)*1.1-.05+.05*sin(y*13.+n)+.10*y,-.04+1.08*y);float2 d=(p-e)*float2(asp,1.)/z;float w=y*15.*(.6+.6*hh(n+19.))+n*2.;float g=w+.9*sin(y*21.+n);

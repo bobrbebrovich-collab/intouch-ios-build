@@ -14,10 +14,12 @@ static float md(float a,float b){return a-b*floor(a/b);}
 static float h1(float2 p){p=float2(md(p.x,289.),md(p.y,289.));p=fract(p*float2(.1234,.4562)+float2(.31,.17));p+=dot(p,p+float2(45.32,45.32));return fract(p.x*p.y);}
 static float hh(float n){return fract(sin(n*127.1)*43758.5453);}
 static float ns(float2 p){float2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+float2(1.,0.)),f.x),mix(h1(i+float2(0.,1.)),h1(i+float2(1.,1.)),f.x),f.y);}
+static float fbm(float2 p){float a=0.,w=.5;for(int i=0;i<4;i++){a+=w*ns(p);p=p*2.03+float2(17.1,9.2);w*=.5;}return a;}
 fragment float4 paint(Spot at [[stage_in]],constant Room &room [[buffer(0)]],texture2d<float> pic [[texture(0)]],texture2d<float> map [[texture(1)]]){
 float2 res=room.res,img=room.img;float t=room.t;float2 u=at.pos.xy/res;float sa=res.x/res.y,asp=img.x/img.y;float2 p=sa<asp?float2((u.x-.5)*sa/asp+.5,u.y):float2(u.x,(u.y-.5)*asp/sa+.5);float2 s=p;float3 m=map.sample(smp,s).rgb;float2 q=float2(p.x*asp,p.y);float2 wat=q;float lit=0.;
 float3 c=TEX(pic,s);
-{float l=max(c.r,max(c.g,c.b));float n=ns(q*float4(0.62,0.22,0.8,2.).w);float a=sin(t*float4(0.62,0.22,0.8,2.).z+n*19.)*.6+sin(t*float4(0.62,0.22,0.8,2.).z*2.3+n*31.)*.4;c*=1.+a*float4(0.62,0.22,0.8,2.).y*smoothstep(float4(0.62,0.22,0.8,2.).x,1.,l)*MG;}
+{float a=fbm(q*float4(1.9,0.1,0.34,0.2).x+float2(-t*float4(1.9,0.1,0.34,0.2).y,t*float4(1.9,0.1,0.34,0.2).y*.3));c*=1.-float4(1.9,0.1,0.34,0.2).z*MR*(smoothstep(.5-float4(1.9,0.1,0.34,0.2).w,.5+float4(1.9,0.1,0.34,0.2).w,a)-.35);}
+{float l=max(c.r,max(c.g,c.b));float n=ns(q*float4(0.62,0.308,0.8,2.).w);float a=sin(t*float4(0.62,0.308,0.8,2.).z+n*19.)*.6+sin(t*float4(0.62,0.308,0.8,2.).z*2.3+n*31.)*.4;c*=1.+a*float4(0.62,0.308,0.8,2.).y*smoothstep(float4(0.62,0.308,0.8,2.).x,1.,l)*MG;}
 for(int i=0;i<16;i++){float n=float(i);float2 e=float2(fract(hh(n+2.)+t*.006*(hh(n+5.)-.35)+.02*sin(t*.21+n)),fract(hh(n+12.)-t*.008*(.3+hh(n+15.))+.015*sin(t*.3+n*2.)));float r=.0012+.0030*hh(n+22.)*hh(n+23.);
 float a=1.-smoothstep(.2,1.,length((p-e)*float2(asp,1.))/r);c+=float4(1.,0.85,0.6,1.).rgb*a*(.50+.45*sin(t*(.5+.6*hh(n))+n*3.))*smoothstep(0.,.06,e.y)*smoothstep(0.,.06,1.-e.y);}
 return float4(mix(pic.sample(smp,p).rgb,clamp(c,0.,1.),room.amt),1.);}
