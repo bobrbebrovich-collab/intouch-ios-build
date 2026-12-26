@@ -346,6 +346,11 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "pickWall" { pickWall(); return }
         if body["type"] as? String == "contacts" { phonebook(ask:body["ask"] as? Bool == true); return }
         if body["type"] as? String == "appSettings" { if let url=URL(string:UIApplication.openSettingsURLString) {UIApplication.shared.open(url)}; return }
+        if body["type"] as? String == "share", let text=body["text"] as? String, presentedViewController == nil {
+            let sheet=UIActivityViewController(activityItems:[text],applicationActivities:nil)
+            sheet.popoverPresentationController?.sourceView=view;sheet.popoverPresentationController?.sourceRect=CGRect(x:view.bounds.midX,y:view.bounds.midY,width:1,height:1)
+            present(sheet,animated:true);return
+        }
         if body["type"] as? String == "sms" {
             var parts=URLComponents();parts.scheme="sms";parts.path=body["to"] as? String ?? ""
             if let text=(body["text"] as? String)?.addingPercentEncoding(withAllowedCharacters:.alphanumerics),let start=parts.string,let url=URL(string:start+"&body="+text) {UIApplication.shared.open(url)}
@@ -1371,15 +1376,16 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     }
     // The words of the title fade into the next ones; a button is touched only when it is another one.
     private final class SoftTitle:UIView {
-        private var label=UILabel(),text=""
-        override var intrinsicContentSize:CGSize {label.intrinsicContentSize}
-        override func layoutSubviews(){super.layoutSubviews();let s=label.intrinsicContentSize;label.bounds=CGRect(x:0,y:0,width:min(s.width,max(bounds.width,s.width)),height:s.height);label.center=CGPoint(x:bounds.midX,y:bounds.midY)}
+        private var label:UILabel?,text="",edges:[NSLayoutConstraint]=[]
         func say(_ next:String,_ soft:Bool){
-            guard next != text else{return};text=next
-            let old=label,new=UILabel();new.text=next;new.font = .systemFont(ofSize:17,weight:.semibold);new.textColor = .label;new.isAccessibilityElement=true;new.accessibilityTraits = .header
-            label=new;addSubview(new);invalidateIntrinsicContentSize();setNeedsLayout()
-            guard soft else{old.removeFromSuperview();return}
-            new.bounds=CGRect(origin:.zero,size:new.intrinsicContentSize);new.center=CGPoint(x:bounds.midX,y:bounds.midY)
+            guard next != text || label==nil else{return};text=next;translatesAutoresizingMaskIntoConstraints=false
+            let old=label,new=UILabel();new.text=next;new.font = .systemFont(ofSize:17,weight:.semibold);new.textColor = .label;new.accessibilityTraits = .header
+            new.translatesAutoresizingMaskIntoConstraints=false;new.lineBreakMode = .byTruncatingTail;new.setContentCompressionResistancePriority(.defaultHigh,for:.horizontal)
+            label=new;NSLayoutConstraint.deactivate(edges);addSubview(new)
+            NSLayoutConstraint.activate([new.centerXAnchor.constraint(equalTo:centerXAnchor),new.centerYAnchor.constraint(equalTo:centerYAnchor)])
+            edges=[new.leadingAnchor.constraint(equalTo:leadingAnchor),new.trailingAnchor.constraint(equalTo:trailingAnchor),new.topAnchor.constraint(equalTo:topAnchor),new.bottomAnchor.constraint(equalTo:bottomAnchor)]
+            NSLayoutConstraint.activate(edges)
+            guard soft,let old=old else{old?.removeFromSuperview();return}
             new.alpha=0;new.transform=CGAffineTransform(scaleX:0.94,y:0.94)
             UIView.animate(withDuration:0.14,delay:0,options:[.curveEaseIn],animations:{old.alpha=0;old.transform=CGAffineTransform(scaleX:0.94,y:0.94)}){_ in old.removeFromSuperview()}
             UIView.animate(withDuration:0.30,delay:0.05,options:[.curveEaseOut],animations:{new.alpha=1;new.transform = .identity})

@@ -44,15 +44,15 @@ extension InTouchViewController {
             step("S list",3){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
             step("S rolled",2){js("look('roll',300)")}
             step("S classes",1){var t="";func say(_ v:UIView,_ d:Int){t += String(repeating:" ",count:d)+String(describing:type(of:v))+" \(v.frame.integral)\n";if d<9 {v.subviews.forEach{say($0,d+1)}}};say(self.web,0);Look.notes += t}
-            step("S settings slow",4,0.15){js("look('sys','settings')")}
+            step("S settings slow",9,0.08){js("look('sys','settings')")}
             step("S rolled 2",2){js("look('roll',400)")}
-            step("S deeper slow",4,0.2){js("look('sys','looks')")}
+            step("S deeper slow",9,0.08){js("look('sys','looks')")}
             step("S deeper",1.5){js("look('sys','wallpapers')")}
             step("S rolled 3",2){js("look('roll',500)")}
-            step("S back slow",4,0.2){js("look('sys','looks')")}
+            step("S back slow",9,0.08){js("look('sys','looks')")}
             step("S back tabs",2){js("look('sys','settings')")}
-            step("S friends slow",4,0.15){js("look('sys','contacts')")}
-            step("S chats slow",4,0.15){js("look('sys','messages')")}
+            step("S friends slow",9,0.08){js("look('sys','contacts')")}
+            step("S chats slow",9,0.08){js("look('sys','messages')")}
             step("S friends",2){js("look('sys','contacts')")}
             step("S ask",2.5){js("post({type:'sysAsk',style:'alert',title:'Удалить чат?',body:'Сообщения исчезнут с этого телефона.',list:[{text:'Отмена',cancel:true},{text:'Удалить',red:true}]})")}
             step("S asked",1.5){self.presentedViewController?.dismiss(animated:true)}
