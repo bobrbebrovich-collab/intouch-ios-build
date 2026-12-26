@@ -1,25 +1,10 @@
 Device already booted, nothing to do.
 
+14:30:26
+com.intouch.look: 16829
 Recording started
-14:12:49
-com.intouch.look: 13947
-L ready hours: 2.08 s, main thread 0.03 s
-L morning: 3.14 s, main thread 0.54 s
-L day: 3.11 s, main thread 0.14 s
-L evening: 3.07 s, main thread 0.14 s
-L night: 3.07 s, main thread 0.28 s
-L hour blurred: 3.15 s, main thread 0.35 s
-L hour leans: 3.05 s, main thread 0.25 s
-L own kept: 1.57 s, main thread 0.05 s
-L own: 3.09 s, main thread 0.17 s
-L own blurred: 3.07 s, main thread 0.24 s
-L tilt: 2.07 s, main thread 0.02 s
-L tilt off: 1.03 s, main thread 0.01 s
-L gallery: 6.30 s, main thread 0.42 s
-GALLERY PHPickerViewController
-L gallery away: 2.10 s, main thread 0.18 s
-S list: 3.04 s, main thread 0.56 s
-S rolled: 2.10 s, main thread 0.09 s
+S list: 3.05 s, main thread 0.91 s
+S rolled: 2.09 s, main thread 0.26 s
 WKWebView (0.0, 0.0, 402.0, 874.0)
  WKScrollView (0.0, 0.0, 402.0, 874.0)
   WKContentView_InTouchNoAccessory (0.0, 0.0, 402.0, 874.0)
@@ -97,31 +82,31 @@ WKWebView (0.0, 0.0, 402.0, 874.0)
      UIImageView (35.0, 5.0, 29.0, 29.0)
      Label (22.0, 35.0, 56.0, 12.0)
    DestOutView (0.0, 0.0, 100.0, 54.0)
-S classes: 1.03 s, main thread 0.02 s
-S settings: 2.07 s, main thread 0.09 s
-S rolled 2: 2.10 s, main thread 0.10 s
-S deeper slow: 4.18 s, main thread 0.10 s
-S deeper: 1.55 s, main thread 0.08 s
-S rolled 3: 2.10 s, main thread 0.09 s
-S back slow: 4.20 s, main thread 0.12 s
-S back tabs: 2.10 s, main thread 0.09 s
-S friends: 2.04 s, main thread 0.08 s
-S ask: 2.60 s, main thread 0.32 s
-S asked: 1.56 s, main thread 0.06 s
-S sheet: 2.59 s, main thread 0.40 s
-S sheet away: 1.56 s, main thread 0.08 s
-S light list: 2.62 s, main thread 0.24 s
-S light rolled: 2.08 s, main thread 0.13 s
-S light deep: 2.09 s, main thread 0.11 s
+S classes: 1.02 s, main thread 0.02 s
+S settings: 2.07 s, main thread 0.13 s
+S rolled 2: 2.07 s, main thread 0.11 s
+S deeper slow: 4.20 s, main thread 0.13 s
+S deeper: 1.56 s, main thread 0.11 s
+S rolled 3: 2.10 s, main thread 0.10 s
+S back slow: 5.02 s, main thread 0.05 s
+S back tabs: 2.05 s, main thread 0.11 s
+S friends: 11.44 s, main thread 0.05 s
+S ask: 3.93 s, main thread 0.09 s
+S asked: 1.52 s, main thread 0.64 s
+S sheet: 2.60 s, main thread 0.06 s
+S sheet away: 1.51 s, main thread 0.00 s
+S light list: 2.62 s, main thread 0.30 s
+S light rolled: 2.07 s, main thread 0.10 s
+S light deep: 2.07 s, main thread 0.10 s
 S light deep rolled: 2.09 s, main thread 0.03 s
-S own veil: 2.08 s, main thread 0.09 s
-S own veil rolled: 2.10 s, main thread 0.03 s
-S own veil dark: 2.08 s, main thread 0.16 s
+S own veil: 2.10 s, main thread 0.13 s
+S own veil rolled: 2.10 s, main thread 0.04 s
+S own veil dark: 2.08 s, main thread 0.22 s
 S own veil dark rolled: 3.13 s, main thread 0.05 s
-S chat over it slow: 4.16 s, main thread 0.53 s
-S chat: 1.04 s, main thread 0.01 s
+S chat over it slow: 4.20 s, main thread 0.30 s
+S chat: 1.04 s, main thread 0.00 s
 DONE
-13947	0	UIKitApplication:com.intouch.look[466c][rb-legacy]
+16829	0	UIKitApplication:com.intouch.look[6182][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -129,10 +114,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 13864
-drwxr-xr-x  6 runner  staff      192 Dec 26 14:15 .
-drwxr-xr-x  9 runner  staff      288 Dec 26 14:03 ..
--rw-r--r--  1 runner  staff     9864 Dec 26 14:03 devices.txt
--rw-r--r--  1 runner  staff  6558507 Dec 26 14:15 final.mov
--rw-r--r--@ 1 runner  staff   515222 Dec 26 14:15 final.png
--rw-r--r--  1 runner  staff     5340 Dec 26 14:15 log.txt
+total 4088
+drwxr-xr-x  6 runner  staff      192 Dec 26 14:32 .
+drwxr-xr-x  9 runner  staff      288 Dec 26 14:17 ..
+-rw-r--r--  1 runner  staff     9864 Dec 26 14:17 devices.txt
+-rw-r--r--  1 runner  staff  1921004 Dec 26 14:32 final.mov
+-rw-r--r--@ 1 runner  staff   151255 Dec 26 14:32 final.png
+-rw-r--r--  1 runner  staff     4768 Dec 26 14:32 log.txt
