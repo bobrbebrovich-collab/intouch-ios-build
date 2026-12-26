@@ -106,6 +106,8 @@ extension InTouchViewController {
             step("V light green",2){js("look('wall',12)")}
             step("V light hold",2){self.nativeChat?.lookMic(0)}
             step("V light lock",1.5){self.nativeChat?.lookMic(2)}
+            step("V light held",1.2){self.nativeChat?.recBar?.hold.sendActions(for:.touchUpInside)}
+            step("V light on",1.2){self.nativeChat?.recBar?.hold.sendActions(for:.touchUpInside)}
             step("V light sent",2){self.nativeChat?.lookSend("")}
             step("V real",1.6){NativeVoiceRecorder.pretend=false;Look.notes += "MIC \(AVAudioSession.sharedInstance().recordPermission.rawValue)\n";let r=NativeVoiceRecorder();Look.notes += "START \(r.start())\n";tape=r;for i in 1...20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)*0.05){_=r.level()}}}
             step("V real end",1){let v=tape?.finish(true);Look.notes += "TAPE \(v.map{"\($0.0.count) bytes \($0.1) s \($0.2) \($0.0.prefix(12).map{String(format:"%02x",$0)}.joined())"} ?? "none")\n";if let d=v?.0 {let k=NativeVoices.keep("data:audio/mp4;base64,"+d.base64EncodedString()),p=NativeVoices.file(k).flatMap{try? AVAudioPlayer(contentsOf:$0)};Look.notes += "PLAYS \(p?.duration ?? -1)\n"}}
