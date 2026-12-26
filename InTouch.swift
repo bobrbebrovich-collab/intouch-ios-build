@@ -82,6 +82,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
           sync();
         })();
         """
+        if nativeSystemBars {config.userContentController.addUserScript(WKUserScript(source:"window.itSystemBars=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))}
         config.userContentController.addUserScript(WKUserScript(source: bridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         config.userContentController.add(self, name: "intouch")
         config.userContentController.addUserScript(WKUserScript(source: Self.chatBridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
@@ -123,6 +124,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             web.topAnchor.constraint(equalTo: view.topAnchor),
             webBottom
         ])
+        if nativeSystemBars {bars=SystemBars(web:web,host:view);bars?.tap={[weak self] what,at in self?.web.evaluateJavaScript("window.it461&&it461('\(what)',\(at));0",completionHandler:nil)}}
         removeFormAccessory(in: web)
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(refreshLanguages), name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -341,6 +343,8 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "tabs" { webTabs = body["on"] as? Bool == true; return }
         if body["type"] as? String == "profileClose" { closeProfile(); return }
         if body["type"] as? String == "pickWall" { pickWall(); return }
+        if body["type"] as? String == "sysBars" {bars?.show(body,still:nativeChat != nil || !web.transform.isIdentity || retainedProfileChat != nil);return}
+        if body["type"] as? String == "sysAsk" {ask(body);return}
         if body["type"] as? String == "tilt" { tilt(body["on"] as? Bool == true); return }
         if body["type"] as? String == "ownWall" {
             if let stamp=body["stamp"] as? String,let text=body["data"] as? String,let photo=Data(base64Encoded:text) {nativeKeepOwnWall(stamp,photo)}
@@ -501,6 +505,20 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             nativeGlide(end-x,v,{self.web.transform=CGAffineTransform(translationX:end,y:0);chat.view.transform=CGAffineTransform(translationX:(end-w)*0.24,y:0)}){[weak self] _ in guard let self=self else{return};if commit{self.view.bringSubviewToFront(chat.view);self.profilePopInProgress=true;self.nativeAction("profileBack")}else{self.profileTransitionRunning=false}}
         default:break
         }
+    }
+    private var bars:SystemBars?
+    // A question of the page asked by the system.
+    private func ask(_ body:[String:Any]){
+        guard let list=body["list"] as? [[String:Any]],presentedViewController==nil else{bars?.tap?("ask",-1);return}
+        let sheet=body["style"] as? String == "sheet",title=body["title"] as? String ?? "",text=body["body"] as? String ?? ""
+        let box=UIAlertController(title:title.isEmpty ? nil:title,message:text.isEmpty ? nil:text,preferredStyle:sheet ? .actionSheet:.alert)
+        for (i,one) in list.enumerated() {
+            let style:UIAlertAction.Style=one["cancel"] as? Bool == true ? .cancel:one["red"] as? Bool == true ? .destructive:.default
+            let action=UIAlertAction(title:one["text"] as? String,style:style){[weak self] _ in self?.bars?.tap?("ask",i)};box.addAction(action)
+            if !sheet && style == .default {box.preferredAction=action}
+        }
+        if let place=box.popoverPresentationController {place.sourceView=view;place.sourceRect=CGRect(x:view.bounds.midX,y:view.bounds.maxY-40,width:1,height:1)}
+        present(box,animated:true)
     }
     private var motion:CMMotionManager?
     // The system's own gallery, without a menu before it; it needs no permission.
@@ -1276,6 +1294,109 @@ private let nativeSameWallpapers:[String:String]={
     guard let url=Bundle.main.url(forResource:"same",withExtension:"json",subdirectory:"Web/NativeWalls"),let data=try? Data(contentsOf:url) else {return [:]}
     return (try? JSONSerialization.jsonObject(with:data)) as? [String:String] ?? [:]
 }()
+// The test look: the bars of the system itself over the page. The page keeps its own ones, unseen, and says what they show.
+private let nativeSystemBars=Bundle.main.object(forInfoDictionaryKey:"ITSystem") as? Bool == true
+private final class LetThrough:UIView {
+    override func hitTest(_ point:CGPoint,with event:UIEvent?)->UIView? {let hit=super.hitTest(point,with:event);return hit===self ? nil:hit}
+}
+private final class SystemBars:NSObject,UITabBarDelegate {
+    var tap:((String,Int)->Void)?
+    private weak var web:WKWebView?
+    private let head=LetThrough(),veil=UIVisualEffectView(effect:UIBlurEffect(style:.systemUltraThinMaterial)),fade=CAGradientLayer(),nav=UINavigationBar(),tabs=UITabBar()
+    private var screen="",depth = -1,navKey="",tabKey="",turn=0
+    private weak var tied:UIScrollView?
+    private var tie:UIInteraction?
+    private var shape:NSKeyValueObservation?
+    init(web:WKWebView,host:UIView){
+        self.web=web;super.init()
+        for v in [head,tabs] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;web.addSubview(v);v.alpha=0;v.isUserInteractionEnabled=false}
+        for v in [veil,nav] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;head.addSubview(v)}
+        // The blur ends in nothing: no line where it stops.
+        let mask=UIView();fade.colors=[UIColor.black.cgColor,UIColor.black.cgColor,UIColor.clear.cgColor];fade.locations=[0,0.62,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
+        shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;CATransaction.commit()}
+        let clear=UINavigationBarAppearance();clear.configureWithTransparentBackground();nav.standardAppearance=clear;nav.scrollEdgeAppearance=clear;nav.compactAppearance=clear
+        tabs.delegate=self
+        NSLayoutConstraint.activate([
+            head.leadingAnchor.constraint(equalTo:web.leadingAnchor),head.trailingAnchor.constraint(equalTo:web.trailingAnchor),head.topAnchor.constraint(equalTo:web.topAnchor),head.bottomAnchor.constraint(equalTo:nav.bottomAnchor),
+            nav.leadingAnchor.constraint(equalTo:head.leadingAnchor),nav.trailingAnchor.constraint(equalTo:head.trailingAnchor),nav.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.topAnchor),
+            veil.leadingAnchor.constraint(equalTo:head.leadingAnchor),veil.trailingAnchor.constraint(equalTo:head.trailingAnchor),veil.topAnchor.constraint(equalTo:head.topAnchor),veil.bottomAnchor.constraint(equalTo:head.bottomAnchor,constant:22),
+            tabs.leadingAnchor.constraint(equalTo:web.leadingAnchor),tabs.trailingAnchor.constraint(equalTo:web.trailingAnchor),tabs.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.bottomAnchor,constant:-49),tabs.bottomAnchor.constraint(equalTo:host.bottomAnchor)
+        ])
+    }
+    private func said(_ v:Any?)->String {guard let v=v as? [String:Any],let data=try? JSONSerialization.data(withJSONObject:v,options:.sortedKeys) else{return ""};return String(data:data,encoding:.utf8) ?? ""}
+    private func button(_ v:Any?,_ side:String)->UIBarButtonItem? {
+        guard let v=v as? [String:Any] else{return nil}
+        let text=v["text"] as? String ?? "",act=v["act"] as? String ?? "",action=UIAction{[weak self] _ in self?.tap?(side,0)}
+        let sign=v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus"][act]
+        let b:UIBarButtonItem
+        if let sign=sign {b=UIBarButtonItem(title:nil,image:UIImage(systemName:sign,withConfiguration:UIImage.SymbolConfiguration(weight:.semibold)),primaryAction:action)} else {b=UIBarButtonItem(title:text,primaryAction:action)}
+        b.title=sign==nil ? text:nil;b.accessibilityLabel=v["say"] as? String;b.isEnabled=v["off"] as? Bool != true
+        if v["done"] as? Bool == true {b.style = .done}
+        if act.hasPrefix("drop") {b.tintColor = .systemRed}
+        if #available(iOS 26,*),let n=Int(v["badge"] as? String ?? ""),n>0 {b.badge = .count(n)}
+        return b
+    }
+    private func fill(_ item:UINavigationItem,_ v:[String:Any],_ animated:Bool){
+        item.title=v["title"] as? String;item.hidesBackButton=true
+        item.setLeftBarButton(button(v["left"],"left"),animated:animated);item.setRightBarButton(button(v["right"],"right"),animated:animated)
+    }
+    func show(_ v:[String:Any],still:Bool){
+        let tint=UIColor(web:v["tint"] as? String ?? ""),calm=still || UIAccessibility.isReduceMotionEnabled
+        if let tint=tint {nav.tintColor=tint;tabs.tintColor=tint}
+        let way:UISemanticContentAttribute=v["rtl"] as? Bool == true ? .forceRightToLeft:.forceLeftToRight
+        if nav.semanticContentAttribute != way {nav.semanticContentAttribute=way;tabs.semanticContentAttribute=way}
+        let now=v["screen"] as? String ?? "",deep=(v["depth"] as? NSNumber)?.intValue ?? 0
+        let bar=v["nav"] as? [String:Any],key=said(bar)
+        if let bar=bar,key != navKey || now != screen {
+            if now==screen,let item=nav.topItem {fill(item,bar,!calm)} else {
+                turn += 1;let mine=turn,item=UINavigationItem();fill(item,bar,false)
+                if calm || depth<0 || head.alpha<0.5 || deep==depth {nav.setItems([item],animated:false)}
+                else if deep>depth {nav.pushItem(item,animated:true)}
+                else if let old=nav.topItem {nav.setItems([item,old],animated:false);nav.popItem(animated:true)}
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.7){[weak self] in guard let self=self,self.turn==mine,self.nav.items?.count != 1,let top=self.nav.topItem else{return};self.nav.setItems([top],animated:false)}
+            }
+            navKey=key;screen=now;depth=deep
+        }
+        turnTo(head,bar != nil,calm,0)
+        let row=v["tabs"] as? [String:Any],list=row?["items"] as? [[String:Any]] ?? []
+        if !list.isEmpty {
+            let names=list.map{$0["title"] as? String ?? ""}.joined(separator:"|")
+            if names != tabKey {
+                tabKey=names;let signs=["contacts":"person.2","messages":"message","settings":"gearshape"]
+                tabs.setItems(list.enumerated().map{i,one in let sign=signs[one["go"] as? String ?? ""] ?? "circle",t=UITabBarItem(title:one["title"] as? String,image:UIImage(systemName:sign),tag:i);t.selectedImage=UIImage(systemName:sign+".fill");return t},animated:false)
+            }
+            for (t,one) in zip(tabs.items ?? [],list) {let n=one["badge"] as? String ?? "";t.badgeValue=n.isEmpty ? nil:n;t.badgeColor=tint ?? .systemBlue}
+            let at=(row?["at"] as? NSNumber)?.intValue ?? 0
+            if let items=tabs.items,items.indices.contains(at),tabs.selectedItem !== items[at] {tabs.selectedItem=items[at]}
+        }
+        turnTo(tabs,!list.isEmpty,calm,70);hold()
+        for t in [0.15,0.6] {DispatchQueue.main.asyncAfter(deadline:.now()+t){[weak self] in self?.hold()}}
+    }
+    private func turnTo(_ v:UIView,_ on:Bool,_ calm:Bool,_ down:CGFloat){
+        guard v.isUserInteractionEnabled != on else{return};v.isUserInteractionEnabled=on
+        let go={v.alpha=on ? 1:0;v.transform=on ? .identity:CGAffineTransform(translationX:0,y:down)}
+        if calm {go()} else {UIView.animate(withDuration:0.42,delay:0,usingSpringWithDamping:0.9,initialSpringVelocity:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:go)}
+    }
+    func tabBar(_ tabBar:UITabBar,didSelect item:UITabBarItem){tap?("tab",item.tag)}
+    // From iOS 26 on the system itself softens what scrolls under a bar; it has to know which list that is.
+    private func hold(){
+        guard #available(iOS 26,*),let web=web else{return}
+        var best:UIScrollView?
+        func seek(_ v:UIView){for x in v.subviews {if let s=x as? UIScrollView,s !== web.scrollView,!s.isHidden,s.bounds.width>=web.bounds.width-1,s.bounds.height>(best?.bounds.height ?? 200) {best=s};seek(x)}}
+        seek(web.scrollView)
+        guard best !== tied else{return}
+        if let old=tie {head.removeInteraction(old);tie=nil};tied=best
+        if let list=best {list.topEdgeEffect.style = .soft;let i=UIScrollEdgeElementContainerInteraction();i.scrollView=list;i.edge = .top;head.addInteraction(i);tie=i}
+        veil.isHidden=best != nil && !Self.ownVeil
+    }
+    static var ownVeil=false
+}
+private extension UIColor {
+    convenience init?(web text:String){
+        let t=text.trimmingCharacters(in:.whitespaces);guard t.hasPrefix("#"),t.count==7,let n=UInt32(t.dropFirst(),radix:16) else{return nil}
+        self.init(red:CGFloat(n>>16&255)/255,green:CGFloat(n>>8&255)/255,blue:CGFloat(n&255)/255,alpha:1)
+    }
+}
 // Photos of one's own for the chats: the page keeps them, the chat has a copy of the one in use.
 private let nativeOwnWalls:URL?={
     guard let home=try? FileManager.default.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true) else{return nil}
