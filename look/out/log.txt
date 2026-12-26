@@ -1,10 +1,10 @@
 Device already booted, nothing to do.
 
-21:26:56
-com.intouch.look: 14239
+22:17:45
+com.intouch.look: 18783
 Recording started
-S list: 3.13 s, main thread 0.80 s
-S rolled: 2.12 s, main thread 0.13 s
+S list: 3.07 s, main thread 0.58 s
+S rolled: 2.09 s, main thread 0.12 s
 WKWebView (0.0, 0.0, 402.0, 874.0)
  WKScrollView (0.0, 0.0, 402.0, 874.0)
   WKContentView_InTouchNoAccessory (0.0, 0.0, 402.0, 874.0)
@@ -27,11 +27,6 @@ WKWebView (0.0, 0.0, 402.0, 874.0)
    NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
     NavigationBarTransitionContainer (0.0, 0.0, 402.0, 54.0)
      HostedViewContainer (0.0, 0.0, 402.0, 54.0)
-      HostedViewWrapper (152.0, 11.0, 98.0, 22.0)
-       _UINavigationBarTitleControl (0.0, 0.0, 98.0, 21.0)
-        _UIIntrinsicContentSizeInvalidationForwardingWrapperView (0.0, 0.0, 98.0, 21.0)
-        SoftTitle (0.0, 0.0, 97.0, 21.0)
-         UILabel (0.0, 0.0, 97.0, 21.0)
      UIView (0.0, 0.0, 402.0, 54.0)
      NavigationBarPlatterContainer (0.0, 0.0, 402.0, 54.0)
       PlatterView (16.0, 0.0, 113.0, 44.0)
@@ -43,6 +38,9 @@ WKWebView (0.0, 0.0, 402.0, 874.0)
         AnimationView (0.0, 0.0, 44.0, 44.0)
          AnimationView (-3.0, -3.0, 50.0, 50.0)
    _UIPointerInteractionAssistantEffectContainerView (0.0, 0.0, 0.0, 0.0)
+  UIView (0.0, 62.0, 402.0, 44.0)
+  SoftTitle (0.0, 62.0, 402.0, 44.0)
+   Word (152.0, 11.0, 98.0, 22.0)
  UITabBar (0.0, 791.0, 402.0, 83.0)
   _UITabBarPlatterView (56.0, 0.0, 290.0, 62.0)
    SelectedContentView (0.0, 0.0, 290.0, 62.0)
@@ -83,33 +81,50 @@ WKWebView (0.0, 0.0, 402.0, 874.0)
      UIImageView (35.0, 5.0, 29.0, 29.0)
      Label (22.0, 35.0, 56.0, 12.0)
    DestOutView (0.0, 0.0, 100.0, 54.0)
-S classes: 1.05 s, main thread 0.02 s
-S settings slow: 9.43 s, main thread 0.20 s
-S rolled 2: 2.08 s, main thread 0.11 s
-S deeper slow: 9.45 s, main thread 0.14 s
-S deeper: 1.55 s, main thread 0.07 s
-S rolled 3: 2.03 s, main thread 0.09 s
-S back slow: 9.46 s, main thread 0.15 s
-S back tabs: 2.09 s, main thread 0.27 s
-S friends slow: 9.45 s, main thread 0.13 s
-S chats slow: 9.43 s, main thread 0.14 s
-S friends: 2.09 s, main thread 0.14 s
-S ask: 2.62 s, main thread 0.40 s
-S asked: 1.55 s, main thread 0.07 s
-S sheet: 2.62 s, main thread 0.24 s
-S sheet away: 1.56 s, main thread 0.06 s
-S light list: 2.62 s, main thread 0.27 s
-S light rolled: 2.07 s, main thread 0.12 s
+S classes: 1.14 s, main thread 0.10 s
+S first time: 15.76 s, main thread 0.11 s
+S first rolled: 2.09 s, main thread 0.20 s
+S back home: 3.98 s, main thread 0.12 s
+S pull 0: 1.56 s, main thread 0.19 s
+S pull 5: 1.24 s, main thread 0.02 s
+S pull 15: 1.23 s, main thread 0.01 s
+S pull 30: 1.25 s, main thread 0.01 s
+S pull 45: 1.25 s, main thread 0.01 s
+S pull 60: 1.22 s, main thread 0.02 s
+S pull 75: 1.25 s, main thread 0.01 s
+S pull 90: 1.22 s, main thread 0.02 s
+S pull 100: 1.27 s, main thread 0.06 s
+S let go: 1.55 s, main thread 0.13 s
+S same bar: 1.57 s, main thread 0.06 s
+S pull back 0: 1.87 s, main thread 0.06 s
+S pull back 50: 1.26 s, main thread 0.03 s
+S pull back 80: 1.25 s, main thread 0.01 s
+S given up slow: 5.24 s, main thread 0.04 s
+S deeper: 9.95 s, main thread 0.08 s
+S leave 0: 1.03 s, main thread 0.09 s
+S leave 30: 1.27 s, main thread 0.08 s
+S leave 60: 1.24 s, main thread 0.01 s
+S left: 1.56 s, main thread 0.07 s
+S left bar: 1.53 s, main thread 0.05 s
+S friends slow: 8.40 s, main thread 0.11 s
+S deep slow: 8.40 s, main thread 0.15 s
+S tabs again: 2.09 s, main thread 0.11 s
+S ask: 5.06 s, main thread 0.06 s
+S asked: 8.65 s, main thread 0.32 s
+S sheet: 2.61 s, main thread 0.15 s
+S sheet away: 1.57 s, main thread 0.01 s
+S light list: 8.12 s, main thread 0.08 s
+S light rolled: 2.09 s, main thread 0.19 s
 S light deep: 2.10 s, main thread 0.12 s
-S light deep rolled: 2.08 s, main thread 0.04 s
-S own veil: 2.10 s, main thread 0.12 s
-S own veil rolled: 2.10 s, main thread 0.03 s
-S own veil dark: 2.07 s, main thread 0.26 s
-S own veil dark rolled: 3.15 s, main thread 0.01 s
-S chat over it slow: 4.20 s, main thread 0.26 s
-S chat: 1.05 s, main thread 0.01 s
+S light deep rolled: 2.10 s, main thread 0.02 s
+S own veil: 2.10 s, main thread 0.22 s
+S own veil rolled: 2.12 s, main thread 0.04 s
+S own veil dark: 2.08 s, main thread 0.25 s
+S own veil dark rolled: 3.12 s, main thread 0.06 s
+S chat over it slow: 4.20 s, main thread 0.29 s
+S chat: 1.02 s, main thread 0.01 s
 DONE
-14239	0	UIKitApplication:com.intouch.look[1f09][rb-legacy]
+18783	0	UIKitApplication:com.intouch.look[fb56][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -117,10 +132,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 8056
-drwxr-xr-x  6 runner  staff      192 Dec 26 21:29 .
-drwxr-xr-x  9 runner  staff      288 Dec 26 21:16 ..
--rw-r--r--  1 runner  staff     9864 Dec 26 21:16 devices.txt
--rw-r--r--  1 runner  staff  3945356 Dec 26 21:29 final.mov
--rw-r--r--@ 1 runner  staff   152255 Dec 26 21:29 final.png
--rw-r--r--  1 runner  staff     4897 Dec 26 21:29 log.txt
+total 4968
+drwxr-xr-x  6 runner  staff      192 Dec 26 22:20 .
+drwxr-xr-x  9 runner  staff      288 Dec 26 22:05 ..
+-rw-r--r--  1 runner  staff     9864 Dec 26 22:05 devices.txt
+-rw-r--r--  1 runner  staff  2369255 Dec 26 22:20 final.mov
+-rw-r--r--@ 1 runner  staff   150858 Dec 26 22:20 final.png
+-rw-r--r--  1 runner  staff     5386 Dec 26 22:20 log.txt
