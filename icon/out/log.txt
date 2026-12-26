@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.actool.compilation-results</key>
+	<dict>
+		<key>output-files</key>
+		<array>
+			<string>/Users/runner/work/intouch-ios-build/intouch-ios-build/icon/out/AppIcon60x60@2x.png</string>
+			<string>/Users/runner/work/intouch-ios-build/intouch-ios-build/icon/out/AppIcon76x76@2x~ipad.png</string>
+			<string>/Users/runner/work/intouch-ios-build/intouch-ios-build/icon/out/Assets.car</string>
+			<string>/Users/runner/work/intouch-ios-build/intouch-ios-build/icon/out/partial.plist</string>
+		</array>
+	</dict>
+</dict>
+</plist>
+    "Appearances" : {
+      "ISAppearanceTintable" : 10,
+      "UIAppearanceAny" : 0,
+      "UIAppearanceDark" : 1
+      "kCRThemeAppearanceName",
+      "kCRThemeScaleName",
+      "kCRThemeIdiomName",
+      "kCRThemeSubtypeName",
+      "kCRThemeDimension2Name",
+      "kCRThemeIdentifierName",
+      "kCRThemeElementName",
+      "kCRThemePartName",
+      "kCRThemeStateName"
+    "Idiom" : "phone",
+    "Name" : "AppIcon",
+    "NameIdentifier" : 6849,
+    "PixelWidth" : 1024,
+    "RenditionName" : "light.png",
+    "Appearance" : "UIAppearanceDark",
+    "Idiom" : "phone",
+    "Name" : "AppIcon",
+    "NameIdentifier" : 6849,
+    "PixelWidth" : 1024,
+    "RenditionName" : "dark.png",
+    "Appearance" : "ISAppearanceTintable",
+    "Idiom" : "phone",
+    "Name" : "AppIcon",
+    "NameIdentifier" : 6849,
+    "PixelWidth" : 1024,
+    "RenditionName" : "tinted.png",
+    "Idiom" : "phone",
+    "Name" : "AppIcon",
+    "NameIdentifier" : 6849,
+total 272
+drwxr-xr-x  7 runner  staff     224 Dec 26 13:16 .
+drwxr-xr-x  4 runner  staff     128 Dec 26 13:15 ..
+-rw-r--r--  1 runner  staff    8055 Dec 26 13:15 AppIcon60x60@2x.png
+-rw-r--r--  1 runner  staff   10804 Dec 26 13:15 AppIcon76x76@2x~ipad.png
+-rw-r--r--  1 runner  staff  106824 Dec 26 13:16 Assets.car
+-rw-r--r--  1 runner  staff    1648 Dec 26 13:16 log.txt
+-rw-r--r--  1 runner  staff     654 Dec 26 13:16 partial.plist
