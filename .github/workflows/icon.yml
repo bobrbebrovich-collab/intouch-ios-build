@@ -1,0 +1,39 @@
+name: Icon
+on:
+  push:
+    branches: [main]
+    paths: ['icon/**', '!icon/out/**', '.github/workflows/icon.yml']
+permissions:
+  contents: write
+concurrency: {group: icon, cancel-in-progress: true}
+jobs:
+  icon:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the icon together, light, dark and tinted
+        run: |
+          rm -rf icon/out; mkdir -p icon/out
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcrun actool icon/Assets.xcassets --compile icon/out --platform iphoneos --minimum-deployment-target 15.0 --target-device iphone --app-icon AppIcon --output-partial-info-plist icon/out/partial.plist 2>&1 | tee icon/out/log.txt
+          xcrun assetutil --info icon/out/Assets.car | grep -E "Appearance|Idiom|Name|PixelWidth" | tee -a icon/out/log.txt; ls -la icon/out | tee -a icon/out/log.txt
+      - name: See it on the home screen
+        run: |
+          D=$(xcrun simctl list devices available | grep -A3 -- "-- iOS 26" | grep "iPhone 17 Pro (" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -1
+          B=/tmp/Icon.app; mkdir -p $B
+          echo 'import UIKit
+          @main class A:UIResponder,UIApplicationDelegate {}' > /tmp/a.swift
+          xcrun --sdk iphonesimulator swiftc -parse-as-library -target x86_64-apple-ios15.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" /tmp/a.swift -o $B/Icon
+          xcrun actool icon/Assets.xcassets --compile $B --platform iphonesimulator --minimum-deployment-target 15.0 --target-device iphone --app-icon AppIcon --output-partial-info-plist /tmp/p.plist >/dev/null
+          cp /tmp/p.plist $B/Info.plist
+          for a in "CFBundleExecutable Icon" "CFBundleIdentifier com.intouch.icon" "CFBundleName InTouch" "CFBundlePackageType APPL" "CFBundleVersion 1" "CFBundleShortVersionString 1" "MinimumOSVersion 15.0"; do set -- $a; /usr/libexec/PlistBuddy -c "Add :$1 string $2" $B/Info.plist; done
+          codesign -s - $B; xcrun simctl install $D $B; sleep 8
+          for a in light dark; do xcrun simctl ui $D appearance $a; sleep 6; xcrun simctl io $D screenshot icon/out/home-$a.png; done
+      - name: Hand the result back
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm -rf /tmp/result; cp -R icon/out /tmp/result
+          for i in 1 2 3 4; do git fetch -q origin main && git reset -q --hard origin/main && rm -rf icon/out && cp -R /tmp/result icon/out && git add -Af icon/out && git commit -qm 'Icon result [skip ci]' && git push origin HEAD:main && break; sleep 3; done
