@@ -45,7 +45,7 @@ window.look=(what,v)=>{
   rows.length=0;add('Привет! Как ты?',false);add('',false,{voice:wav(4,330),secs:4,wave:wave(1)});add('',true,{voice:wav(12,220),secs:12.4,wave:wave(2),read:true});add('',false,{voice:'wait:',secs:47,wave:''});add('',true,{voice:wav(3,280),secs:3,wave:wave(3),quote:'Alex: Привет! Как ты?',read:true});screenName='chat';publish();return}
  if(what==='pull'){const f=specOf(screenName),t=specOf(v.to);f.tabs=f.at>=0;t.tabs=t.at>=0;post({type:'sysDrag',phase:'start',p:0,way:v.way,from:f,to:t});return}
  if(what==='at'){post({type:'sysDrag',p:v});return}
- if(what==='let'){post({type:'sysDrag',phase:'end',done:v.done,ms:v.ms});return}
+ if(what==='let'){post({type:'sysDrag',phase:'end',done:v.done,ms:v.ms,curve:v.curve||[]});return}
  if(what==='fresh'){document.getElementById('sys')?.remove();screenName='list';post({type:'sysBars',screen:v,depth:1,rtl:false,tint:'#43a4eb',nav:{title:'Первый раз',left:{text:'Назад',back:true,done:false,act:'x',say:'Назад',badge:'',off:false},right:null},tabs:null});setTimeout(()=>look('sysBody',v),900);return}
  if(what==='sysBody'){const box=document.createElement('div');box.id='sys';box.style.cssText='position:fixed;inset:0;z-index:50;overflow-y:auto;box-sizing:border-box;padding:112px 0 100px;font:17px -apple-system;background:#080808;color:#fff';box.innerHTML=Array.from({length:30},(_,i)=>'<p style="margin:0;padding:16px;background:hsl('+i*40+' 70% 40%)">Строка '+i+'</p>').join('');document.body.append(box);return}
  if(what==='roll'){document.getElementById('sys').scrollTo({top:v,behavior:'smooth'});return}

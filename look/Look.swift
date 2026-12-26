@@ -89,6 +89,19 @@ extension InTouchViewController {
         }
         if Look.part=="voice" {
             var tape:NativeVoiceRecorder?
+            step("H list",2.5){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
+            step("H pull 0",1){js("look('pull',{to:'settings',way:-1})")}
+            for p in [10,30,50,70,90] {step("H pull \(p)",0.9){js("look('at',\(Double(p)/100))")}}
+            step("H let go",1.2){js("look('let',{done:true,ms:300,curve:[0.9,0.94,0.97,0.99,1]});screenName='settings'")}
+            step("H settled",1){js("look('sys','settings')")}
+            step("H tap",0.7){js("look('pull',{to:'contacts',way:1});look('let',{done:true,ms:380,curve:[0,0.12,0.3,0.48,0.62,0.74,0.83,0.9,0.95,0.98,1]});screenName='contacts'")}
+            step("H tapped",1){js("look('sys','contacts')")}
+            step("H settings",1){js("look('sys','settings')")}
+            step("H deeper",1.5){js("look('sys','looks')")}
+            step("H back 0",1){js("look('pull',{to:'settings',way:1})")}
+            for p in [25,45,55,75] {step("H back \(p)",0.9){js("look('at',\(Double(p)/100))")}}
+            step("H given up",1.2){js("look('let',{done:false,ms:250})")}
+            step("H gone",1){js("document.getElementById('sys').remove()")}
             step("V chat",3){js("look('dark');look('voices')")}
             step("V play",2.2){self.nativeChat?.lookVoice(1)}
             step("V faster",1.2){NativeVoicePlayer.shared.faster()}
@@ -107,8 +120,8 @@ extension InTouchViewController {
             step("V light green",2){js("look('wall',12)")}
             step("V light hold",2){self.nativeChat?.lookMic(0)}
             step("V light lock",1.5){self.nativeChat?.lookMic(2)}
-            step("V light held",1.2){self.nativeChat?.recBar?.hold.sendActions(for:.touchUpInside)}
-            step("V light on",1.2){self.nativeChat?.recBar?.hold.sendActions(for:.touchUpInside)}
+            step("V light held",1.2){self.nativeChat?.recPause?.sendActions(for:.touchUpInside)}
+            step("V light on",1.2){self.nativeChat?.recPause?.sendActions(for:.touchUpInside)}
             step("V light sent",2){self.nativeChat?.lookSend("")}
             step("V real",1.6){NativeVoiceRecorder.pretend=false;Look.notes += "MIC \(AVAudioSession.sharedInstance().recordPermission.rawValue)\n";let r=NativeVoiceRecorder();Look.notes += "START \(r.start())\n";tape=r;for i in 1...20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)*0.05){_=r.level()}}}
             step("V real end",1){let v=tape?.finish(true);Look.notes += "TAPE \(v.map{"\($0.0.count) bytes \($0.1) s \($0.2) \($0.0.prefix(12).map{String(format:"%02x",$0)}.joined())"} ?? "none")\n";if let d=v?.0 {let k=NativeVoices.keep("data:audio/mp4;base64,"+d.base64EncodedString()),p=NativeVoices.file(k).flatMap{try? AVAudioPlayer(contentsOf:$0)};Look.notes += "PLAYS \(p?.duration ?? -1)\n"}}

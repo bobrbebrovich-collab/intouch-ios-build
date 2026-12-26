@@ -947,9 +947,9 @@ private struct NativeBubbleLayout {
         var vr=CGRect.zero
         if !m.voice.isEmpty {
             // Longer words, a longer wave.
-            bw=min(maxBubble,max(118+6*CGFloat(max(12,min(32,(4+m.secs*5).rounded()))),quoteH>0 ? 205:0));bh=quoteH+62
+            bw=min(maxBubble,max(180+CGFloat(min(m.secs,40))*3.6,quoteH>0 ? 205:0));bh=quoteH+66
             if quoteH>0 {qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
-            vr=CGRect(x:0,y:quoteH,width:bw,height:62);mr=CGRect(x:bw-11-timeW,y:bh-25,width:timeW,height:16)
+            vr=CGRect(x:0,y:quoteH,width:bw,height:66);mr=CGRect(x:bw-10-timeW,y:bh-22,width:timeW,height:16)
         } else if let img=photo {
             // The whole picture is shown: a tall one gets narrower instead of losing its top and bottom.
             let limit=min(maxBubble,min(242,w*0.67)),iw=max(1,img.width),ih=max(1,img.height)
@@ -1235,9 +1235,7 @@ private final class NativeBubbleCell:UITableViewCell {
         let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
-        timeLabel.alpha=1;tick.alpha=1
-        voice.heard={[weak self] on,soft in guard let self=self else{return};let f={self.timeLabel.alpha=on ? 0:1;self.tick.alpha=on ? 0:1};if soft {UIView.animate(withDuration:0.2,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:f)} else {f()}}
-        voice.isHidden=m.voice.isEmpty;if !m.voice.isEmpty {voice.set(m,ink:stableInk,accent:m.mine && (lit || wash.count>1) ? .white:stableAccent)}
+        voice.isHidden=m.voice.isEmpty;if !m.voice.isEmpty {voice.set(m,quiet:meta,accent:m.mine && (lit || wash.count>1) ? .white:stableAccent,sign:m.mine && (lit || wash.count>1) ? (wash.count>1 ? stableAccent:fill):.white)}
         bodyLabel.isHidden=m.text.isEmpty && (shown || !m.voice.isEmpty);metaPill.isHidden = !shown || !m.text.isEmpty
         timeLabel.font=metaPill.isHidden ? NativeBubbleLayout.timeFont:NativeBubbleLayout.photoTimeFont
         if !metaPill.isHidden {timeLabel.textColor = .white}
@@ -1333,7 +1331,7 @@ private enum NativeVoices {
 private final class NativeVoicePlayer:NSObject,AVAudioPlayerDelegate {
     static let shared=NativeVoicePlayer(),moved=Notification.Name("intouch.voice")
     private var player:AVAudioPlayer?,link:CADisplayLink?,left:[String:Double]=[:]
-    private(set) var key=""
+    private(set) var key="",last=""
     var going:Bool {player?.isPlaying == true}
     func place(_ k:String)->Double {if k==key,let p=player,p.duration>0 {return p.currentTime/p.duration};return left[k] ?? 0}
     private var pace:Float=1
@@ -1353,66 +1351,95 @@ private final class NativeVoicePlayer:NSObject,AVAudioPlayerDelegate {
     private func pause(){player?.pause();rest();say()}
     private func rest(){link?.invalidate();link=nil;try? AVAudioSession.sharedInstance().setActive(false,options:.notifyOthersOnDeactivation)}
     func seek(_ k:String,_ p:Double){let p=max(0,min(0.995,p));if k==key,let v=player {v.currentTime=p*v.duration} else {left[k]=p};say()}
-    func stop(){guard let p=player else{return};let at=p.duration>0 ? p.currentTime/p.duration:0;p.stop();left[key]=at>0.01 && at<0.99 ? at:nil;player=nil;key="";rest();say()}
+    func stop(){guard let p=player else{return};let at=p.duration>0 ? p.currentTime/p.duration:0;p.stop();left[key]=at>0.01 && at<0.99 ? at:nil;player=nil;last=key;key="";rest();say()}
     @objc private func beat(){if player?.isPlaying != true {rest()};say()}
-    func audioPlayerDidFinishPlaying(_ p:AVAudioPlayer,successfully flag:Bool){guard p===player else{return};left[key]=nil;player=nil;key="";rest();say()}
+    func audioPlayerDidFinishPlaying(_ p:AVAudioPlayer,successfully flag:Bool){guard p===player else{return};left[key]=nil;player=nil;last=key;key="";rest();say()}
 }
 private final class NativeVoiceView:UIView {
-    private let sign=UIImageView(),quiet=CAShapeLayer(),loud=CAShapeLayer(),cut=CALayer(),length=UILabel()
-    private var key="",wave="",secs=0.0,drawn="",on=false
-    private let lines=CGRect(x:48,y:12,width:0,height:38),right:CGFloat=68,pace=UILabel()
-    // The speed stands where the time of the message is, for as long as the voice is being heard.
-    var heard:((Bool,Bool)->Void)?
+    private let halo=CALayer(),plate=UIView(),sign=UIImageView(),quiet=CAShapeLayer(),loud=CAShapeLayer(),cut=CALayer(),length=UILabel()
+    private var key="",wave="",secs=0.0,drawn="",on=false,levels:[CGFloat]=[]
+    private let lines=CGRect(x:65,y:15,width:0,height:19),right:CGFloat=13
     override init(frame:CGRect){
         super.init(frame:frame);isUserInteractionEnabled=false
-        sign.contentMode = .center;sign.frame=CGRect(x:8,y:11,width:34,height:40);addSubview(sign)
-        pace.font = .monospacedDigitSystemFont(ofSize:12,weight:.bold);pace.textAlignment = .center;pace.layer.cornerRadius=10;pace.clipsToBounds=true;pace.alpha=0;addSubview(pace)
-        length.font = .monospacedDigitSystemFont(ofSize:13.5,weight:.semibold);length.textAlignment = .right;addSubview(length)
+        halo.frame=CGRect(x:11,y:11,width:44,height:44);halo.cornerRadius=22;halo.opacity=0;layer.addSublayer(halo)
+        plate.layer.cornerRadius=22;plate.frame=halo.frame;sign.contentMode = .center;sign.frame=plate.bounds;plate.addSubview(sign);addSubview(plate)
+        length.font = .monospacedDigitSystemFont(ofSize:12,weight:.regular);addSubview(length)
         cut.backgroundColor=UIColor.black.cgColor;cut.anchorPoint = .zero;loud.mask=cut;layer.addSublayer(quiet);layer.addSublayer(loud);isAccessibilityElement=true;accessibilityTraits = .button
         NotificationCenter.default.addObserver(self,selector:#selector(moved),name:NativeVoicePlayer.moved,object:nil)
     }
     required init?(coder:NSCoder){nil}
-    func set(_ m:NativeMessage,ink:UIColor,accent:UIColor){
-        key=m.voice;wave=m.wave;secs=m.secs;sign.tintColor=accent;length.textColor=ink;pace.textColor=ink;pace.backgroundColor=ink.withAlphaComponent(0.2)
-        CATransaction.begin();CATransaction.setDisableActions(true);loud.fillColor=accent.cgColor;self.quiet.fillColor=ink.withAlphaComponent(0.38).cgColor;CATransaction.commit()
-        turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,false);pill(false);draw();show()
+    func set(_ m:NativeMessage,quiet faint:UIColor,accent:UIColor,sign over:UIColor){
+        if m.wave != wave {levels=m.wave.unicodeScalars.map{CGFloat(Int(String($0),radix:32) ?? 0)/31}}
+        key=m.voice;wave=m.wave;secs=m.secs;plate.backgroundColor=accent;sign.tintColor=over;length.textColor=faint
+        CATransaction.begin();CATransaction.setDisableActions(true);halo.backgroundColor=accent.withAlphaComponent(0.32).cgColor;loud.fillColor=accent.cgColor;self.quiet.fillColor=faint.withAlphaComponent(0.6).cgColor;CATransaction.commit()
+        turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,false);draw();show()
     }
-    // A triangle with very round corners, of our own.
-    static let go:UIImage={UIGraphicsImageRenderer(size:CGSize(width:24,height:26)).image{_ in let p=UIBezierPath();p.move(to:CGPoint(x:6,y:6.5));p.addLine(to:CGPoint(x:18.5,y:13));p.addLine(to:CGPoint(x:6,y:19.5));p.close();p.lineWidth=7;p.lineJoinStyle = .round;UIColor.black.set();p.stroke();p.fill()}.withRenderingMode(.alwaysTemplate)}()
-    private func pill(_ soft:Bool){
-        let on=NativeVoicePlayer.shared.key==key && !key.isEmpty,t=NativeVoicePlayer.shared.paceText;if pace.text != t {pace.text=t}
-        guard (pace.alpha>0.5) != on || !soft else{return};heard?(on,soft)
-        let f={self.pace.alpha=on ? 1:0;self.pace.transform=on ? .identity:CGAffineTransform(scaleX:0.6,y:0.6)}
-        if soft {UIView.animate(withDuration:0.22,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:f)} else {f()}
-    }
+    // A triangle with soft corners, of our own.
+    static let go:UIImage={UIGraphicsImageRenderer(size:CGSize(width:26,height:26)).image{_ in let p=UIBezierPath();p.move(to:CGPoint(x:8.5,y:6));p.addLine(to:CGPoint(x:20.5,y:13));p.addLine(to:CGPoint(x:8.5,y:20));p.close();p.lineWidth=3.4;p.lineJoinStyle = .round;UIColor.black.set();p.stroke();p.fill()}.withRenderingMode(.alwaysTemplate)}()
+    static let pause=UIImage(systemName:"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:22,weight:.semibold))
     private func turn(_ now:Bool,_ soft:Bool){
-        guard now != on || sign.image==nil else{return};on=now
-        let next=now ? UIImage(systemName:"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:23,weight:.semibold)):Self.go
-        if soft && !UIAccessibility.isReduceMotionEnabled {UIView.transition(with:sign,duration:0.2,options:[.transitionCrossDissolve,.allowUserInteraction],animations:{self.sign.image=next})} else {sign.image=next}
+        guard now != on || sign.image==nil else{return};on=now;let next=now ? Self.pause:Self.go
+        if soft && !UIAccessibility.isReduceMotionEnabled {
+            sign.transform=CGAffineTransform(scaleX:0.6,y:0.6);UIView.transition(with:sign,duration:0.2,options:[.transitionCrossDissolve,.allowUserInteraction],animations:{self.sign.image=next})
+            UIView.animate(withDuration:0.32,delay:0,usingSpringWithDamping:0.7,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{self.sign.transform = .identity})
+        } else {sign.image=next}
     }
-    override func layoutSubviews(){super.layoutSubviews();length.frame=CGRect(x:bounds.width-right,y:13,width:right-14,height:17);let c=pace.transform;pace.transform = .identity;pace.frame=CGRect(x:bounds.width-52,y:34,width:42,height:20);pace.transform=c;draw();show()}
-    // Thick rounded strokes, as high as the voice was loud.
+    override func layoutSubviews(){super.layoutSubviews();length.frame=CGRect(x:lines.minX,y:39,width:90,height:16);draw();show()}
+    // Thin strokes standing on one line, as high as the voice was loud.
     private func draw(){
         let w=bounds.width-lines.minX-right,mark="\(wave)|\(w)";guard w>20,mark != drawn else{return};drawn=mark
-        let n=max(8,Int((w+3)/6)),v=wave.unicodeScalars.map{CGFloat(Int(String($0),radix:32) ?? 0)/31},p=UIBezierPath()
+        let n=max(8,Int((w+2)/4)),v=levels,p=UIBezierPath()
         for i in 0..<n {
             var level:CGFloat=0
-            if !v.isEmpty {let a=i*v.count/n,b=max(a+1,(i+1)*v.count/n);level=v[a..<min(b,v.count)].max() ?? 0}
-            let h=max(3,level*lines.height);p.append(UIBezierPath(roundedRect:CGRect(x:lines.minX+CGFloat(i)*6,y:lines.midY-h/2,width:3,height:h),cornerRadius:1.5))
+            if !v.isEmpty {let a=i*v.count/n,b=max(a+1,(i+1)*v.count/n);level=v[a..<min(b,v.count)].max() ?? 0;if n>v.count {level*=i%3==1 ? 0.82:i%3==2 ? 0.93:1}}
+            let h=max(2,level*lines.height);p.append(UIBezierPath(roundedRect:CGRect(x:lines.minX+CGFloat(i)*4,y:lines.maxY-h,width:2,height:h),cornerRadius:1))
         }
         CATransaction.begin();CATransaction.setDisableActions(true);quiet.path=p.cgPath;loud.path=p.cgPath;CATransaction.commit()
     }
     private func show(){
-        let p=NativeVoicePlayer.shared.place(key),w=bounds.width-lines.minX-right
-        CATransaction.begin();CATransaction.setDisableActions(true);cut.bounds=CGRect(x:0,y:0,width:p>0 || NativeVoicePlayer.shared.key==key ? lines.minX+w*CGFloat(p):bounds.width,height:max(1,bounds.height));CATransaction.commit()
-        length.text=NativeVoices.clock(p>0 ? secs*p:secs);alpha=key=="wait:" ? 0.6:1;accessibilityValue=length.text
+        let player=NativeVoicePlayer.shared,p=player.place(key),w=bounds.width-lines.minX-right
+        CATransaction.begin();CATransaction.setDisableActions(true);cut.bounds=CGRect(x:0,y:0,width:lines.minX+w*CGFloat(p),height:max(1,bounds.height));CATransaction.commit()
+        let t=NativeVoices.clock(p>0 || player.key==key ? secs*(1-p):secs);if length.text != t {length.text=t;accessibilityValue=t};alpha=key=="wait:" ? 0.6:1
+        // The ring around the button breathes with the voice.
+        let level=levels.isEmpty ? 0.4:levels[min(levels.count-1,Int(p*Double(levels.count)))],k=on ? 1.1+0.16*level:1
+        CATransaction.begin();CATransaction.setAnimationDuration(0.18);halo.opacity=on ? 1:0;halo.transform=CATransform3DMakeScale(k,k,1);CATransaction.commit()
     }
-    @objc private func moved(){guard !isHidden,!key.isEmpty else{return};turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,true);pill(true);show()}
+    @objc private func moved(){guard !isHidden,!key.isEmpty,NativeVoicePlayer.shared.key==key || on || NativeVoicePlayer.shared.last==key else{return};turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,true);show()}
     // A touch on the wave goes to that place, anywhere else it plays or stops.
     func tap(_ at:CGPoint){
         let w=bounds.width-lines.minX-right,player=NativeVoicePlayer.shared
-        if player.key==key,at.x>bounds.width-right+4 {player.faster();return}
-        if player.key==key,at.x>lines.minX-4,at.x<lines.minX+w+4 {player.seek(key,Double((at.x-lines.minX)/max(1,w)))} else {player.toggle(key)}
+        if player.key==key,at.x>lines.minX-4,at.y<40 {player.seek(key,Double((at.x-lines.minX)/max(1,w)))} else {player.toggle(key)}
+    }
+}
+// The voice one is listening to, under the header: stop and go on, whose it is, how fast, and enough.
+private final class NativeVoiceStrip:UIView {
+    let glass=UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterial)),go=UIButton(type:.custom),pace=UIButton(type:.custom),off=UIButton(type:.custom)
+    private let name=UILabel(),under=UILabel(),line=CALayer()
+    override init(frame:CGRect){
+        super.init(frame:frame);glass.frame=bounds;glass.autoresizingMask=[.flexibleWidth,.flexibleHeight];glass.layer.cornerRadius=20;glass.clipsToBounds=true;addSubview(glass)
+        name.font = .systemFont(ofSize:13.5,weight:.semibold);under.font = .systemFont(ofSize:11.5);for l in [name,under] {l.textAlignment = .center;glass.contentView.addSubview(l)}
+        pace.titleLabel?.font = .monospacedDigitSystemFont(ofSize:12,weight:.bold);pace.layer.cornerRadius=6;pace.layer.borderWidth=1.3
+        off.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:15,weight:.medium)),for:.normal)
+        for b in [go,pace,off] {glass.contentView.addSubview(b)};line.cornerRadius=1;glass.contentView.layer.addSublayer(line)
+        go.addAction(UIAction{_ in let p=NativeVoicePlayer.shared;if !p.key.isEmpty {p.toggle(p.key)}},for:.touchUpInside)
+        pace.addAction(UIAction{_ in NativeVoicePlayer.shared.faster()},for:.touchUpInside);off.addAction(UIAction{_ in NativeVoicePlayer.shared.stop()},for:.touchUpInside)
+    }
+    required init?(coder:NSCoder){nil}
+    func paint(_ who:String,_ what:String,ink:UIColor,tint:UIColor){
+        name.text=who;under.text=what;name.textColor=ink;under.textColor=ink.withAlphaComponent(0.6);pace.setTitleColor(ink.withAlphaComponent(0.75),for:.normal);pace.layer.borderColor=ink.withAlphaComponent(0.35).cgColor;go.tintColor=ink;off.tintColor=ink
+        CATransaction.begin();CATransaction.setDisableActions(true);line.backgroundColor=ink.withAlphaComponent(0.85).cgColor;CATransaction.commit()
+        if !nativeLiquid(glass,radius:20) {glass.contentView.backgroundColor=tint}
+    }
+    private var going:Bool?
+    func beat(){
+        let p=NativeVoicePlayer.shared;if going != p.going {going=p.going;go.setImage(p.going ? UIImage(systemName:"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:18,weight:.semibold)):NativeVoiceView.go,for:.normal)}
+        if pace.title(for:.normal) != p.paceText {pace.setTitle(p.paceText,for:.normal);setNeedsLayout()}
+        CATransaction.begin();CATransaction.setDisableActions(true);line.frame=CGRect(x:18,y:bounds.height-2.5,width:max(0,bounds.width-36)*CGFloat(p.place(p.key)),height:2);CATransaction.commit()
+    }
+    override func layoutSubviews(){
+        super.layoutSubviews();let w=bounds.width,h=bounds.height;go.frame=CGRect(x:2,y:0,width:46,height:h);off.frame=CGRect(x:w-46,y:0,width:44,height:h)
+        let z:CGFloat=pace.title(for:.normal)=="1.5x" ? 38:30;pace.frame=CGRect(x:w-50-z,y:h/2-10.5,width:z,height:21)
+        name.frame=CGRect(x:96,y:4,width:max(0,w-192),height:17);under.frame=CGRect(x:96,y:20,width:max(0,w-192),height:15);beat()
     }
 }
 private final class NativeVoiceRecorder:NSObject {
@@ -1448,46 +1475,24 @@ private final class NativeVoiceRecorder:NSObject {
         return (NativeVoices.boxed(data,wave),time,wave)
     }
 }
-// What stands in place of the message field while a voice message is being recorded: a coloured bar with a bin, the voice as it is heard, and the time.
+// What stands in place of the message field while a voice message is being recorded.
 private final class NativeVoiceBar:UIView {
-    let clock=UILabel(),stop=UIButton(type:.custom),hold=UIButton(type:.custom)
-    private let back=UIView(),pane=UIView(),belt=UIView(),fade=CAGradientLayer(),bin=UIImageView()
-    private var loud:CGFloat=0,half=false,bars:[UIView]=[],locked=false,edge:CGFloat=0
-    private let step:CGFloat=5.5
-    init(accent:UIColor,cancel:String){
-        super.init(frame:.zero);back.backgroundColor=accent;back.layer.cornerRadius=20;back.clipsToBounds=true;addSubview(back)
-        clock.font = .monospacedDigitSystemFont(ofSize:15,weight:.semibold);clock.textColor = .white;clock.textAlignment = .right;clock.text="0:00"
-        let small=UIImage.SymbolConfiguration(pointSize:14.5,weight:.semibold)
-        stop.backgroundColor = .white;stop.layer.cornerRadius=16;stop.accessibilityLabel=cancel;stop.isUserInteractionEnabled=false
-        bin.image=UIImage(systemName:"trash.fill",withConfiguration:small);bin.tintColor=accent;bin.contentMode = .center;stop.addSubview(bin)
-        hold.tintColor = .white;hold.alpha=0;hold.isUserInteractionEnabled=false;paused(false)
-        fade.startPoint=CGPoint(x:0,y:0.5);fade.endPoint=CGPoint(x:1,y:0.5);fade.colors=[UIColor.clear.cgColor,UIColor.black.cgColor];fade.locations=[0,0.16];pane.layer.mask=fade
-        pane.addSubview(belt);for v in [pane,clock,stop,hold] {back.addSubview(v)}
+    let glass=UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterial)),dot=UIView(),clock=UILabel(),hint=UILabel(),stop=UIButton(type:.system)
+    init(accent:UIColor,ink:UIColor,tint:UIColor,hint text:String,cancel:String){
+        super.init(frame:.zero);glass.autoresizingMask=[.flexibleWidth,.flexibleHeight];glass.layer.cornerRadius=20;glass.clipsToBounds=true;addSubview(glass)
+        if !nativeLiquid(glass,radius:20) {glass.contentView.backgroundColor=tint}
+        dot.backgroundColor=accent;dot.layer.cornerRadius=5;addSubview(dot);beat()
+        clock.font = .monospacedDigitSystemFont(ofSize:16,weight:.regular);clock.textColor=ink;clock.text="0:00,00";addSubview(clock)
+        hint.text="‹  "+text;hint.font = .systemFont(ofSize:15);hint.textColor=ink.withAlphaComponent(0.6);hint.textAlignment = .center;hint.adjustsFontSizeToFitWidth=true;hint.minimumScaleFactor=0.7;addSubview(hint)
+        stop.setTitle(cancel,for:.normal);stop.titleLabel?.font = .systemFont(ofSize:16,weight:.medium);stop.tintColor=accent;stop.alpha=0;stop.isUserInteractionEnabled=false;addSubview(stop)
     }
     required init?(coder:NSCoder){nil}
-    override func layoutSubviews(){
-        super.layoutSubviews();let h=bounds.height;back.frame=bounds
-        stop.bounds=CGRect(x:0,y:0,width:32,height:32);stop.center=CGPoint(x:20,y:h/2);bin.frame=stop.bounds;hold.frame=CGRect(x:38,y:0,width:38,height:h);clock.frame=CGRect(x:bounds.width-70,y:0,width:56,height:h);room()
-    }
-    private func room(){
-        let x:CGFloat=locked ? 78:46;pane.frame=CGRect(x:x,y:0,width:max(0,bounds.width-x-66),height:bounds.height)
-        CATransaction.begin();CATransaction.setDisableActions(true);fade.frame=pane.bounds;CATransaction.commit();belt.bounds = .zero;belt.center=CGPoint(x:pane.bounds.width,y:0)
-    }
-    // Asked twenty times a second; every second time a new stroke comes in from the right and the rest move on evenly.
-    func hear(_ v:CGFloat){
-        loud=max(loud,v);half.toggle();guard !half else{return}
-        let h=max(3,loud*26),b=UIView(frame:CGRect(x:edge,y:bounds.height/2-h/2,width:3,height:h));b.backgroundColor = .white;b.layer.cornerRadius=1.5;belt.addSubview(b);bars.append(b);loud=0;edge+=step
-        b.transform=CGAffineTransform(scaleX:1,y:0.2);UIView.animate(withDuration:0.16,delay:0,options:[.curveEaseOut,.allowUserInteraction],animations:{b.transform = .identity})
-        if bars.count>90 {bars.removeFirst().removeFromSuperview()}
-        UIView.animate(withDuration:0.1,delay:0,options:[.curveLinear,.beginFromCurrentState,.allowUserInteraction],animations:{self.belt.transform=CGAffineTransform(translationX:-self.edge,y:0)})
-    }
-    func paused(_ on:Bool){hold.setImage(UIImage(systemName:on ? "mic.fill":"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:17,weight:.semibold)),for:.normal)}
-    // The nearer the finger, the bigger the bin.
-    func slide(_ x:CGFloat){let k=max(0,min(1,-x/105));stop.transform=CGAffineTransform(scaleX:1+0.16*k,y:1+0.16*k);bin.transform=CGAffineTransform(rotationAngle:-0.35*k);pane.alpha=1-0.65*k}
-    func lock(){
-        locked=true;stop.isUserInteractionEnabled=true;hold.isUserInteractionEnabled=true
-        UIView.animate(withDuration:0.28,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.slide(0);self.hold.alpha=1;self.pane.frame.origin.x=78;self.pane.frame.size.width=max(0,self.bounds.width-144);self.belt.center.x=self.pane.bounds.width}){_ in self.room()}
-    }
+    private func beat(){let a=CABasicAnimation(keyPath:"opacity");a.fromValue=1;a.toValue=0.2;a.duration=0.6;a.autoreverses=true;a.repeatCount = .infinity;a.timingFunction=CAMediaTimingFunction(name:.easeInEaseOut);a.isRemovedOnCompletion=false;dot.layer.add(a,forKey:"beat")}
+    func time(_ s:Double){let c=Int(max(0,s)*100);clock.text=String(format:"%d:%02d,%02d",c/6000,c/100%60,c%100)}
+    func paused(_ on:Bool){if on {dot.layer.removeAnimation(forKey:"beat");dot.alpha=0.4} else {dot.alpha=1;beat()}}
+    override func layoutSubviews(){super.layoutSubviews();let h=bounds.height;glass.frame=bounds;dot.frame=CGRect(x:15,y:h/2-5,width:10,height:10);clock.frame=CGRect(x:33,y:0,width:74,height:h);let r=CGRect(x:108,y:0,width:max(0,bounds.width-134),height:h);hint.bounds=CGRect(origin:.zero,size:r.size);hint.center=CGPoint(x:r.midX,y:r.midY);stop.frame=r}
+    func slide(_ x:CGFloat){hint.transform=CGAffineTransform(translationX:x*0.55,y:0);hint.alpha=max(0,1+x/90)}
+    func lock(){stop.isUserInteractionEnabled=true;UIView.animate(withDuration:0.25){self.hint.alpha=0;self.hint.transform = .identity;self.stop.alpha=1}}
 }
 
 private final class ITTypingDots:UIView {
@@ -1583,15 +1588,15 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         private func put(_ w:Word){let s=w.intrinsicContentSize;w.bounds=CGRect(x:0,y:0,width:min(ceil(s.width),max(60,w.room)),height:ceil(s.height));w.center=CGPoint(x:bounds.midX,y:bounds.midY)}
         override func layoutSubviews(){super.layoutSubviews();for w in [word,coming] {if let w=w {put(w)}}}
         private func pose(_ p:CGFloat){
-            word?.alpha=max(0,1-p/0.62);word?.transform=CGAffineTransform(translationX:way*p*40,y:0)
-            coming?.alpha=max(0,(p-0.38)/0.62);coming?.transform=CGAffineTransform(translationX:way*(p-1)*40,y:0)
+            word?.alpha=max(0,1-p/0.45);word?.transform=CGAffineTransform(translationX:way*p*40,y:0)
+            coming?.alpha=max(0,(p-0.55)/0.45);coming?.transform=CGAffineTransform(translationX:way*(p-1)*40,y:0)
         }
         func say(_ text:String,_ room:CGFloat,_ soft:Bool,_ way:CGFloat){
             drop();if let w=word,w.text==text {w.room=room;put(w);return}
             guard soft,let old=word else{word?.removeFromSuperview();word=make(text,room);return}
             let new=make(text,room);word=new;new.alpha=0;new.transform=CGAffineTransform(translationX:-way*40,y:0)
             UIView.animate(withDuration:0.18,delay:0,options:[.curveEaseIn],animations:{old.alpha=0;old.transform=CGAffineTransform(translationX:way*30,y:0)}){_ in old.removeFromSuperview()}
-            UIView.animate(withDuration:0.34,delay:0.06,options:[.curveEaseOut],animations:{new.alpha=1;new.transform = .identity})
+            UIView.animate(withDuration:0.32,delay:0.12,options:[.curveEaseOut],animations:{new.alpha=1;new.transform = .identity})
         }
         func begin(_ text:String,_ room:CGFloat,_ way:CGFloat){drop();if word?.text != text {coming=make(text,room)};self.way=way;move(0)}
         func move(_ p:CGFloat){if coming != nil {pose(p)}}
@@ -1624,20 +1629,31 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         func pose(_ p:CGFloat,_ span:CGFloat){
             guard a != nil || b != nil else{return}
             let wa=a?.width ?? 44,wb=b?.width ?? 44,w=wa+(wb-wa)*p
-            frame=CGRect(x:right ? span-16-w:16,y:0,width:w,height:44);glass.frame=bounds
+            transform = .identity;frame=CGRect(x:right ? span-16-w:16,y:0,width:w,height:44);glass.frame=bounds
             let there:CGFloat=a==nil ? p:b==nil ? 1-p:1
             glass.alpha=min(1,there*1.6);transform=CGAffineTransform(scaleX:0.6+0.4*there,y:0.6+0.4*there)
             for (i,f) in faces.enumerated() {guard let f=f else{continue};let mine=i==0 ? 1-p:p,k=i==0 ? a:b
-                f.center=CGPoint(x:w/2,y:22);f.alpha=max(0,min(1,(mine-0.3)/0.7))*(k?.off==true ? 0.4:1);f.transform=CGAffineTransform(scaleX:0.7+0.3*mine,y:0.7+0.3*mine)}
-            for (i,m) in marks.enumerated() {guard let m=m else{continue};let mine=i==0 ? 1-p:p;m.center=CGPoint(x:w-6,y:6);m.alpha=max(0,min(1,(mine-0.3)/0.7));m.transform=CGAffineTransform(scaleX:0.6+0.4*mine,y:0.6+0.4*mine)}
+                f.center=CGPoint(x:w/2,y:22);f.alpha=max(0,min(1,(mine-0.5)/0.5))*(k?.off==true ? 0.4:1);f.transform=CGAffineTransform(scaleX:0.7+0.3*mine,y:0.7+0.3*mine)}
+            for (i,m) in marks.enumerated() {guard let m=m else{continue};let mine=i==0 ? 1-p:p;m.center=CGPoint(x:w-6,y:6);m.alpha=max(0,min(1,(mine-0.5)/0.5));m.transform=CGAffineTransform(scaleX:0.6+0.4*mine,y:0.6+0.4*mine)}
         }
     }
+    // A whole header, as it stands on its page: between the sections it goes away together with the page and the next one comes with the next page.
+    private final class Sheet:UIView {
+        init(_ nav:[String:Any],_ span:CGFloat,_ room:CGFloat,_ rtl:Bool,_ tint:UIColor){
+            super.init(frame:CGRect(x:0,y:0,width:span,height:44));isUserInteractionEnabled=false
+            for (k,r) in [("left",rtl),("right",!rtl)] {let t=Turning(Key(nav[k]),nil,right:r,tint:tint);addSubview(t);t.pose(0,span)}
+            let l=UILabel();l.text=nav["title"] as? String;l.font = .systemFont(ofSize:17,weight:.semibold);l.textColor = .label;l.textAlignment = .center;l.adjustsFontSizeToFitWidth=true;l.minimumScaleFactor=0.7
+            let z=l.intrinsicContentSize;l.bounds=CGRect(x:0,y:0,width:min(ceil(z.width),max(60,room)),height:ceil(z.height));l.center=CGPoint(x:span/2,y:22);addSubview(l)
+        }
+        required init?(coder:NSCoder){nil}
+    }
     private let words=SoftTitle()
-    private struct Drag {var from:[String:Any],to:[String:Any],left:Turning,right:Turning,tabsA:CGFloat,tabsB:CGFloat,ending=false}
+    private struct Drag {var from:[String:Any],to:[String:Any],left:Turning?,right:Turning?,rail:UIView?,side:CGFloat,tabsA:CGFloat,tabsB:CGFloat,ending=false}
     private var pull:Drag?,pullTurn=0,later:[String:Any]?
     private func room(_ v:[String:Any])->CGFloat {let l=Key(v["left"])?.width ?? 0,r=Key(v["right"])?.width ?? 0;return (web?.bounds.width ?? 390)-2*(max(l,r)+16+10)}
     private func pose(_ p:CGFloat){
-        guard let d=pull else{return};let span=nav.bounds.width;d.left.pose(p,span);d.right.pose(p,span);words.move(p)
+        guard let d=pull else{return};let span=nav.bounds.width
+        if let rail=d.rail {rail.transform=CGAffineTransform(translationX:-d.side*p*span,y:0)} else {d.left?.pose(p,span);d.right?.pose(p,span);words.move(p)}
         if d.tabsA != d.tabsB {let on=d.tabsA+(d.tabsB-d.tabsA)*p;tabs.alpha=on;tabs.transform=CGAffineTransform(translationX:0,y:70*(1-on))}
     }
     // The page is being turned by a finger: the header is as far as the finger is, and stays the old one when the page goes back.
@@ -1648,26 +1664,49 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             let rtl=nav.semanticContentAttribute == .forceRightToLeft,tint=nav.tintColor ?? .systemBlue
             if said(a) != navKey {let item=UINavigationItem();fill(item,a,false);nav.setItems([item],animated:false);navKey=said(a)}
             turn += 1
-            let d=Drag(from:from,to:to,left:Turning(Key(a["left"]),Key(b["left"]),right:rtl,tint:tint),right:Turning(Key(a["right"]),Key(b["right"]),right:!rtl,tint:tint),tabsA:from["tabs"] as? Bool == true ? 1:0,tabsB:to["tabs"] as? Bool == true ? 1:0)
-            for t in [d.left,d.right] {plates.addSubview(t)}
-            words.say(a["title"] as? String ?? "",room(a),false,0);words.begin(b["title"] as? String ?? "",room(b),CGFloat((v["way"] as? NSNumber)?.doubleValue ?? 1))
+            let row=from["tabs"] as? Bool == true && to["tabs"] as? Bool == true,i=(from["at"] as? NSNumber)?.intValue ?? -1,j=(to["at"] as? NSNumber)?.intValue ?? -1
+            var d=Drag(from:from,to:to,left:nil,right:nil,rail:nil,side:j>i ? 1 : -1,tabsA:from["tabs"] as? Bool == true ? 1:0,tabsB:to["tabs"] as? Bool == true ? 1:0)
+            if row,i>=0,j>=0,i != j {
+                let span=nav.bounds.width,rail=UIView(frame:CGRect(x:0,y:0,width:span,height:44)),x=Sheet(a,span,room(a),rtl,tint),y=Sheet(b,span,room(b),rtl,tint)
+                y.frame.origin.x=d.side*span;rail.addSubview(x);rail.addSubview(y);plates.addSubview(rail);d.rail=rail;words.isHidden=true
+            } else {
+                let l=Turning(Key(a["left"]),Key(b["left"]),right:rtl,tint:tint),r=Turning(Key(a["right"]),Key(b["right"]),right:!rtl,tint:tint);d.left=l;d.right=r
+                for t in [l,r] {plates.addSubview(t)}
+                words.say(a["title"] as? String ?? "",room(a),false,0);words.begin(b["title"] as? String ?? "",room(b),CGFloat((v["way"] as? NSNumber)?.doubleValue ?? 1))
+            }
             pull=d;pose(p);nav.alpha=0;return
         }
         guard pull != nil else{return}
         if phase=="end" {
-            let done=v["done"] as? Bool == true,ms=(v["ms"] as? NSNumber)?.doubleValue ?? 0;pull?.ending=true;pullTurn += 1;let mine=pullTurn
+            let done=v["done"] as? Bool == true,ms=(v["ms"] as? NSNumber)?.doubleValue ?? 0;pull?.ending=true;pullTurn += 1
             if ms<20 || UIAccessibility.isReduceMotionEnabled {settle(done);return}
-            UIView.animate(withDuration:min(0.6,ms/1000),delay:0,options:[.curveEaseOut,.beginFromCurrentState],animations:{self.pose(done ? 1:0)}){_ in if self.pullTurn==mine {self.settle(done)}}
+glide(v["curve"] as? [Double] ?? [],ms,done)
         } else if pull?.ending==false {pose(p)}
     }
+    // The rest of the way is the page's own: the same places at the same times.
+    private final class Beat:NSObject {let go:(CADisplayLink)->Void;init(_ go:@escaping(CADisplayLink)->Void){self.go=go};@objc func beat(_ l:CADisplayLink){go(l)}}
+    private var gliding:CADisplayLink?
+    private func glide(_ curve:[Double],_ ms:Double,_ done:Bool){
+        gliding?.invalidate();let end=done ? 1.0:0.0,way=curve.count>1 ? curve:(0...12).map{i in let t=Double(i)/12;return end==1 ? 1-pow(1-t,3):pow(1-t,3)};var from=0.0
+        let link=CADisplayLink(target:Beat{[weak self] l in
+            guard let self=self,self.pull != nil else{l.invalidate();return}
+            if from==0 {from=l.timestamp}
+            let t=(l.targetTimestamp-from)/(ms/1000)*Double(way.count-1);if t>=Double(way.count-1) {self.pose(CGFloat(end));self.settle(done);return}
+            let i=max(0,Int(t));self.pose(CGFloat(way[i]+(way[i+1]-way[i])*(t-Double(i))))
+        },selector:#selector(Beat.beat(_:)))
+        if #available(iOS 15,*) {link.preferredFrameRateRange=CAFrameRateRange(minimum:80,maximum:120,preferred:120)}
+        gliding=link;link.add(to:.main,forMode:.common)
+    }
     private func settle(_ done:Bool){
+        gliding?.invalidate();gliding=nil
         guard let d=pull else{return};pull=nil;pullTurn += 1;let end=done ? d.to:d.from
         if let bar=end["nav"] as? [String:Any] {
             if done {let item=UINavigationItem();fill(item,bar,false);nav.setItems([item],animated:false);navKey=said(bar);screen=end["screen"] as? String ?? "";depth=(end["depth"] as? NSNumber)?.intValue ?? 0}
         }
-        words.finish(done);let on=done ? d.tabsB:d.tabsA;tabs.alpha=on;tabs.transform=on>0 ? .identity:CGAffineTransform(translationX:0,y:70);tabs.isUserInteractionEnabled=on>0
+        if d.rail != nil {words.isHidden=false;if done,let bar=end["nav"] as? [String:Any] {words.say(bar["title"] as? String ?? "",room(bar),false,0)}} else {words.finish(done)}
+        let on=done ? d.tabsB:d.tabsA;tabs.alpha=on;tabs.transform=on>0 ? .identity:CGAffineTransform(translationX:0,y:70);tabs.isUserInteractionEnabled=on>0
         if done,let at=(end["at"] as? NSNumber)?.intValue,let items=tabs.items,items.indices.contains(at) {tabs.selectedItem=items[at]}
-        nav.alpha=1;UIView.performWithoutAnimation{nav.layoutIfNeeded()};d.left.removeFromSuperview();d.right.removeFromSuperview()
+        nav.alpha=1;UIView.performWithoutAnimation{nav.layoutIfNeeded()};d.left?.removeFromSuperview();d.right?.removeFromSuperview();d.rail?.removeFromSuperview()
         if let next=later {later=nil;show(next,still:true)}
     }
     private var sideKeys=["",""]
@@ -2241,7 +2280,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             NSLayoutConstraint.activate([glyph.centerXAnchor.constraint(equalTo:button.centerXAnchor),glyph.centerYAnchor.constraint(equalTo:button.centerYAnchor),glyph.widthAnchor.constraint(equalToConstant:24),glyph.heightAnchor.constraint(equalToConstant:24)])
         }
         refreshSend();sendButton.addGestureRecognizer(micHold)
-        NotificationCenter.default.addObserver(self,selector:#selector(voiceAway),name:UIApplication.willResignActiveNotification,object:nil);NotificationCenter.default.addObserver(self,selector:#selector(voiceBack),name:UIApplication.didBecomeActiveNotification,object:nil)
+        NotificationCenter.default.addObserver(self,selector:#selector(voiceMoved),name:NativeVoicePlayer.moved,object:nil);NotificationCenter.default.addObserver(self,selector:#selector(voiceAway),name:UIApplication.willResignActiveNotification,object:nil);NotificationCenter.default.addObserver(self,selector:#selector(voiceBack),name:UIApplication.didBecomeActiveNotification,object:nil)
     }
     func apply(_ data:[String:Any], optimistic:Bool=false) {
         loadViewIfNeeded()
@@ -2595,7 +2634,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     }
     private func paintDate(){
         guard hasApplied,!dayRows.isEmpty,dayRows.last!<rows.count,table.numberOfRows(inSection:0)==rows.count,leapOld==nil else{return}
-        let line=header.bounds.height+4
+        let line=header.bounds.height+4+stripRoom
         var left=0,right=dayRows.count
         while left<right {let mid=(left+right)/2;if dayY(dayRows[mid])<=line {left=mid+1} else {right=mid}}
         guard left>0 else {cover(nil);showDate(false,instant:true);return}
@@ -2945,7 +2984,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private func updateBottomInset(){
         guard !adjusting else{return};adjusting=true
         let bottom=max(8,tableBottom-dock.frame.minY+8)
-        let top=max(header.bounds.height+10+overscan,table.bounds.height-table.contentSize.height-bottom)
+        let top=max(header.bounds.height+10+stripRoom+overscan,table.bounds.height-table.contentSize.height-bottom)
         if abs(table.contentInset.top-top)>0.5 || abs(table.contentInset.bottom-bottom)>0.5 {table.contentInset=UIEdgeInsets(top:top,left:0,bottom:bottom,right:0)}
         adjusting=false
     }
@@ -3081,7 +3120,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var sendLit=false,sendTheme="",sendMic=false
     private static let micSign=UIImage(systemName:"mic",withConfiguration:UIImage.SymbolConfiguration(pointSize:19,weight:.medium)),planeSign=nativePlane(25)
     // MARK: voice messages
-    fileprivate var recorder:NativeVoiceRecorder?,recBar:NativeVoiceBar?,recLocked=false,recRest=false,recTimer:Timer?,recGlow:UIView?,recLock:UIView?,recFrom=CGPoint.zero
+    fileprivate var recorder:NativeVoiceRecorder?,recBar:NativeVoiceBar?,recLocked=false,recRest=false,recTimer:Timer?,recGlow:UIView?,recLock:UIView?,recPause:UIButton?,recFrom=CGPoint.zero
     private lazy var micHold:UILongPressGestureRecognizer={let g=UILongPressGestureRecognizer(target:self,action:#selector(holdMic(_:)));g.minimumPressDuration=0.17;g.delegate=self;return g}()
     private var nothingTyped:Bool {(input.text ?? "").trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && pendingPhoto.isEmpty}
     @objc private func holdMic(_ g:UILongPressGestureRecognizer){
@@ -3091,13 +3130,15 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         case .changed:
             guard recorder != nil,!recLocked else{return}
             var x=min(0,at.x-recFrom.x),y=min(0,at.y-recFrom.y);if abs(x)>abs(y) {y=0} else {x=0}
-            sendButton.transform=CGAffineTransform(translationX:x,y:0);recBar?.slide(x);recLock?.transform=CGAffineTransform(translationX:0,y:y*0.35)
+            sendButton.transform=CGAffineTransform(translationX:x,y:0).scaledBy(x:Self.recBig,y:Self.recBig);recBar?.slide(x);recLock?.transform=CGAffineTransform(translationX:0,y:y*0.35)
             if x < -105 {sendHaptic.impactOccurred(intensity:0.8);endVoice(send:false)} else if y < -62 {sendHaptic.impactOccurred(intensity:0.8);lockVoice()}
         case .ended:if !recLocked {endVoice(send:true)}
         case .cancelled,.failed:if recorder != nil && !recLocked {lockVoice()}
         default:break
         }
     }
+    // The button under the finger is big while the voice is being recorded.
+    private static let recBig:CGFloat=1.7
     private func startVoice(locked:Bool){
         guard recorder==nil,sendAnimator==nil else{return}
         if !NativeVoiceRecorder.pretend {
@@ -3111,41 +3152,69 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         NativeVoicePlayer.shared.stop()
         let r=NativeVoiceRecorder();guard r.start() else{return}
         recorder=r;recLocked=false;recRest=false;sendHaptic.impactOccurred(intensity:0.8);sendHaptic.prepare();UIApplication.shared.isIdleTimerDisabled=true
-        let host=dock.contentView,bar=NativeVoiceBar(accent:accent,cancel:word("cancel","Cancel"))
-        bar.translatesAutoresizingMaskIntoConstraints=false;host.addSubview(bar);bar.stop.addAction(UIAction{[weak self] _ in self?.endVoice(send:false)},for:.touchUpInside)
-        bar.hold.addAction(UIAction{[weak self] _ in guard let self=self,let r=self.recorder else{return};self.recRest = !self.recRest;r.hold(self.recRest);self.recBar?.paused(self.recRest);self.sendHaptic.impactOccurred(intensity:0.5)},for:.touchUpInside)
+        let host=dock.contentView,bar=NativeVoiceBar(accent:accent,ink:ink,tint:glassTint,hint:word("slide","Slide to cancel"),cancel:word("cancel","Cancel"))
+        bar.translatesAutoresizingMaskIntoConstraints=false;host.insertSubview(bar,belowSubview:sendButton);bar.stop.addAction(UIAction{[weak self] _ in self?.endVoice(send:false)},for:.touchUpInside)
         NSLayoutConstraint.activate([bar.leadingAnchor.constraint(equalTo:attach.leadingAnchor),bar.trailingAnchor.constraint(equalTo:field.trailingAnchor),bar.bottomAnchor.constraint(equalTo:sendButton.bottomAnchor),bar.heightAnchor.constraint(equalToConstant:40)])
         let glow=UIView();glow.backgroundColor=accent.withAlphaComponent(0.28);glow.layer.cornerRadius=20;glow.isUserInteractionEnabled=false;glow.bounds=CGRect(x:0,y:0,width:40,height:40);host.insertSubview(glow,belowSubview:sendButton);glow.center=sendButton.center
         recBar=bar;recGlow=glow;UIView.performWithoutAnimation{host.layoutIfNeeded()}
         bar.alpha=0;bar.transform=CGAffineTransform(translationX:26,y:0);glow.transform=CGAffineTransform(scaleX:0.4,y:0.4)
         if !locked {
             let l=UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterial));l.isUserInteractionEnabled=false;l.layer.cornerRadius=20;l.clipsToBounds=true;if !nativeLiquid(l,radius:20) {l.contentView.backgroundColor=glassTint}
-            let at=sendButton.convert(sendButton.bounds,to:view);l.frame=CGRect(x:at.midX-20,y:at.minY-104,width:40,height:70)
+            let at=sendButton.convert(sendButton.bounds,to:view);l.frame=CGRect(x:at.midX-20,y:at.minY-112,width:40,height:70)
             for (i,n) in ["lock.fill","chevron.up"].enumerated() {let v=UIImageView(image:UIImage(systemName:n,withConfiguration:UIImage.SymbolConfiguration(pointSize:i==0 ? 16:13,weight:.semibold)));v.tintColor=ink.withAlphaComponent(i==0 ? 0.9:0.55);v.contentMode = .center;v.frame=CGRect(x:0,y:i==0 ? 8:40,width:40,height:24);l.contentView.addSubview(v)}
             view.addSubview(l);recLock=l;l.alpha=0;l.transform=CGAffineTransform(translationX:0,y:24)
         }
         UIView.animate(withDuration:0.34,delay:0,usingSpringWithDamping:0.86,initialSpringVelocity:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:{
-            bar.alpha=1;bar.transform = .identity;self.field.alpha=0;self.attach.alpha=0;self.recLock?.alpha=1;self.recLock?.transform = .identity;glow.transform=CGAffineTransform(scaleX:1.5,y:1.5)})
+            bar.alpha=1;bar.transform = .identity;self.field.alpha=0;self.attach.alpha=0;self.recLock?.alpha=1;self.recLock?.transform = .identity;glow.transform=CGAffineTransform(scaleX:2,y:2);self.sendButton.transform=CGAffineTransform(scaleX:Self.recBig,y:Self.recBig)})
         recTimer=Timer(timeInterval:0.05,repeats:true){[weak self] _ in
-            guard let self=self,let r=self.recorder else{return};let v=r.level();if !r.held {self.recBar?.hear(v)};self.recBar?.clock.text=NativeVoices.clock(r.secs)
-            UIView.animate(withDuration:0.12,delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.curveLinear],animations:{self.recGlow?.transform=self.sendButton.transform.scaledBy(x:1.35+v*0.85,y:1.35+v*0.85)})
+            guard let self=self,let r=self.recorder else{return};let v=r.level();self.recBar?.time(r.secs)
+            UIView.animate(withDuration:0.12,delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.curveLinear],animations:{self.recGlow?.transform=self.sendButton.transform.scaledBy(x:1.12+v*0.55,y:1.12+v*0.55)})
             if r.secs>900 {self.endVoice(send:true)}
         }
         if let t=recTimer {RunLoop.main.add(t,forMode:.common)}
         if locked {lockVoice()} else {refreshSend()}
     }
     private func lockVoice(){
-        guard recorder != nil,!recLocked else{return};recLocked=true;recBar?.lock();refreshSend()
-        let l=recLock;recLock=nil;UIView.animate(withDuration:0.25,animations:{l?.alpha=0;l?.transform=CGAffineTransform(translationX:0,y:-16);self.sendButton.transform = .identity}){_ in l?.removeFromSuperview()}
+        guard recorder != nil,!recLocked else{return};recLocked=true;recBar?.lock();refreshSend();showPause()
+        let l=recLock;recLock=nil;UIView.animate(withDuration:0.25,animations:{l?.alpha=0;l?.transform=CGAffineTransform(translationX:0,y:-16);self.sendButton.transform=CGAffineTransform(scaleX:Self.recBig,y:Self.recBig)}){_ in l?.removeFromSuperview()}
+    }
+    // Once it goes on by itself, a pause stands where the lock was.
+    private func showPause(){
+        let b=UIButton(type:.custom),g=UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterial));g.isUserInteractionEnabled=false;g.layer.cornerRadius=21;g.clipsToBounds=true;if !nativeLiquid(g,radius:21) {g.contentView.backgroundColor=glassTint}
+        let at=dock.contentView.convert(sendButton.center,to:view);b.frame=CGRect(x:at.x-21,y:at.y-98,width:42,height:42);g.frame=b.bounds;b.addSubview(g)
+        let i=UIImageView(frame:b.bounds);i.contentMode = .center;i.tintColor=ink;let sign={(on:Bool) in i.image=UIImage(systemName:on ? "mic.fill":"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:17,weight:.semibold))};sign(false);b.addSubview(i)
+        b.addAction(UIAction{[weak self] _ in guard let self=self,let r=self.recorder else{return};self.recRest = !self.recRest;r.hold(self.recRest);sign(self.recRest);self.recBar?.paused(self.recRest);self.sendHaptic.impactOccurred(intensity:0.5)},for:.touchUpInside)
+        view.addSubview(b);recPause=b;b.alpha=0;b.transform=CGAffineTransform(scaleX:0.6,y:0.6);UIView.animate(withDuration:0.32,delay:0.1,usingSpringWithDamping:0.8,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{b.alpha=1;b.transform = .identity})
     }
     private func endVoice(send:Bool){
         guard let r=recorder else{return};recorder=nil;recLocked=false;recTimer?.invalidate();recTimer=nil;UIApplication.shared.isIdleTimerDisabled=false
-        let made=r.finish(send),bar=recBar,glow=recGlow,l=recLock,from=bar?.convert(bar?.bounds ?? .zero,to:view) ?? .zero;recBar=nil;recGlow=nil;recLock=nil
+        let made=r.finish(send),bar=recBar,glow=recGlow,l=recLock,from=bar?.convert(bar?.bounds ?? .zero,to:view) ?? .zero;recBar=nil;recGlow=nil;recLock=nil;let rest=recPause;recPause=nil;UIView.animate(withDuration:0.2,animations:{rest?.alpha=0;rest?.transform=CGAffineTransform(scaleX:0.6,y:0.6)}){_ in rest?.removeFromSuperview()}
         UIView.animate(withDuration:0.26,delay:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:{
             bar?.alpha=0;if made==nil {bar?.transform=CGAffineTransform(translationX:-40,y:0)};glow?.alpha=0;glow?.transform=CGAffineTransform(scaleX:0.4,y:0.4);l?.alpha=0;self.field.alpha=1;self.attach.alpha=1;self.sendButton.transform = .identity
         }){_ in bar?.removeFromSuperview();glow?.removeFromSuperview();l?.removeFromSuperview()}
         refreshSend()
         if let (data,secs,wave)=made {launch("","",["voice":"data:audio/mp4;base64,"+data.base64EncodedString(),"secs":(secs*10).rounded()/10,"wave":wave],from:from)}
+    }
+    private var strip:NativeVoiceStrip?,stripKey="",stripRoom:CGFloat=0
+    @objc private func voiceMoved(){
+        let key=NativeVoicePlayer.shared.key;guard key != stripKey || strip != nil else{return}
+        if key == stripKey {strip?.beat();return}
+        stripKey=key
+        if key.isEmpty {
+            let old=strip;strip=nil;stripRoom=0;UIView.animate(withDuration:0.26,delay:0,options:[.curveEaseIn,.beginFromCurrentState],animations:{old?.alpha=0;old?.transform=CGAffineTransform(translationX:0,y:-14).scaledBy(x:0.94,y:0.94)}){_ in old?.removeFromSuperview()}
+        } else {
+            let fresh=strip==nil,bar=strip ?? NativeVoiceStrip(frame:CGRect(x:0,y:0,width:view.bounds.width-24,height:40)),m=rows.first{$0.voice==key}
+            if fresh {
+                bar.translatesAutoresizingMaskIntoConstraints=false;view.insertSubview(bar,aboveSubview:header);strip=bar;stripRoom=48
+                NSLayoutConstraint.activate([bar.leadingAnchor.constraint(equalTo:view.leadingAnchor,constant:12),bar.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-12),bar.topAnchor.constraint(equalTo:crest.bottomAnchor,constant:8),bar.heightAnchor.constraint(equalToConstant:40)])
+            }
+            let mine=latestPayload["selfName"] as? String ?? "";bar.paint(m?.mine==true && !mine.isEmpty ? mine:m?.author.isEmpty==false ? m!.author:(name.text ?? ""),word("voice","Voice message"),ink:ink,tint:glassTint);bar.beat()
+            if fresh {
+                UIView.performWithoutAnimation{view.layoutIfNeeded();bar.alpha=0;bar.transform=CGAffineTransform(translationX:0,y:-14).scaledBy(x:0.94,y:0.94)}
+                UIView.animate(withDuration:0.4,delay:0,usingSpringWithDamping:0.86,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{bar.alpha=1;bar.transform = .identity})
+            }
+        }
+        updateBottomInset();UIView.animate(withDuration:0.3,delay:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:{self.paintDate()})
     }
     @objc private func voiceAway(){if recorder != nil {lockVoice();recorder?.hold(true)}}
     @objc private func voiceBack(){if !recRest {recorder?.hold(false)}}
