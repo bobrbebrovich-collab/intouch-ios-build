@@ -1,27 +1,32 @@
-10:10:37
-com.intouch.look: 18714
+10:42:31
+com.intouch.look: 16820
 Recording started
-L file: 2.05 s, main thread 0.14 s
+L file: 2.09 s, main thread 0.14 s
 FILE own picture read back 255 stream function
 picture beside the page BAD SecurityError The operation is insecure.
-picture inside the page ok 0
-END
-L file said: 1.17 s, main thread 0.11 s
-L ready: 2.07 s, main thread 0.01 s
-L words: 5.21 s, main thread 1.50 s
-L words off: 2.05 s, main thread 0.57 s
-L no words: 1.02 s, main thread 0.03 s
-L dark bottom: 4.23 s, main thread 1.82 s
-L dark up: 4.24 s, main thread 0.20 s
-L dark down: 4.21 s, main thread 0.16 s
-L typing: 4.10 s, main thread 0.37 s
-L sent: 3.33 s, main thread 0.29 s
-L plus slow: 39.17 s, main thread 0.30 s
-L plus: 2.09 s, main thread 0.14 s
-L plus off slow: 3.07 s, main thread 0.20 s
-L pattern bottom: 3.13 s, main thread 0.24 s
-L pattern up: 3.15 s, main thread 0.12 s
-18714	0	UIKitApplication:com.intouch.look[5798][rb-legacy]
+L file said: 1.03 s, main thread 0.02 s
+L ready: 2.05 s, main thread 0.01 s
+L words: 5.25 s, main thread 0.59 s
+L words off: 2.07 s, main thread 0.18 s
+L no words: 1.04 s, main thread 0.00 s
+L dark bottom: 4.18 s, main thread 0.34 s
+L dark up: 4.05 s, main thread 0.08 s
+L dark down: 4.07 s, main thread 0.28 s
+L typing: 3.37 s, main thread 0.25 s
+L sent: 3.23 s, main thread 0.28 s
+L plus slow: 5.13 s, main thread 0.30 s
+L plus: 2.10 s, main thread 0.08 s
+L plus off slow: 3.03 s, main thread 0.09 s
+L pattern bottom: 3.07 s, main thread 0.16 s
+L pattern up: 3.14 s, main thread 0.09 s
+L light bottom: 4.13 s, main thread 0.47 s
+L light plus: 3.13 s, main thread 0.05 s
+L light plus off: 1.55 s, main thread 0.02 s
+L light up: 4.25 s, main thread 0.32 s
+L bridge: 6.27 s, main thread 0.35 s
+L end: 2.07 s, main thread 0.00 s
+DONE
+16820	0	UIKitApplication:com.intouch.look[a045][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -29,10 +34,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 7912
-drwxr-xr-x  6 runner  staff      192 Dec 26 10:15 .
-drwxr-xr-x  9 runner  staff      288 Dec 26 09:52 ..
--rw-r--r--  1 runner  staff     9864 Dec 26 09:52 devices.txt
--rw-r--r--  1 runner  staff  3366836 Dec 26 10:15 final.mov
--rw-r--r--@ 1 runner  staff   666465 Dec 26 10:15 final.png
--rw-r--r--  1 runner  staff     1064 Dec 26 10:15 log.txt
+total 13376
+drwxr-xr-x  6 runner  staff      192 Dec 26 10:44 .
+drwxr-xr-x  9 runner  staff      288 Dec 26 10:29 ..
+-rw-r--r--  1 runner  staff     9864 Dec 26 10:29 devices.txt
+-rw-r--r--  1 runner  staff  6162825 Dec 26 10:44 final.mov
+-rw-r--r--@ 1 runner  staff   666646 Dec 26 10:44 final.png
+-rw-r--r--  1 runner  staff     1274 Dec 26 10:44 log.txt
