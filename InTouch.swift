@@ -517,7 +517,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             let action=UIAlertAction(title:one["text"] as? String,style:style){[weak self] _ in self?.bars?.tap?("ask",i)};box.addAction(action)
             if !sheet && style == .default {box.preferredAction=action}
         }
-        if let place=box.popoverPresentationController {place.sourceView=view;place.sourceRect=CGRect(x:view.bounds.midX,y:view.bounds.maxY-40,width:1,height:1)}
+        if traitCollection.userInterfaceIdiom == .pad,let place=box.popoverPresentationController {place.sourceView=view;place.sourceRect=CGRect(x:view.bounds.midX,y:view.bounds.maxY-40,width:1,height:1)}
         present(box,animated:true)
     }
     private var motion:CMMotionManager?
