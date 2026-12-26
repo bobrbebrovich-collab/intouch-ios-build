@@ -515,7 +515,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         found.loadDataRepresentation(forTypeIdentifier:UTType.image.identifier){[weak self] data,_ in
             var text=""
             if let data,let source=CGImageSourceCreateWithData(data as CFData,nil),let small=CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:3600] as CFDictionary),let photo=UIImage(cgImage:small).jpegData(compressionQuality:0.9) {text=photo.base64EncodedString()}
-            DispatchQueue.main.async{self?.web.callAsyncJavaScript("window.it460Take&&window.it460Take(photo)",arguments:["photo":text],in:nil,in:.page,completionHandler:nil)}
+            DispatchQueue.main.async{self?.web.evaluateJavaScript("window.it460Take&&window.it460Take('"+text+"');0",completionHandler:nil)}
         }
     }
     private func tilt(_ on:Bool){
