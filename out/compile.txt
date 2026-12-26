@@ -1,5 +1,5 @@
 out/InTouch:
-Load command 55
+Load command 54
       cmd LC_BUILD_VERSION
   cmdsize 24
  platform IOS
@@ -40,7 +40,6 @@ out/InTouch:
 	/usr/lib/swift/libswiftXPC.dylib (compatibility version 1.0.0, current version 105.0.14, weak)
 	/usr/lib/swift/libswiftos.dylib (compatibility version 1.0.0, current version 1076.40.2, weak)
 	/usr/lib/swift/libswiftsimd.dylib (compatibility version 1.0.0, current version 23.0.0, weak)
-	/usr/lib/swift/libswiftWebKit.dylib (compatibility version 1.0.0, current version 623.1.14)
 	/usr/lib/swift/libswiftUIKit.dylib (compatibility version 1.0.0, current version 1.0.0)
 	/usr/lib/swift/libswiftCoreGraphics.dylib (compatibility version 1.0.0, current version 1.0.0)
 	/usr/lib/swift/libswiftFoundation.dylib (compatibility version 1.0.0, current version 1.0.0)
