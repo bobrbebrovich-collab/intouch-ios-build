@@ -1,17 +1,16 @@
-11:14:25
-com.intouch.look: 18479
+11:40:32
+com.intouch.look: 16832
 Recording started
-G pill: 3.16 s, main thread 1.07 s
-G list: 2.11 s, main thread 0.34 s
-G light: 3.13 s, main thread 0.16 s
-GLASS -apple-system-glass-material true; -apple-system-glass-material-clear true; -apple-system-blur-material-thin true
-G said: 1.05 s, main thread 0.05 s
-G slide: 3.13 s, main thread 0.18 s
-G dark: 3.43 s, main thread 0.32 s
-G dark slide: 3.15 s, main thread 0.21 s
-G end: 1.02 s, main thread 0.02 s
+G pill: 3.21 s, main thread 1.03 s
+G pill dark: 3.14 s, main thread 0.45 s
+G list: 2.07 s, main thread 0.18 s
+G light: 4.13 s, main thread 0.20 s
+G light turn: 4.20 s, main thread 0.13 s
+G dark: 4.20 s, main thread 0.15 s
+G dark turn: 4.20 s, main thread 0.13 s
+G end: 2.07 s, main thread 0.00 s
 DONE
-18479	0	UIKitApplication:com.intouch.look[1104][rb-legacy]
+16832	0	UIKitApplication:com.intouch.look[fd7c][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -19,10 +18,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 4856
-drwxr-xr-x  6 runner  staff      192 Dec 26 11:15 .
-drwxr-xr-x  9 runner  staff      288 Dec 26 11:01 ..
--rw-r--r--  1 runner  staff     9864 Dec 26 11:01 devices.txt
--rw-r--r--  1 runner  staff  1677060 Dec 26 11:15 final.mov
--rw-r--r--@ 1 runner  staff   787679 Dec 26 11:15 final.png
--rw-r--r--  1 runner  staff      703 Dec 26 11:15 log.txt
+total 3360
+drwxr-xr-x  6 runner  staff      192 Dec 26 11:42 .
+drwxr-xr-x  9 runner  staff      288 Dec 26 11:28 ..
+-rw-r--r--  1 runner  staff     9864 Dec 26 11:28 devices.txt
+-rw-r--r--  1 runner  staff  1295427 Dec 26 11:42 final.mov
+-rw-r--r--@ 1 runner  staff   404557 Dec 26 11:42 final.png
+-rw-r--r--  1 runner  staff      592 Dec 26 11:42 log.txt
