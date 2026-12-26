@@ -63,8 +63,6 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         config.mediaTypesRequiringUserActionForPlayback = []
         config.defaultWebpagePreferences.preferredContentMode = .mobile
         config.applicationNameForUserAgent = "InTouchNative/400"
-        // The page's own buttons may ask for the system's glass (iOS 26 and later) through this switch.
-        if nativeHasGlass,config.preferences.responds(to:NSSelectorFromString("_setUseSystemAppearance:")) {config.preferences.setValue(true,forKey:"useSystemAppearance")}
         config.userContentController.addUserScript(WKUserScript(source: Self.languageScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let bridge = """
         (() => {

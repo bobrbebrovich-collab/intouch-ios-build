@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="web" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="live" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -110,17 +110,6 @@ extension InTouchViewController {
             step("B search off",2){chat.endHunt()}
             step("B menu",3){chat.lookMenu()}
             step("B end",3){}
-            return
-        }
-        if Look.part=="web" {
-            step("G pill",3){js("look('light');look('wall',12);look('days')")}
-            step("G pill dark",3){js("look('dark');look('wall',1)")}
-            step("G list",2){js("look('list')")}
-            step("G light",4){js("page458(0)")}
-            step("G light turn",4){js("turn458()")}
-            step("G dark",4){js("page458(1,1)")}
-            step("G dark turn",4){js("turn458()")}
-            step("G end",2){}
             return
         }
         if Look.part=="files" {step("F",2){};step("F end",1){};return}
