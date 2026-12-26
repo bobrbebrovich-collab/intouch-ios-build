@@ -51,6 +51,8 @@ extension InTouchViewController {
             step("S rolled 3",2){js("look('roll',500)")}
             step("S back slow",4,0.2){js("look('sys','looks')")}
             step("S back tabs",2){js("look('sys','settings')")}
+            step("S friends slow",4,0.15){js("look('sys','contacts')")}
+            step("S chats slow",4,0.15){js("look('sys','messages')")}
             step("S friends",2){js("look('sys','contacts')")}
             step("S ask",2.5){js("post({type:'sysAsk',style:'alert',title:'Удалить чат?',body:'Сообщения исчезнут с этого телефона.',list:[{text:'Отмена',cancel:true},{text:'Удалить',red:true}]})")}
             step("S asked",1.5){self.presentedViewController?.dismiss(animated:true)}

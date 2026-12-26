@@ -7,6 +7,7 @@ import AVFoundation
 import Metal
 import CoreMotion
 import PhotosUI
+import Contacts
 import UniformTypeIdentifiers
 import CoreImage
 
@@ -343,6 +344,13 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "tabs" { webTabs = body["on"] as? Bool == true; return }
         if body["type"] as? String == "profileClose" { closeProfile(); return }
         if body["type"] as? String == "pickWall" { pickWall(); return }
+        if body["type"] as? String == "contacts" { phonebook(ask:body["ask"] as? Bool == true); return }
+        if body["type"] as? String == "appSettings" { if let url=URL(string:UIApplication.openSettingsURLString) {UIApplication.shared.open(url)}; return }
+        if body["type"] as? String == "sms" {
+            var parts=URLComponents();parts.scheme="sms";parts.path=body["to"] as? String ?? ""
+            if let text=(body["text"] as? String)?.addingPercentEncoding(withAllowedCharacters:.alphanumerics),let start=parts.string,let url=URL(string:start+"&body="+text) {UIApplication.shared.open(url)}
+            return
+        }
         if body["type"] as? String == "sysBars" {bars?.show(body,still:nativeChat != nil || !web.transform.isIdentity || retainedProfileChat != nil);return}
         if body["type"] as? String == "sysAsk" {ask(body);return}
         if body["type"] as? String == "tilt" { tilt(body["on"] as? Bool == true); return }
@@ -521,6 +529,30 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         present(box,animated:true)
     }
     private var motion:CMMotionManager?
+    // The address book: only when the person lets the app read it, and only handed to the page.
+    private func phonebook(ask:Bool){
+        func tell(_ state:String,_ list:[[String:Any]]=[]){
+            guard let data=try? JSONSerialization.data(withJSONObject:["state":state,"region":Locale.current.regionCode ?? "","list":list] as [String:Any]),let json=String(data:data,encoding:.utf8) else{return}
+            DispatchQueue.main.async{self.web.evaluateJavaScript("window.it463Book&&it463Book(\(json));0",completionHandler:nil)}
+        }
+        guard Bundle.main.object(forInfoDictionaryKey:"NSContactsUsageDescription") != nil else{tell("none");return}
+        let now=CNContactStore.authorizationStatus(for:.contacts)
+        if now == .denied || now == .restricted {tell("denied");return}
+        if now == .notDetermined && !ask {tell("ask");return}
+        let store=CNContactStore()
+        store.requestAccess(for:.contacts){ok,_ in
+            guard ok else{tell("denied");return}
+            DispatchQueue.global(qos:.userInitiated).async{
+                let wish=CNContactFetchRequest(keysToFetch:[CNContactFormatter.descriptorForRequiredKeys(for:.fullName),CNContactPhoneNumbersKey as CNKeyDescriptor]);var list:[[String:Any]]=[]
+                try? store.enumerateContacts(with:wish){one,stop in
+                    let phones=one.phoneNumbers.map{$0.value.stringValue}.filter{$0.count>4}
+                    if !phones.isEmpty {list.append(["n":CNContactFormatter.string(from:one,style:.fullName) ?? "","p":phones])}
+                    if list.count>=3000 {stop.pointee=true}
+                }
+                tell("ok",list)
+            }
+        }
+    }
     // The system's own gallery, without a menu before it; it needs no permission.
     private func pickWall(){
         guard presentedViewController==nil else{return}
@@ -1336,9 +1368,31 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         if #available(iOS 26,*),let n=Int(v["badge"] as? String ?? ""),n>0 {var mark=UIBarButtonItem.Badge.count(n);mark.backgroundColor=nav.tintColor;mark.foregroundColor = .white;b.badge=mark}
         return b
     }
+    // The words of the title fade into the next ones; a button is touched only when it is another one.
+    private final class SoftTitle:UIView {
+        private var label=UILabel(),text=""
+        override var intrinsicContentSize:CGSize {label.intrinsicContentSize}
+        override func layoutSubviews(){super.layoutSubviews();let s=label.intrinsicContentSize;label.bounds=CGRect(x:0,y:0,width:min(s.width,max(bounds.width,s.width)),height:s.height);label.center=CGPoint(x:bounds.midX,y:bounds.midY)}
+        func say(_ next:String,_ soft:Bool){
+            guard next != text else{return};text=next
+            let old=label,new=UILabel();new.text=next;new.font = .systemFont(ofSize:17,weight:.semibold);new.textColor = .label;new.isAccessibilityElement=true;new.accessibilityTraits = .header
+            label=new;addSubview(new);invalidateIntrinsicContentSize();setNeedsLayout()
+            guard soft else{old.removeFromSuperview();return}
+            new.bounds=CGRect(origin:.zero,size:new.intrinsicContentSize);new.center=CGPoint(x:bounds.midX,y:bounds.midY)
+            new.alpha=0;new.transform=CGAffineTransform(scaleX:0.94,y:0.94)
+            UIView.animate(withDuration:0.14,delay:0,options:[.curveEaseIn],animations:{old.alpha=0;old.transform=CGAffineTransform(scaleX:0.94,y:0.94)}){_ in old.removeFromSuperview()}
+            UIView.animate(withDuration:0.30,delay:0.05,options:[.curveEaseOut],animations:{new.alpha=1;new.transform = .identity})
+        }
+    }
+    private var sideKeys=["",""]
     private func fill(_ item:UINavigationItem,_ v:[String:Any],_ animated:Bool){
-        item.title=v["title"] as? String;item.hidesBackButton=true
-        item.setLeftBarButton(button(v["left"],"left"),animated:animated);item.setRightBarButton(button(v["right"],"right"),animated:animated)
+        item.hidesBackButton=true
+        let title=item.titleView as? SoftTitle ?? SoftTitle();title.say(v["title"] as? String ?? "",animated)
+        if item.titleView == nil {item.titleView=title}
+        let keys=[said(v["left"]),said(v["right"])],fresh=nav.topItem !== item
+        if fresh || keys[0] != sideKeys[0] {item.setLeftBarButton(button(v["left"],"left"),animated:animated)}
+        if fresh || keys[1] != sideKeys[1] {item.setRightBarButton(button(v["right"],"right"),animated:animated)}
+        sideKeys=keys
     }
     func show(_ v:[String:Any],still:Bool){
         let tint=UIColor(web:v["tint"] as? String ?? ""),calm=still || UIAccessibility.isReduceMotionEnabled
@@ -1348,9 +1402,9 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         let now=v["screen"] as? String ?? "",deep=(v["depth"] as? NSNumber)?.intValue ?? 0
         let bar=v["nav"] as? [String:Any],key=said(bar)
         if let bar=bar,key != navKey || now != screen {
-            if now==screen,let item=nav.topItem {fill(item,bar,!calm)} else {
+            if now==screen || deep==depth,let item=nav.topItem {fill(item,bar,!calm && head.alpha>0.5)} else {
                 turn += 1;let mine=turn,item=UINavigationItem();fill(item,bar,false)
-                if calm || depth<0 || head.alpha<0.5 || deep==depth {nav.setItems([item],animated:false)}
+                if calm || depth<0 || head.alpha<0.5 {nav.setItems([item],animated:false)}
                 else if deep>depth {nav.pushItem(item,animated:true)}
                 else if let old=nav.topItem {nav.setItems([item,old],animated:false);nav.popItem(animated:true)}
                 DispatchQueue.main.asyncAfter(deadline:.now()+0.7){[weak self] in guard let self=self,self.turn==mine,self.nav.items?.count != 1,let top=self.nav.topItem else{return};self.nav.setItems([top],animated:false)}
