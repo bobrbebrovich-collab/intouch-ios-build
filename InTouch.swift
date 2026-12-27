@@ -2623,7 +2623,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 stopIncomingFollow();calmJelly()
                 let lost=previousRows[gone].voice;if !lost.isEmpty && lost==NativeVoicePlayer.shared.key {NativeVoicePlayer.shared.stop()}
                 let cell=table.cellForRow(at:IndexPath(row:gone,section:0)) as? NativeBubbleCell,soft=cell != nil && view.window != nil && !UIAccessibility.isReduceMotionEnabled
-                if soft,let cell=cell {plop(cell,previousRows[gone].mine);sendHaptic.impactOccurred(intensity:0.6)}
+                if soft,let cell=cell {plop(cell,previousRows[gone].mine);cell.dayLabel.isHidden=true;sendHaptic.impactOccurred(intensity:0.6)}
                 rows=next;lastRowsKey=key;coveredRow=nil
                 let close={
                     self.table.performBatchUpdates({self.table.deleteRows(at:[IndexPath(row:gone,section:0)],with:.none)})

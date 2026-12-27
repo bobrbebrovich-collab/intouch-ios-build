@@ -127,10 +127,10 @@ extension InTouchViewController {
             step("V light",2){js("look('light');look('voices')")}
             step("V water light",6,0.18){js("it211Action('delete',2)")}
             step("V long",1.6){js("look('dark');look('fill');look('fill');look('fill')")}
-            step("V far up",1.2){chat.lookFar();chat.lookReply()}
-            step("V far slow",5,0.18){chat.lookSend("Отвечаю на то, что было давно")}
-            step("V far up again",1){chat.lookFar();chat.lookReply()}
-            step("V far real",1.6){chat.lookSend("И ещё раз")}
+            step("V far up",1.2){self.nativeChat?.lookFar();self.nativeChat?.lookReply()}
+            step("V far slow",5,0.18){self.nativeChat?.lookSend("Отвечаю на то, что было давно")}
+            step("V far up again",1){self.nativeChat?.lookFar();self.nativeChat?.lookReply()}
+            step("V far real",1.6){self.nativeChat?.lookSend("И ещё раз")}
             step("V real",1.6){NativeVoiceRecorder.pretend=false;Look.notes += "MIC \(AVAudioSession.sharedInstance().recordPermission.rawValue)\n";let r=NativeVoiceRecorder();Look.notes += "START \(r.start())\n";tape=r;for i in 1...20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)*0.05){_=r.level()}}}
             step("V real end",1){let v=tape?.finish(true);Look.notes += "TAPE \(v.map{"\($0.0.count) bytes \($0.1) s \($0.2) \($0.0.prefix(12).map{String(format:"%02x",$0)}.joined())"} ?? "none")\n";if let d=v?.0 {let k=NativeVoices.keep("data:audio/mp4;base64,"+d.base64EncodedString()),p=NativeVoices.file(k).flatMap{try? AVAudioPlayer(contentsOf:$0)};Look.notes += "PLAYS \(p?.duration ?? -1)\n"}}
             return
