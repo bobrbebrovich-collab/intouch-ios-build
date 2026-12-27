@@ -32,6 +32,7 @@ final class Look {
     }
 }
 extension InTouchViewController {
+    fileprivate func lookSoften(){bars?.soften()}
     fileprivate func play(_ w:UIWindow){
         guard let chat=nativeChat else {DispatchQueue.main.asyncAfter(deadline:.now()+0.3){self.play(w)};return}
         DispatchQueue.main.async{Look.run(w)}
@@ -90,39 +91,40 @@ extension InTouchViewController {
         if Look.part=="voice" {
             var tape:NativeVoiceRecorder?
             step("H list",2.5){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
-            step("H pull 0",1){js("look('pull',{to:'settings',way:-1})")}
-            for p in [10,30,50,70,90] {step("H pull \(p)",0.9){js("look('at',\(Double(p)/100))")}}
-            step("H let go",1.2){js("look('let',{done:true,ms:300,curve:[0.9,0.94,0.97,0.99,1]});screenName='settings'")}
-            step("H settled",1){js("look('sys','settings')")}
-            step("H tap",0.7){js("look('pull',{to:'contacts',way:1});look('let',{done:true,ms:380,curve:[0,0.12,0.3,0.48,0.62,0.74,0.83,0.9,0.95,0.98,1]});screenName='contacts'")}
+            step("H rolled",1.5){js("look('roll',330)")}
+            step("H pull 0",1){js("look('two');look('pull',{to:'settings',way:-1})")}
+            for p in [5,30,50,80] {step("H pull \(p)",0.9){js("look('at',\(Double(p)/100))")}}
+            step("H given up",1.2){js("look('let',{done:false,ms:250});look('one')")}
+            step("H veil",1.2){SystemBars.ownVeil=true;self.lookSoften()}
+            step("H veil pull",1){js("look('two');look('pull',{to:'settings',way:-1})")}
+            step("H veil pull 50",1.2){js("look('at',0.5)")}
+            step("H veil off",1.2){js("look('let',{done:false,ms:250});look('one')");SystemBars.ownVeil=false;self.lookSoften()}
+            step("H tap",0.8,0.3){js("look('pull',{to:'contacts',way:1});look('let',{done:true,ms:380,curve:[0,0.12,0.3,0.48,0.62,0.74,0.83,0.9,0.95,0.98,1]});screenName='contacts'")}
             step("H tapped",1){js("look('sys','contacts')")}
             step("H settings",1){js("look('sys','settings')")}
             step("H deeper",1.5){js("look('sys','looks')")}
+            step("H deep rolled",1.2){js("look('roll',330)")}
             step("H back 0",1){js("look('pull',{to:'settings',way:1})")}
-            for p in [25,45,55,75] {step("H back \(p)",0.9){js("look('at',\(Double(p)/100))")}}
-            step("H given up",1.2){js("look('let',{done:false,ms:250})")}
+            for p in [25,45,60,80] {step("H back \(p)",0.9){js("look('at',\(Double(p)/100))")}}
+            step("H let go",1){js("look('let',{done:true,ms:200});screenName='settings'")}
+            step("H home",1){js("look('sys','settings')")}
+            step("H light",1.5){js("post({type:'theme',dark:false});look('light');look('sys','messages')")}
+            step("H light rolled",1.5){js("look('roll',330)")}
+            step("H light veil",1.2){SystemBars.ownVeil=true;self.lookSoften()}
+            step("H light off",1){SystemBars.ownVeil=false;self.lookSoften();js("post({type:'theme',dark:true})")}
             step("H gone",1){js("document.getElementById('sys').remove()")}
             step("V chat",3){js("look('dark');look('voices')")}
-            step("V play",2.2){self.nativeChat?.lookVoice(1)}
-            step("V faster",1.2){NativeVoicePlayer.shared.faster()}
-            step("V other",1.5){self.nativeChat?.lookVoice(2)}
-            step("V stop",1.2){self.nativeChat?.lookVoice(2)}
-            step("V hold",1.8){NativeVoiceRecorder.pretend=true;self.nativeChat?.lookMic(0)}
-            step("V slide",1.2){self.nativeChat?.lookMic(-60)}
-            step("V thrown",1.5){self.nativeChat?.lookMic(-200)}
-            step("V hold again",2.6){self.nativeChat?.lookMic(0)}
-            step("V sent slow",4,0.15){self.nativeChat?.lookMic(1)}
-            step("V short touch",2.4){self.nativeChat?.lookSend("")}
-            step("V locked sent",2){self.nativeChat?.lookSend("")}
-            step("V typing",1.2){self.nativeChat?.lookType("П")}
-            step("V typed off",1){self.nativeChat?.lookType("")}
-            step("V light",2){js("look('light')")}
-            step("V light green",2){js("look('wall',12)")}
-            step("V light hold",2){self.nativeChat?.lookMic(0)}
-            step("V light lock",1.5){self.nativeChat?.lookMic(2)}
-            step("V light held",1.2){self.nativeChat?.recPause?.sendActions(for:.touchUpInside)}
-            step("V light on",1.2){self.nativeChat?.recPause?.sendActions(for:.touchUpInside)}
-            step("V light sent",2){self.nativeChat?.lookSend("")}
+            step("V play",1.6){self.nativeChat?.lookVoice(1)}
+            step("V stop",1){self.nativeChat?.lookVoice(1)}
+            step("V hold",1.6){NativeVoiceRecorder.pretend=true;self.nativeChat?.lookMic(0)}
+            step("V thrown slow",5,0.25){self.nativeChat?.lookMic(-200)}
+            step("V thrown",1){}
+            step("V delete slow",5,0.2){js("it211Action('delete',2)")}
+            step("V deleted",1){}
+            step("V delete first",1.6){js("it211Action('delete',0)")}
+            step("V delete last",1.6){js("it211Action('delete',2)")}
+            step("V pink",2){js("look('extra',{mineWash:['#ff7ab8','#e0459b','#a030c0'],voiceTint:'#e0459b'});look('voices')")}
+            step("V pink light",2){js("look('light');publish()")}
             step("V real",1.6){NativeVoiceRecorder.pretend=false;Look.notes += "MIC \(AVAudioSession.sharedInstance().recordPermission.rawValue)\n";let r=NativeVoiceRecorder();Look.notes += "START \(r.start())\n";tape=r;for i in 1...20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)*0.05){_=r.level()}}}
             step("V real end",1){let v=tape?.finish(true);Look.notes += "TAPE \(v.map{"\($0.0.count) bytes \($0.1) s \($0.2) \($0.0.prefix(12).map{String(format:"%02x",$0)}.joined())"} ?? "none")\n";if let d=v?.0 {let k=NativeVoices.keep("data:audio/mp4;base64,"+d.base64EncodedString()),p=NativeVoices.file(k).flatMap{try? AVAudioPlayer(contentsOf:$0)};Look.notes += "PLAYS \(p?.duration ?? -1)\n"}}
             return
