@@ -95,10 +95,25 @@ extension InTouchViewController {
             step("H pull 0",1){js("look('two');look('pull',{to:'settings',way:-1})")}
             for p in [5,30,50,80] {step("H pull \(p)",0.9){js("look('at',\(Double(p)/100))")}}
             step("H given up",1.2){js("look('let',{done:false,ms:250});look('one')")}
-            step("H veil",1.2){SystemBars.ownVeil=true;self.lookSoften()}
-            step("H veil pull",1){js("look('two');look('pull',{to:'settings',way:-1})")}
-            step("H veil pull 50",1.2){js("look('at',0.5)")}
-            step("H veil off",1.2){js("look('let',{done:false,ms:250});look('one')");SystemBars.ownVeil=false;self.lookSoften()}
+            step("H seen",1.2){SystemBars.ownVeil=false;SystemBars.seen=true;self.lookSoften();js("look('sys','messages');look('roll',330)")}
+            step("H seen pull 0",0.8){js("look('two');look('pull',{to:'settings',way:-1})")}
+            step("H seen pull 30",0.9){js("look('at',0.3)")}
+            step("H seen pull 60",0.9){js("look('at',0.6)")}
+            step("H seen given up",1){js("look('let',{done:false,ms:250});look('one')")}
+            step("H seen deep",1.2){js("look('sys','looks')")}
+            step("H seen back 0",0.8){js("look('pull',{to:'settings',way:1})")}
+            step("H seen back 50",1){js("look('at',0.5)")}
+            step("H seen let go",1){js("look('let',{done:true,ms:200});screenName='settings'")}
+            step("H veil",1.2){SystemBars.ownVeil=true;SystemBars.seen=false;self.lookSoften();js("look('sys','messages');look('roll',330)")}
+            step("H veil pull 0",0.8){js("look('two');look('pull',{to:'settings',way:-1})")}
+            step("H veil pull 30",0.9){js("look('at',0.3)")}
+            step("H veil pull 60",0.9){js("look('at',0.6)")}
+            step("H veil given up",1){js("look('let',{done:false,ms:250});look('one')")}
+            step("H veil deep",1.2){js("look('sys','looks')")}
+            step("H veil back 0",0.8){js("look('pull',{to:'settings',way:1})")}
+            step("H veil back 50",1){js("look('at',0.5)")}
+            step("H veil let go",1){js("look('let',{done:true,ms:200});screenName='settings'")}
+            step("H system again",1){SystemBars.ownVeil=false;SystemBars.seen=false;self.lookSoften();js("look('sys','messages');look('roll',330)")}
             step("H tap",0.8,0.3){js("look('pull',{to:'contacts',way:1});look('let',{done:true,ms:380,curve:[0,0.12,0.3,0.48,0.62,0.74,0.83,0.9,0.95,0.98,1]});screenName='contacts'")}
             step("H tapped",1){js("look('sys','contacts')")}
             step("H settings",1){js("look('sys','settings')")}
@@ -110,15 +125,11 @@ extension InTouchViewController {
             step("H home",1){js("look('sys','settings')")}
             step("H light",1.5){js("post({type:'theme',dark:false});look('light');look('sys','messages')")}
             step("H light rolled",1.5){js("look('roll',330)")}
+            step("H light seen",1.2){SystemBars.seen=true;self.lookSoften()}
             step("H light veil",1.2){SystemBars.ownVeil=true;self.lookSoften()}
             step("H light off",1){SystemBars.ownVeil=false;self.lookSoften();js("post({type:'theme',dark:true})")}
             step("H gone",1){js("document.getElementById('sys').remove()")}
             step("V chat",3){js("look('dark');look('voices')")}
-            step("V play",1.6){self.nativeChat?.lookVoice(1)}
-            step("V stop",1){self.nativeChat?.lookVoice(1)}
-            step("V hold",1.6){NativeVoiceRecorder.pretend=true;self.nativeChat?.lookMic(0)}
-            step("V thrown slow",5,0.25){self.nativeChat?.lookMic(-200)}
-            step("V thrown",1){}
             step("V delete slow",5,0.2){js("it211Action('delete',2)")}
             step("V deleted",1){}
             step("V delete first",1.6){js("it211Action('delete',0)")}

@@ -1569,22 +1569,27 @@ private class LetThrough:UIView {
 private final class SystemBars:NSObject,UITabBarDelegate {
     var tap:((String,Int)->Void)?
     private weak var web:WKWebView?
-    private let head=LetThrough(),veil=UIVisualEffectView(effect:UIBlurEffect(style:.systemUltraThinMaterial)),fade=CAGradientLayer(),plates=Row(),tabs=UITabBar()
+    private let head=LetThrough(),veil=UIVisualEffectView(effect:UIBlurEffect(style:.systemUltraThinMaterial)),fade=CAGradientLayer(),shade=CAGradientLayer(),still=LetThrough(),plates=Row(),tabs=UITabBar()
     private var screen="",depth = -1,navKey="",tabKey="",now=Sheet(),spare=Sheet(),tint=UIColor.systemBlue,rtl=false
     private var shape:NSKeyValueObservation?
     private final class Row:LetThrough {var laid:(()->Void)?;override func layoutSubviews(){super.layoutSubviews();laid?()}}
     init(web:WKWebView,host:UIView){
         self.web=web;super.init()
         for v in [head,tabs] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;web.addSubview(v);v.alpha=0;v.isUserInteractionEnabled=false}
-        for v in [veil,plates] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;head.addSubview(v)}
+        for v in [still,veil,plates] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;head.addSubview(v)}
         for x in [spare,now] {plates.addSubview(x)};spare.isHidden=true
+        // The system draws its blur around what stands in the bar. The real words and buttons come and go, so it is given words that are always there and are never seen.
+        still.isUserInteractionEnabled=false;still.accessibilityElementsHidden=true
+        for i in 0..<3 {let l=UILabel();l.text="InTouch InTouch";l.font = .systemFont(ofSize:17,weight:.semibold);l.textColor = .clear;l.textAlignment = .center;l.translatesAutoresizingMaskIntoConstraints=false;still.addSubview(l);words.append(l)
+            NSLayoutConstraint.activate([l.widthAnchor.constraint(equalTo:still.widthAnchor,multiplier:1/3),l.heightAnchor.constraint(equalToConstant:44),l.bottomAnchor.constraint(equalTo:still.bottomAnchor),i==0 ? l.leadingAnchor.constraint(equalTo:still.leadingAnchor):l.leadingAnchor.constraint(equalTo:words[i-1].trailingAnchor)])}
         plates.laid={[weak self] in guard let self=self else{return};for x in [self.now,self.spare] {x.bounds=CGRect(x:0,y:0,width:self.plates.bounds.width,height:44);x.center=CGPoint(x:self.plates.bounds.midX,y:22)}}
         // The blur ends in nothing: no line where it stops.
         let mask=UIView();fade.colors=[UIColor.black.cgColor,UIColor.black.cgColor,UIColor.clear.cgColor];fade.locations=[0,0.62,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
-        shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;CATransaction.commit()}
+        shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;self?.shade.frame=v.bounds;CATransaction.commit();self?.bare()}
         tabs.delegate=self
         NSLayoutConstraint.activate([
             head.leadingAnchor.constraint(equalTo:web.leadingAnchor),head.trailingAnchor.constraint(equalTo:web.trailingAnchor),head.topAnchor.constraint(equalTo:web.topAnchor),head.bottomAnchor.constraint(equalTo:plates.bottomAnchor),
+            still.leadingAnchor.constraint(equalTo:head.leadingAnchor),still.trailingAnchor.constraint(equalTo:head.trailingAnchor),still.topAnchor.constraint(equalTo:head.topAnchor),still.bottomAnchor.constraint(equalTo:head.bottomAnchor),
             plates.leadingAnchor.constraint(equalTo:head.leadingAnchor),plates.trailingAnchor.constraint(equalTo:head.trailingAnchor),plates.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.topAnchor),plates.heightAnchor.constraint(equalToConstant:44),
             veil.leadingAnchor.constraint(equalTo:head.leadingAnchor),veil.trailingAnchor.constraint(equalTo:head.trailingAnchor),veil.topAnchor.constraint(equalTo:head.topAnchor),veil.bottomAnchor.constraint(equalTo:head.bottomAnchor,constant:22),
             tabs.leadingAnchor.constraint(equalTo:web.leadingAnchor),tabs.trailingAnchor.constraint(equalTo:web.trailingAnchor),tabs.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.bottomAnchor,constant:-49),tabs.bottomAnchor.constraint(equalTo:host.bottomAnchor)
@@ -1766,16 +1771,27 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     }
     func tabBar(_ tabBar:UITabBar,didSelect item:UITabBarItem){tap?("tab",item.tag)}
     // The system itself softens what goes under the header: the whole page at once and in one place, whichever lists are being turned on it.
-    static var ownVeil=false
-    private var tie:UIInteraction?
+    // 0: the system's edge of the page; 1: a blur of our own, always the same.
+    static var ownVeil=false,seen=false
+    private var tie:UIInteraction?,words:[UILabel]=[]
     func soften(){
         #if compiler(>=6.2)
         if #available(iOS 26,*),let web=web {
-            if let t=tie {head.removeInteraction(t);tie=nil}
-            if !Self.ownVeil {web.scrollView.topEdgeEffect.style = .soft;let i=UIScrollEdgeElementContainerInteraction();i.scrollView=web.scrollView;i.edge = .top;head.addInteraction(i);tie=i}
-            veil.isHidden = !Self.ownVeil
+            if let t=tie {still.removeInteraction(t);tie=nil}
+            for l in words {l.textColor=Self.seen ? UIColor.label.withAlphaComponent(0.02):.clear}
+            web.scrollView.topEdgeEffect.style = .soft;web.scrollView.topEdgeEffect.isHidden=Self.ownVeil
+            if !Self.ownVeil {let i=UIScrollEdgeElementContainerInteraction();i.scrollView=web.scrollView;i.edge = .top;still.addInteraction(i);tie=i}
+            veil.isHidden = !Self.ownVeil;if Self.ownVeil {veil.effect=UIBlurEffect(style:.regular);bare()}
         }
         #endif
+    }
+    // Only the blur of the plate, without its grey; over it a breath of the page's own ground.
+    private func bare(){
+        guard Self.ownVeil else{return}
+        for v in veil.subviews.dropFirst() where v !== veil.contentView {v.isHidden=true}
+        if shade.superlayer==nil {veil.contentView.layer.addSublayer(shade)}
+        let ground=veil.traitCollection.userInterfaceStyle == .dark ? UIColor.black:.white
+        CATransaction.begin();CATransaction.setDisableActions(true);shade.colors=[0.62,0.5,0].map{ground.withAlphaComponent($0).cgColor};shade.locations=[0,0.55,1];CATransaction.commit()
     }
 }
 private extension UIColor {
@@ -2942,7 +2958,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let b=cell.bubble,box=b.bounds.insetBy(dx:-8,dy:-2);guard box.width>4,box.height>4,box.height<2000 else{return}
         guard let picture=UIGraphicsImageRenderer(bounds:box).image(actions:{c in b.layer.render(in:c.cgContext)}).cgImage else{return}
         let place=b.convert(box,to:view),host=UIView(frame:place);host.isUserInteractionEnabled=false;view.insertSubview(host,belowSubview:header);b.alpha=0
-        let side=max(4,(place.width*place.height/460).squareRoot()),nx=max(1,Int((place.width/side).rounded(.up))),ny=max(1,Int((place.height/side).rounded(.up))),long=0.62,start=CACurrentMediaTime()
+        let side=max(4,(place.width*place.height/460).squareRoot()),nx=max(1,Int((place.width/side).rounded(.up))),ny=max(1,Int((place.height/side).rounded(.up))),long=0.62,start=host.layer.convertTime(CACurrentMediaTime(),from:nil)
         CATransaction.begin();CATransaction.setDisableActions(true);CATransaction.setCompletionBlock{host.removeFromSuperview()}
         for x in 0..<nx {for y in 0..<ny {
             let l=CALayer(),w=place.width/CGFloat(nx),h=place.height/CGFloat(ny);l.frame=CGRect(x:CGFloat(x)*w,y:CGFloat(y)*h,width:w,height:h)
