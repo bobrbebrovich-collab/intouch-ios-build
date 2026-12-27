@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="call" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="472" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -44,8 +44,49 @@ extension InTouchViewController {
         func step(_ name:String,_ wait:Double,_ speed:Float=1,_ run:@escaping()->Void){
             Look.plan.append((name,wait,speed,run))
         }
+        func chat472()->NativeChatController? {self.nativeChat}
         func js(_ s:String){self.web.evaluateJavaScript(s,completionHandler:nil)}
         let slow:Float=0.12
+        if Look.part=="472" {
+            step("L list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');post({type:'sysUnder',v:0})")}
+            step("L rolled",1.6){js("look('roll',300);post({type:'sysUnder',v:1})")}
+            step("S to settings 0",0.8){js("look('pull',{to:'settings',way:-1})")}
+            step("S 30",1){js("look('at',0.3)")}
+            step("S 50",1){js("look('at',0.5)")}
+            step("S 70",1){js("look('at',0.7)")}
+            step("S there",1.6,0.3){js("look('let',{done:true,ms:300});screenName='settings'")}
+            step("S settings",1){js("look('sys','settings')")}
+            step("S deep",2,0.3){js("look('sys','looks')")}
+            step("S home",2){js("look('sys','messages');look('roll',300);post({type:'sysUnder',v:1})")}
+            step("O open slow",4,0.12){js("window.keepSys=true;look('files')")}
+            step("O chat",1.6){}
+            step("O file going",1.6){js("post({type:'fileGo',key:'f3',st:'up',p:0.7,sub:'2,1 / 3 МБ'})")}
+            step("O file gone",1){js("rows[3].fileSt='have';rows[3].fileSub='3 МБ';publish()")}
+            for f in [0.15,0.35,0.5,0.65,0.85] as [CGFloat] {step("P pull \(Int(f*100))",0.8){let x=w.bounds.width*f;chat472()?.view.transform=CGAffineTransform(translationX:x,y:0);chat472()?.onPanProgress?(f)}}
+            step("P pull back",0.8){chat472()?.view.transform = .identity;chat472()?.onPanProgress?(0)}
+            step("P profile slow",4,0.12){js("it211Action('profile','')")}
+            step("P profile",1.2){}
+            step("P back slow",4,0.12){js("post({type:'profileClose'})")}
+            step("P chat",1.2){}
+            step("O close slow",4,0.12){js("it211Action('back','')")}
+            step("O list",1.6){}
+            step("V voices",2.2){js("look('voices')")}
+            step("V strip slow",3,0.12){NativeVoicePlayer.shared.toggle(chat472()?.lookVoice() ?? "")}
+            step("V strip",0.8){}
+            step("V fold slow",3,0.12){NativeVoicePlayer.shared.stop()}
+            step("V light",2){js("post({type:'theme',dark:false});look('light');wall=6;publish()")}
+            step("V strip light",1.2){NativeVoicePlayer.shared.toggle(chat472()?.lookVoice() ?? "")}
+            step("F light",1.6){NativeVoicePlayer.shared.stop();js("look('files')")}
+            step("F plus",2){chat472()?.lookPlus()}
+            step("F plus away",1){self.presentedViewController?.dismiss(animated:true)}
+            step("F send",1.4){chat472()?.lookFile()}
+            step("M list",2){js("it211Action('back','');dark=false;look('sys','settings')")}
+            step("M melt slow",4,0.12){js("window.it472Melt=()=>{it472Melt=null;look('dark');post({type:'theme',dark:true});look('sys','settings')};post({type:'melt',dark:true})")}
+            step("M dark",1){}
+            step("Q open",3){js("const s='Привет! Это проверка файла.';post({type:'file',k:0,name:'Письмо.txt',part:btoa(unescape(encodeURIComponent(s))),end:true})")}
+            step("Q away",1){self.presentedViewController?.dismiss(animated:true)}
+            return
+        }
         if Look.part=="new" {
             step("S list",3){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
             step("S rolled",2){js("look('roll',300)")}
@@ -438,6 +479,8 @@ extension NativeChatController {
             said+=String(format:" %.0f@%.0f",hold.layer.presentation()?.affineTransform().tx ?? -1,(CACurrentMediaTime()-t0)*1000)
         } end:{Look.notes+=said+(hold.window==nil ? " gone":" stays")+"\n"}
     }
+    fileprivate func lookVoice()->String {rows.first{!$0.voice.isEmpty && !$0.voice.hasPrefix("wait:")}?.voice ?? ""}
+    fileprivate func lookFile(){sendFile("Новый файл.pdf","application/pdf",Data(count:1500000))}
     fileprivate func lookPlus(){chooseAttachment()}
     fileprivate func lookReply(){if let p=table.indexPathsForVisibleRows?.last {reply(rows[p.row])}}
     fileprivate func lookReplyOff(){cancelReply()}
