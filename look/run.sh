@@ -6,7 +6,8 @@ import sys
 s=open(sys.argv[1]).read();a='        w.makeKeyAndVisible()\n';assert s.count(a)==1
 open(sys.argv[2],'w').write(s.replace(a,a+'        Look.start(w)\n')+open('look/Look.swift').read())
 P
-xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -module-name InTouch -target x86_64-apple-ios15.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit -framework WebKit /tmp/$2.swift -o $B/InTouch 2>&1 | grep -E "error" || true
+bash rtc.sh ios-x86_64_arm64-simulator; mkdir -p $B/Frameworks; cp -R /tmp/rtc/WebRTC.framework $B/Frameworks/; codesign -s - $B/Frameworks/WebRTC.framework
+xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -module-name InTouch -target x86_64-apple-ios15.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -framework UIKit -framework WebKit -F /tmp/rtc -Xfrontend -disable-autolink-framework -Xfrontend WebRTC -Xlinker -weak_framework -Xlinker WebRTC -Xlinker -rpath -Xlinker @executable_path/Frameworks /tmp/$2.swift -o $B/InTouch 2>&1 | grep -E "error" || true
 [ -x $B/InTouch ] || { echo 'DOES NOT COMPILE'; exit 1; }
 cp look/index.html $B/Web/; cp -R look/w $B/Web/w; mkdir -p $B/Web/NativeWalls; cp look/walls/* look/live/*.txt $B/Web/NativeWalls/
 for f in look/live/*.txt; do n=$(basename $f .txt); m=map; case $n in live-31|live-34|live-35|live-36|live-38|live-41|live-42|live-43|live-44|live-45|live-49|live-50|live-51|live-52|live-53|live-54|live-55|live-60|live-61|live-62|live-63|live-82|live-83|live-84|live-87|live-88|live-94) m=map2;; esac; cp look/live/$m.webp $B/Web/NativeWalls/$n.webp; done

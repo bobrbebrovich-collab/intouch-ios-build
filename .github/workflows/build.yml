@@ -2,7 +2,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths: ['InTouch.swift', '.github/workflows/build.yml']
+    paths: ['InTouch.swift', 'rtc.sh', '.github/workflows/build.yml']
 permissions:
   contents: write
 concurrency: {group: build, cancel-in-progress: true}
@@ -18,13 +18,16 @@ jobs:
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           set -o pipefail
-          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -O -module-name InTouch -target arm64-apple-ios15.0 -sdk "$SDK" -framework UIKit -framework WebKit InTouch.swift -o out/InTouch 2>&1 | tee out/compile.txt
+          bash rtc.sh ios-arm64
+          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -O -module-name InTouch -target arm64-apple-ios15.0 -sdk "$SDK" -framework UIKit -framework WebKit -F /tmp/rtc -Xfrontend -disable-autolink-framework -Xfrontend WebRTC -Xlinker -weak_framework -Xlinker WebRTC -Xlinker -rpath -Xlinker @executable_path/Frameworks InTouch.swift -o out/InTouch 2>&1 | tee out/compile.txt
           # marked for the iOS 26 kit: only then the system draws its real glass
           xcrun vtool -set-build-version ios 15.0 26.0 -replace -output out/InTouch out/InTouch
           xcrun vtool -show-build out/InTouch | tee -a out/compile.txt
           # every system library the app needs at launch
           xcrun otool -L out/InTouch | tee -a out/compile.txt
           ! xcrun otool -L out/InTouch | grep -q libswiftWebKit
+          # without the sound engine beside it the app must still start
+          xcrun otool -L out/InTouch | grep "WebRTC.*weak"
       - name: Hand the result back
         # a cancelled run has nothing to hand back, and its empty folder must not replace a good one
         if: ${{ !cancelled() }}

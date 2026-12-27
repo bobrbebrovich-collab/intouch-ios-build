@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="voice" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="call" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -91,6 +91,35 @@ extension InTouchViewController {
             step("S own veil dark rolled",3){js("look('roll',300)")}
             step("S chat over it slow",4,0.3){js("screenName='chat';document.getElementById('sys').style.display='none';publish()")}
             step("S chat",1){}
+            return
+        }
+        if Look.part=="call" {
+            step("L list",2.2){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');post({type:'sysUnder',v:0})")}
+            step("L rolled",1.4){js("look('roll',200);post({type:'sysUnder',v:1})")}
+            step("L top",1.2){js("look('roll',0);post({type:'sysUnder',v:0})")}
+            step("L light",1.6){js("post({type:'theme',dark:false});look('light');look('sys','messages')")}
+            step("C chat",2.2){js("post({type:'theme',dark:true});look('dark');document.getElementById('sys').remove();look('calls')")}
+            step("C out",3,0.25){self.lookPress(w,w.bounds.width-78)}
+            step("C out real",1.5){}
+            step("C ring",1.2){js("look('call',{state:'ring',status:'Гудки…'})")}
+            step("C live",2.4){js("look('call',{state:'live',secs:0})")}
+            step("C speaker",1){js("it470('speaker');it470('mute')")}
+            step("C small",3,0.25){self.lookPress(w,38)}
+            step("C small real",1.5){}
+            step("C big",2.4,0.3){js("it470('open')")}
+            step("C end",2.4,0.3){js("it470('end')")}
+            step("C chat again",0.8){}
+            step("C in",2.4,0.3){js("look('call',{state:'in',status:'Входящий звонок'})")}
+            step("C in real",1.6){}
+            step("C answer",2,0.3){js("it470('answer')")}
+            step("C talk",1.4){js("look('call',{state:'live',secs:62})")}
+            step("C over",1.2){js("look('call',{state:'over',status:'Звонок завершён'})")}
+            step("C gone",1){js("look('call',null)")}
+            step("C told",0.4){self.web.evaluateJavaScript("(window.told||[]).join(' ')"){v,_ in Look.notes += "TOLD \(v ?? "none")\n"}}
+            step("C light",1.6){js("look('light');look('calls')")}
+            step("C long name",1.6){js("look('extra',{name:'Александра Константинопольская'})")}
+            step("C dots",1.6){self.nativeChat?.lookMenu()}
+            step("E engine",9){lookLine()}
             return
         }
         if Look.part=="voice" {
@@ -378,6 +407,34 @@ extension InTouchViewController {
         step("END",6){}
     }
 }
+// Two ends of a line inside one app: they find each other and sound goes through.
+private var lookLines:[CallLine]=[]
+private func lookLine(){
+    let a=CallLine(),b=CallLine(),t0=CACurrentMediaTime();lookLines=[a,b]
+    func say(_ t:String){Look.notes += String(format:"LINE %.2f ",CACurrentMediaTime()-t0)+t+"\n"}
+    say("there \(CallLine.there)")
+    a.event={v in if let i=v["ice"] {b.ask(["op":"ice","c":i]){_,e in if let e=e {say("ice b "+e)}}};if let s=v["state"] {say("a \(s)")}}
+    b.event={v in if let i=v["ice"] {a.ask(["op":"ice","c":i]){_,e in if let e=e {say("ice a "+e)}}};if let s=v["state"] {say("b \(s)")}}
+    a.ask(["op":"mic"]){_,e in say("mic "+(e ?? "ok"))
+        a.ask(["op":"new"]){_,e in say("new "+(e ?? "ok"));b.ask(["op":"new"]){_,_ in
+            a.ask(["op":"offer"]){o,e in let o=o as? String ?? "";say("offer \(o.count) "+(e ?? "ok"));a.ask(["op":"local","kind":"offer","sdp":o]){_,e in say("local "+(e ?? "ok"))
+                b.ask(["op":"remote","kind":"offer","sdp":o]){_,e in say("remote "+(e ?? "ok"));b.ask(["op":"answer"]){n,e in let n=n as? String ?? "";b.ask(["op":"local","kind":"answer","sdp":n]){_,_ in a.ask(["op":"remote","kind":"answer","sdp":n]){_,e in say("answered "+(e ?? "ok"))}}}}
+            }}
+        }}
+    }
+    for i in 1...4 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)*2){
+        let s=AVAudioSession.sharedInstance();say("session \(s.category.rawValue) \(s.mode.rawValue) out \(s.currentRoute.outputs.map{$0.portType.rawValue})")
+        a.lookStats{say("a \($0)")};b.lookStats{say("b \($0)")}
+    }}
+}
+#if canImport(WebRTC)
+extension CallLine {
+    fileprivate func lookStats(_ done:@escaping(String)->Void){
+        guard let p=lookPeer else{done("no line");return}
+        p.statistics{r in var t="";for (_,s) in r.statistics where ["inbound-rtp","outbound-rtp","media-source"].contains(s.type) {t+=s.type+" "+["packetsReceived","packetsSent","audioLevel","totalAudioEnergy"].compactMap{k in s.values[k].map{"\(k)=\($0)"}}.joined(separator:" ")+"; "};DispatchQueue.main.async{done(t)}}
+    }
+}
+#endif
 extension NativeChatController {
     // A finger that is not there: the swipe back runs through its own code, and the place of the chat is written down in every frame.
     fileprivate func lookSwipe(_ way:[CGFloat],_ speed:CGFloat){
