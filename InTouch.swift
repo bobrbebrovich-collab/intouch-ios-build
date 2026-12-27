@@ -1451,14 +1451,23 @@ private final class NativeCallCard:UIView {
     static func width(_ m:NativeMessage)->CGFloat {
         let a=ceil((m.call as NSString).size(withAttributes:[.font:titleFont]).width),b=ceil((m.callSub as NSString).size(withAttributes:[.font:subFont]).width);return max(a,arrow+b)+82
     }
+    static let phone=UIImage(systemName:"phone.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:27,weight:.regular))?.withRenderingMode(.alwaysTemplate)
+    // missed: the same handset with a small cross
+    static let missed:UIImage={
+        let cross=UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:11,weight:.heavy))
+        return UIGraphicsImageRenderer(size:CGSize(width:38,height:34)).image{_ in
+            if let p=phone {p.withTintColor(.black,renderingMode:.alwaysOriginal).draw(at:CGPoint(x:2,y:34-p.size.height))}
+            cross?.withTintColor(.black,renderingMode:.alwaysOriginal).draw(at:CGPoint(x:24,y:2))
+        }.withRenderingMode(.alwaysTemplate)
+    }()
     override init(frame:CGRect){
         super.init(frame:frame);isUserInteractionEnabled=false;isAccessibilityElement=true;accessibilityTraits = .button
-        sign.image=UIImage(systemName:"phone.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:27,weight:.regular));sign.contentMode = .center;way.contentMode = .left
+        sign.contentMode = .center;way.contentMode = .left
         title.font=Self.titleFont;sub.font=Self.subFont;for v in [sign,way,title,sub] as [UIView] {addSubview(v)}
     }
     required init?(coder:NSCoder){nil}
     func set(_ m:NativeMessage,ink:UIColor,faint:UIColor){
-        sign.tintColor=m.callMiss ? .systemRed:ink
+        sign.image=m.callMiss ? Self.missed:Self.phone;sign.tintColor=m.callMiss ? .systemRed:ink
         way.image=UIImage(systemName:m.mine ? "arrow.up.right":"arrow.down.left",withConfiguration:UIImage.SymbolConfiguration(pointSize:11.5,weight:.bold));way.tintColor=m.callMiss ? .systemRed:m.mine ? faint:.systemGreen
         title.text=m.call;title.textColor=ink;sub.text=m.callSub;sub.textColor=faint;accessibilityLabel=[m.call,m.callSub].filter{!$0.isEmpty}.joined(separator:", ")
     }
