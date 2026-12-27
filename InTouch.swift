@@ -708,7 +708,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         chat.view.autoresizingMask = [.flexibleWidth,.flexibleHeight]
         view.addSubview(chat.view);chatOnTop(chat)
         chat.didMove(toParent:self)
-        chat.apply(body);goingChat=chat
+        chat.apply(body);goingChat=chat;chat.settle()
         let width = view.bounds.width
         if returningFromProfile && !UIAccessibility.isReduceMotionEnabled {
             if let profilePreview=profilePreview {profilePreview.frame=view.bounds;view.addSubview(profilePreview)}
@@ -2524,6 +2524,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     let chatID:Int
     // The chat moves under its bar, the bar stands.
     func stay(_ x:CGFloat,_ on:CGFloat){header.transform=x==0 ? .identity:CGAffineTransform(translationX:-x,y:0);header.alpha=on}
+    func settle(){UIView.performWithoutAnimation{header.setNeedsLayout();header.contentView.setNeedsLayout();view.setNeedsLayout();view.layoutIfNeeded()}}
     func fileGo(_ v:[String:Any]){
         guard let key=v["key"] as? String,!key.isEmpty else{return}
         for p in table.indexPathsForVisibleRows ?? [] {if rows.indices.contains(p.row),rows[p.row].fileKey==key,let cell=table.cellForRow(at:p) as? NativeBubbleCell {cell.paper.go(v["st"] as? String ?? "",(v["p"] as? NSNumber)?.doubleValue ?? 0,v["sub"] as? String ?? "",soft:true)}}
