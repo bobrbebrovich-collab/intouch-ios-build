@@ -1,0 +1,72 @@
+Device already booted, nothing to do.
+
+Recording started
+01:59:47
+com.intouch.look: 18867
+B list: 2.60 s, main thread 0.72 s
+B rolled: 1.53 s, main thread 0.10 s
+PRESS 40: Изменить on
+PRESS 364:  on
+B press: 0.62 s, main thread 0.01 s
+B deeper: 1.05 s, main thread 0.15 s
+PRESS 38: Назад on
+B press back: 3.51 s, main thread 0.01 s
+B pull back: 0.83 s, main thread 0.03 s
+B pull half: 0.83 s, main thread 0.03 s
+B stays: 1.05 s, main thread 0.08 s
+PRESS 38: Назад on
+B press again: 0.61 s, main thread 0.00 s
+B leaves: 1.04 s, main thread 0.10 s
+B settings: 1.05 s, main thread 0.03 s
+PRESS 352: Изменить on
+B press right: 0.62 s, main thread 0.01 s
+B turn: 0.83 s, main thread 0.05 s
+B turn 30: 0.97 s, main thread 0.04 s
+B turn 50: 1.13 s, main thread 0.05 s
+B turn let go: 3.13 s, main thread 0.11 s
+B turned: 1.25 s, main thread 0.03 s
+PRESS 40: Изменить on
+PRESS 364:  on
+B press turned: 0.62 s, main thread 0.01 s
+TAPS left0 right0 left0 left0 right0 left0 right0
+B taps: 0.52 s, main thread 0.01 s
+C chat over the list: 17.29 s, main thread 0.44 s
+swipe 0.0: 366@7 0@25 374@41 382@58 390@84 398@91 402@107 402@124 402@142 402@158 402@173 402@191 402@206 402@223 402@240 402@259 402@273 402@304 402@306 402@325 402@341 402@357 402@375 402@392 402@408 402@440 402@457 402@474 402@490 402@507 402@523 402@541 402@557 402@573 402@590 402@606 402@625 402@640 402@657 402@673 402@690 402@707 402@723 402@740 402@757 402@773 402@790 402@807 402@823 402@840 402@857 402@874 402@890 402@907 402@923 402@940 402@957 402@973 402@990 402@1007 | 402@1025 402@1040 402@1057 402@1073 402@1090 402@1127 402@1140 402@1156 402@1224 402@1258 402@1273 402@1290 gone
+C pull: 2.66 s, main thread 0.17 s
+C list: 1.23 s, main thread 0.03 s
+C light list: 2.10 s, main thread 0.15 s
+C dark: 1.58 s, main thread 0.15 s
+V chat: 2.31 s, main thread 0.41 s
+V water mine: 6.28 s, main thread 0.07 s
+V water text: 6.26 s, main thread 0.05 s
+V voices: 1.67 s, main thread 0.04 s
+V water: 1.63 s, main thread 0.07 s
+V light: 2.08 s, main thread 0.29 s
+V water light: 6.18 s, main thread 0.07 s
+V long: 1.67 s, main thread 0.72 s
+V far up: 2.97 s, main thread 1.29 s
+V far slow: 7.39 s, main thread 1.57 s
+V far up again: 1.15 s, main thread 0.22 s
+V far real: 2.23 s, main thread 0.65 s
+MIC 1735552628
+START true
+V real: 2.84 s, main thread 0.22 s
+TAPE 57716 bytes 1.67896739899993 s 00000000000000000000000000000000000000000000000000000000 0000001c667479704d344120
+PLAYS 1.6936054421768707
+V real end: 1.32 s, main thread 0.05 s
+DONE
+18867	0	UIKitApplication:com.intouch.look[a208][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 12296
+drwxr-xr-x  6 runner  staff      192 Dec 27 02:02 .
+drwxr-xr-x  9 runner  staff      288 Dec 27 01:46 ..
+-rw-r--r--  1 runner  staff     9864 Dec 27 01:46 devices.txt
+-rw-r--r--  1 runner  staff  5371385 Dec 27 02:02 final.mov
+-rw-r--r--@ 1 runner  staff   901486 Dec 27 02:02 final.png
+-rw-r--r--  1 runner  staff     2782 Dec 27 02:02 log.txt
