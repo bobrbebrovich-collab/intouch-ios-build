@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="472" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="473" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -47,7 +47,14 @@ extension InTouchViewController {
         func chat472()->NativeChatController? {self.nativeChat}
         func js(_ s:String){self.web.evaluateJavaScript(s,completionHandler:nil)}
         let slow:Float=0.12
-        if Look.part=="472" {
+        if Look.part=="473" {
+            step("W small dark",3){js("look('dark');look('days');look('draw',{wall:79,ground:'#0e0e0e',art:4,ink:'#ffffff',alpha:0.5,way:'line'})")}
+            step("W small light",2.5){js("look('light');look('days');look('draw',{wall:79,ground:'#ffffff',art:4,ink:'#000000',alpha:0.5,way:'line'})")}
+            step("W dim",2.5){js("look('dark');look('days');look('draw',{wall:79,ground:'',art:-1,ink:'',alpha:1,way:'dim'})")}
+            step("W cut",2.5){js("look('draw',{wall:79,ground:'',art:4,ink:'',alpha:1,way:'cut'})")}
+            step("W off",1.5){js("look('draw',null);wall=0;publish()")}
+        }
+        if ["472","473"].contains(Look.part) {
             step("L list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');post({type:'sysUnder',v:0})")}
             step("L rolled",1.6){js("look('roll',300);post({type:'sysUnder',v:1})")}
             step("S to settings 0",0.8){js("look('pull',{to:'settings',way:-1})")}

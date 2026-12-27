@@ -548,7 +548,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         guard let w=view.window,!UIAccessibility.isReduceMotionEnabled,let old=w.snapshotView(afterScreenUpdates:false) else{web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil);return}
         melting?.removeFromSuperview();melting=old;old.frame=w.bounds;old.isUserInteractionEnabled=false;w.addSubview(old)
         web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil)
-        whenWebPainted {UIView.animate(withDuration:0.42,delay:0.02,options:[.curveEaseInOut],animations:{old.alpha=0},completion:{_ in old.removeFromSuperview()})}
+        whenWebPainted {UIView.animate(withDuration:0.25,delay:0,options:[.curveEaseInOut],animations:{old.alpha=0},completion:{_ in old.removeFromSuperview()})}
     }
     // The picture of the list gives way to the living list only when that is really drawn.
     private func dissolve(_ picture:UIView?){
@@ -2371,19 +2371,26 @@ private func nativeDrawnWall(_ draw:[String:Any],wall:Int,dark:Bool)->UIImage? {
         func ground(){
             if let colours=colours {UIImage(cgImage:colours).draw(in:full)} else {nativeColor(flat,.black).setFill();context.fill(full)}
         }
-        let black=way=="cut" || (art<0 && dark && flat.isEmpty)
+        let black=way=="cut" || (art<0 && dark && flat.isEmpty && way != "dim")
         if black {UIColor.black.setFill();context.fill(full)} else {ground()}
+        if way=="dim" {UIColor.black.withAlphaComponent(0.302).setFill();context.fill(full)}
         guard let mask=mask else{return}
-        let height=size.width*CGFloat(mask.height)/CGFloat(mask.width),ink=nativeColor(draw["ink"] as? String,.black).withAlphaComponent(CGFloat((draw["alpha"] as? NSNumber)?.doubleValue ?? 0.2))
+        // The drawings that also go on to the sides (1 to 5) are laid smaller, from the middle, as in the page.
+        let wide=(1...5).contains(art) ? (size.width*0.82*screen.scale).rounded()/screen.scale:size.width,height=wide*CGFloat(mask.height)/CGFloat(mask.width),ink=nativeColor(draw["ink"] as? String,.black).withAlphaComponent(CGFloat((draw["alpha"] as? NSNumber)?.doubleValue ?? 0.2))
+        let first=wide<size.width ? ((size.width-wide)/2*screen.scale).rounded()/screen.scale-wide:0
         var top:CGFloat=0
         while top<size.height {
-            context.saveGState()
-            // A mask is laid bottom up, so the canvas is turned over for it and back.
-            context.translateBy(x:0,y:top+height);context.scaleBy(x:1,y:-1)
-            context.clip(to:CGRect(x:0,y:0,width:size.width,height:height),mask:mask)
-            context.scaleBy(x:1,y:-1);context.translateBy(x:0,y:-(top+height))
-            if way=="cut" {ground()} else {if way=="deep" {context.setBlendMode(.overlay)};ink.setFill();context.fill(full)}
-            context.restoreGState();top+=height
+            for side in 0..<(wide<size.width ? 3:1) {
+                let left=first+CGFloat(side)*wide
+                context.saveGState()
+                // A mask is laid bottom up, so the canvas is turned over for it and back.
+                context.translateBy(x:0,y:top+height);context.scaleBy(x:1,y:-1)
+                context.clip(to:CGRect(x:left,y:0,width:wide,height:height),mask:mask)
+                context.scaleBy(x:1,y:-1);context.translateBy(x:0,y:-(top+height))
+                if way=="cut" {ground()} else {if way=="deep" {context.setBlendMode(.overlay)};ink.setFill();context.fill(full)}
+                context.restoreGState()
+            }
+            top+=height
         }
     }
     nativeDrawnWalls.setObject(picture,forKey:key);return picture
