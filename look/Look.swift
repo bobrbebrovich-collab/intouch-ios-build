@@ -114,23 +114,18 @@ extension InTouchViewController {
             step("B turned",1.2){js("look('sys','messages');look('roll',330)")}
             step("B press turned",0.6){self.lookPress(w,40);self.lookPress(w,w.bounds.width-38)}
             step("B taps",0.5){self.web.evaluateJavaScript("taps.join(' ')"){v,_ in Look.notes += "TAPS \(v ?? "none")\n"}}
-            step("C chat over the list",2.5){js("look('voices')")}
-            step("C pull",3){self.nativeChat?.lookSwipe((0..<70).map{CGFloat(min(200,$0*8))},0)}
-            step("C list",1.5){js("look('sys','messages');look('roll',330)")}
+            step("C chat over the list",2){js("look('voices')")}
+            step("C pull",2.6){self.nativeChat?.lookSwipe((0..<60).map{CGFloat(min(200,$0*8))},0)}
+            step("C list",1.2){js("look('sys','messages');look('roll',330)")}
             step("C light list",2){js("post({type:'theme',dark:false});look('light');look('sys','messages');look('roll',330)")}
-            step("C light chat",2.5){js("look('voices')")}
-            step("C light pull",3){self.nativeChat?.lookSwipe((0..<70).map{CGFloat(min(200,$0*8))},0)}
-            step("C light back",1.5){js("look('sys','messages');look('roll',330)")}
-            step("C light settings",1.5){js("look('sys','settings')")}
-            step("C dark",1.5){js("post({type:'theme',dark:true});look('dark');look('sys','messages')")}
-            step("V chat",2.5){js("document.getElementById('sys').remove();look('dark');look('voices')")}
-            step("V bar comes",2.2,0.2){self.nativeChat?.lookVoice(2)}
-            step("V bar",1){}
-            step("V bar goes",3,0.2){NativeVoicePlayer.shared.stop()}
-            step("V bar gone",1){}
-            step("V light",2){js("look('light');publish()")}
-            step("V light bar",1.5){self.nativeChat?.lookVoice(2)}
-            step("V light off",1){NativeVoicePlayer.shared.stop()}
+            step("C dark",1.5){js("post({type:'theme',dark:true});look('dark');look('sys','messages');look('roll',330)")}
+            step("V chat",2.2){js("document.getElementById('sys').remove();look('dark');look('voices')")}
+            step("V water mine",6,0.18){js("it211Action('delete',2)")}
+            step("V water text",6,0.18){js("it211Action('delete',0)")}
+            step("V voices",1.6){js("look('voices')")}
+            step("V water",1.6){js("it211Action('delete',4)")}
+            step("V light",2){js("look('light');look('voices')")}
+            step("V water light",6,0.18){js("it211Action('delete',2)")}
             step("V real",1.6){NativeVoiceRecorder.pretend=false;Look.notes += "MIC \(AVAudioSession.sharedInstance().recordPermission.rawValue)\n";let r=NativeVoiceRecorder();Look.notes += "START \(r.start())\n";tape=r;for i in 1...20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)*0.05){_=r.level()}}}
             step("V real end",1){let v=tape?.finish(true);Look.notes += "TAPE \(v.map{"\($0.0.count) bytes \($0.1) s \($0.2) \($0.0.prefix(12).map{String(format:"%02x",$0)}.joined())"} ?? "none")\n";if let d=v?.0 {let k=NativeVoices.keep("data:audio/mp4;base64,"+d.base64EncodedString()),p=NativeVoices.file(k).flatMap{try? AVAudioPlayer(contentsOf:$0)};Look.notes += "PLAYS \(p?.duration ?? -1)\n"}}
             return

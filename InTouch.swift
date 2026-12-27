@@ -1571,17 +1571,29 @@ private let nativeSystemBars=Bundle.main.object(forInfoDictionaryKey:"ITSystem")
 private class LetThrough:UIView {
     override func hitTest(_ point:CGPoint,with event:UIEvent?)->UIView? {let hit=super.hitTest(point,with:event);return hit===self ? nil:hit}
 }
+// A breath of the page's own ground over the blur. It knows the theme by itself, whenever that changes.
+private final class Ground:UIView {
+    override class var layerClass:AnyClass {CAGradientLayer.self}
+    override init(frame:CGRect){super.init(frame:frame);isUserInteractionEnabled=false;(layer as! CAGradientLayer).locations=[0,0.35,0.62,0.8,0.92,1];paint()}
+    required init?(coder:NSCoder){nil}
+    override func traitCollectionDidChange(_ old:UITraitCollection?){super.traitCollectionDidChange(old);if old?.userInterfaceStyle != traitCollection.userInterfaceStyle {paint()}}
+    override func didMoveToWindow(){super.didMoveToWindow();paint()}
+    private func paint(){
+        let ground:UIColor=traitCollection.userInterfaceStyle == .dark ? .black:.white
+        CATransaction.begin();CATransaction.setDisableActions(true);(layer as! CAGradientLayer).colors=[0.82,0.78,0.66,0.38,0.12,0].map{ground.withAlphaComponent($0).cgColor};CATransaction.commit()
+    }
+}
 private final class SystemBars:NSObject,UITabBarDelegate {
     var tap:((String,Int)->Void)?
     private weak var web:WKWebView?
-    private let head=LetThrough(),veil=UIVisualEffectView(effect:UIBlurEffect(style:.systemUltraThinMaterial)),fade=CAGradientLayer(),shade=CAGradientLayer(),still=LetThrough(),plates=Row(),tabs=UITabBar()
+    private let head=LetThrough(),veil=UIVisualEffectView(effect:UIBlurEffect(style:.systemUltraThinMaterial)),fade=CAGradientLayer(),shade=Ground(),still=LetThrough(),plates=Row(),tabs=UITabBar()
     private var screen="",depth = -1,navKey="",tabKey="",now=Sheet(),spare=Sheet(),tint=UIColor.systemBlue,rtl=false
     private var shape:NSKeyValueObservation?
     private final class Row:LetThrough {var laid:(()->Void)?;override func layoutSubviews(){super.layoutSubviews();laid?()}}
     init(web:WKWebView,host:UIView){
         self.web=web;super.init()
         for v in [head,tabs] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;web.addSubview(v);v.alpha=0;v.isUserInteractionEnabled=false}
-        for v in [still,veil,plates] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;head.addSubview(v)}
+        for v in [still,veil,shade,plates] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;head.addSubview(v)}
         for x in [spare,now] {plates.addSubview(x);x.left.go={[weak self] in self?.tap?("left",0)};x.right.go={[weak self] in self?.tap?("right",0)}};spare.isHidden=true
         // The system draws its blur around what stands in the bar. The real words and buttons come and go, so it is given words that are always there and are never seen.
         still.isUserInteractionEnabled=false;still.accessibilityElementsHidden=true
@@ -1590,13 +1602,14 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         plates.laid={[weak self] in guard let self=self else{return};for x in [self.now,self.spare] {x.bounds=CGRect(x:0,y:0,width:self.plates.bounds.width,height:44);x.center=CGPoint(x:self.plates.bounds.midX,y:22)}}
         // The blur ends in nothing: no line where it stops.
         let mask=UIView();fade.colors=[1,1,0.72,0.3,0.07,0].map{UIColor(white:0,alpha:$0).cgColor};fade.locations=[0,0.62,0.74,0.86,0.95,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
-        shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;self?.shade.frame=v.bounds;CATransaction.commit();self?.bare()}
+        shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;CATransaction.commit();self?.bare()}
         tabs.delegate=self
         NSLayoutConstraint.activate([
             head.leadingAnchor.constraint(equalTo:web.leadingAnchor),head.trailingAnchor.constraint(equalTo:web.trailingAnchor),head.topAnchor.constraint(equalTo:web.topAnchor),head.bottomAnchor.constraint(equalTo:plates.bottomAnchor),
             still.leadingAnchor.constraint(equalTo:head.leadingAnchor),still.trailingAnchor.constraint(equalTo:head.trailingAnchor),still.topAnchor.constraint(equalTo:head.topAnchor),still.bottomAnchor.constraint(equalTo:head.bottomAnchor),
             plates.leadingAnchor.constraint(equalTo:head.leadingAnchor),plates.trailingAnchor.constraint(equalTo:head.trailingAnchor),plates.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.topAnchor),plates.heightAnchor.constraint(equalToConstant:44),
             veil.leadingAnchor.constraint(equalTo:head.leadingAnchor),veil.trailingAnchor.constraint(equalTo:head.trailingAnchor),veil.topAnchor.constraint(equalTo:head.topAnchor),veil.bottomAnchor.constraint(equalTo:head.bottomAnchor,constant:36),
+            shade.leadingAnchor.constraint(equalTo:veil.leadingAnchor),shade.trailingAnchor.constraint(equalTo:veil.trailingAnchor),shade.topAnchor.constraint(equalTo:veil.topAnchor),shade.bottomAnchor.constraint(equalTo:veil.bottomAnchor),
             tabs.leadingAnchor.constraint(equalTo:web.leadingAnchor),tabs.trailingAnchor.constraint(equalTo:web.trailingAnchor),tabs.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.bottomAnchor,constant:-49),tabs.bottomAnchor.constraint(equalTo:host.bottomAnchor)
         ]);soften()
     }
@@ -1793,17 +1806,14 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             for l in words {l.textColor=Self.seen ? UIColor.label.withAlphaComponent(0.02):.clear}
             web.scrollView.topEdgeEffect.style = .soft;web.scrollView.topEdgeEffect.isHidden=Self.ownVeil
             if !Self.ownVeil {let i=UIScrollEdgeElementContainerInteraction();i.scrollView=web.scrollView;i.edge = .top;still.addInteraction(i);tie=i}
-            veil.isHidden = !Self.ownVeil;if Self.ownVeil {veil.effect=UIBlurEffect(style:.regular);bare()}
+            veil.isHidden = !Self.ownVeil;shade.isHidden = !Self.ownVeil;if Self.ownVeil {veil.effect=UIBlurEffect(style:.regular);bare()}
         }
         #endif
     }
-    // Only the blur of the plate, without its grey; over it a breath of the page's own ground.
+    // Only the blur of the plate, without its grey.
     private func bare(){
         guard Self.ownVeil else{return}
         for v in veil.subviews.dropFirst() where v !== veil.contentView {v.isHidden=true}
-        if shade.superlayer==nil {veil.contentView.layer.addSublayer(shade)}
-        let ground=veil.traitCollection.userInterfaceStyle == .dark ? UIColor.black:.white
-        CATransaction.begin();CATransaction.setDisableActions(true);shade.colors=[0.74,0.68,0.52,0.3].map{ground.withAlphaComponent($0).cgColor};shade.locations=[0,0.4,0.7,1];CATransaction.commit()
     }
 }
 private extension UIColor {
@@ -2595,13 +2605,13 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 stopIncomingFollow();calmJelly()
                 let lost=previousRows[gone].voice;if !lost.isEmpty && lost==NativeVoicePlayer.shared.key {NativeVoicePlayer.shared.stop()}
                 let cell=table.cellForRow(at:IndexPath(row:gone,section:0)) as? NativeBubbleCell,soft=cell != nil && view.window != nil && !UIAccessibility.isReduceMotionEnabled
-                if soft,let cell=cell {dust(cell);sendHaptic.impactOccurred(intensity:0.6)}
+                if soft,let cell=cell {plop(cell,previousRows[gone].mine);sendHaptic.impactOccurred(intensity:0.6)}
                 rows=next;lastRowsKey=key;coveredRow=nil
                 let close={
                     self.table.performBatchUpdates({self.table.deleteRows(at:[IndexPath(row:gone,section:0)],with:.none)})
                     self.updateBottomInset();if follow {self.scrollBottom(animated:false)};self.table.layoutIfNeeded()
                 }
-                if soft {UIView.animate(withDuration:0.42,delay:0,usingSpringWithDamping:0.94,initialSpringVelocity:0,options:[.allowUserInteraction],animations:close)} else {UIView.performWithoutAnimation(close)}
+                if soft {UIView.animate(withDuration:0.5,delay:0.13,usingSpringWithDamping:0.94,initialSpringVelocity:0,options:[.allowUserInteraction],animations:close)} else {UIView.performWithoutAnimation(close)}
                 UIView.performWithoutAnimation {for p in self.table.indexPathsForVisibleRows ?? [] {if let c=self.table.cellForRow(at:p) as? NativeBubbleCell {self.configureCell(c,p.row);c.layoutIfNeeded()}};self.paintWashes()}
             } else if olderCame {
                 // What is on the screen stays where it is, the older messages join above it.
@@ -2965,21 +2975,48 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let k=zip(a,b).prefix{same($0.0,$0.1)}.count
         return zip(a[(k+1)...],b[k...]).allSatisfy{same($0.0,$0.1)} ? k:nil
     }
-    // A deleted bubble falls to dust, from its beginning to its end.
-    private func dust(_ cell:NativeBubbleCell){
+    // A deleted bubble goes under water: it dips, sinks and blurs, rings go out from its place and a few drops jump.
+    private func plop(_ cell:NativeBubbleCell,_ mine:Bool){
         let b=cell.bubble,box=b.bounds.insetBy(dx:-8,dy:-2);guard box.width>4,box.height>4,box.height<2000 else{return}
-        guard let picture=UIGraphicsImageRenderer(bounds:box).image(actions:{c in b.layer.render(in:c.cgContext)}).cgImage else{return}
-        let place=b.convert(box,to:view),host=UIView(frame:place);host.isUserInteractionEnabled=false;view.insertSubview(host,belowSubview:header);b.alpha=0
-        let side=max(4,(place.width*place.height/460).squareRoot()),nx=max(1,Int((place.width/side).rounded(.up))),ny=max(1,Int((place.height/side).rounded(.up))),long=0.62,start=host.layer.convertTime(CACurrentMediaTime(),from:nil)
+        let picture=UIGraphicsImageRenderer(bounds:box).image(actions:{c in b.layer.render(in:c.cgContext)})
+        let place=b.convert(box,to:view),host=UIView(frame:place),body=UIView(frame:host.bounds),clear=UIImageView(image:picture),deep=UIImageView(image:Self.sunk(picture))
+        host.isUserInteractionEnabled=false;view.insertSubview(host,belowSubview:header);host.addSubview(body);for v in [clear,deep] {v.frame=body.bounds;body.addSubview(v)};deep.alpha=0;b.alpha=0
+        let ink=mine ? Self.colour(picture,CGRect(x:box.width*0.3,y:5,width:box.width*0.4,height:3)):NativeBubbleCell.voiceTint ?? accent,w=b.bounds.width,h=b.bounds.height,spot=CGRect(x:8,y:2,width:w,height:h),round=min(17,h/2),start=host.layer.convertTime(CACurrentMediaTime(),from:nil),sheen=(darkMode ? UIColor(red:0.87,green:0.95,blue:1,alpha:1):.white)
         CATransaction.begin();CATransaction.setDisableActions(true);CATransaction.setCompletionBlock{host.removeFromSuperview()}
-        for x in 0..<nx {for y in 0..<ny {
-            let l=CALayer(),w=place.width/CGFloat(nx),h=place.height/CGFloat(ny);l.frame=CGRect(x:CGFloat(x)*w,y:CGFloat(y)*h,width:w,height:h)
-            l.contents=picture;l.contentsRect=CGRect(x:CGFloat(x)/CGFloat(nx),y:CGFloat(y)/CGFloat(ny),width:1/CGFloat(nx),height:1/CGFloat(ny));host.layer.addSublayer(l)
-            let g=CAAnimationGroup(),fly=CABasicAnimation(keyPath:"position"),fade=CAKeyframeAnimation(keyPath:"opacity"),small=CABasicAnimation(keyPath:"transform.scale")
-            fly.toValue=NSValue(cgPoint:CGPoint(x:l.position.x+CGFloat.random(in:-14...44),y:l.position.y+CGFloat.random(in:-46...12)));fade.values=[1,0.9,0];fade.keyTimes=[0,0.35,1];small.toValue=CGFloat.random(in:0.2...0.5)
-            g.animations=[fly,fade,small];g.duration=long;g.beginTime=start+Double(x)/Double(nx)*0.26+Double.random(in:0...0.07);g.timingFunction=CAMediaTimingFunction(name:.easeOut);g.fillMode = .both;g.isRemovedOnCompletion=false;l.add(g,forKey:"dust")
-        }}
+        func keep(_ a:CAAnimation,_ late:Double,_ long:Double){a.beginTime=start+late;a.duration=long;a.fillMode = .both;a.isRemovedOnCompletion=false}
+        func at(_ y:CGFloat,_ sx:CGFloat,_ sy:CGFloat)->NSValue {NSValue(caTransform3D:CATransform3DScale(CATransform3DMakeTranslation(0,y,0),sx,sy,1))}
+        let sink=CAKeyframeAnimation(keyPath:"transform"),gone=CAKeyframeAnimation(keyPath:"opacity"),blur=CAKeyframeAnimation(keyPath:"opacity"),sharp=CAKeyframeAnimation(keyPath:"opacity"),soft=CAMediaTimingFunction(name:.easeInEaseOut)
+        sink.values=[at(0,1,1),at(4,1.025,0.9),at(1,0.95,0.97),at(9,0.66,0.54)];sink.keyTimes=[0,0.2,0.42,1];sink.timingFunctions=[soft,soft,CAMediaTimingFunction(name:.easeIn)]
+        gone.values=[1,1,0.9,0];gone.keyTimes=[0,0.3,0.55,1];blur.values=[0,0,1,1];blur.keyTimes=[0,0.28,0.68,1];sharp.values=[1,1,0];sharp.keyTimes=[0,0.42,0.78]
+        for (a,l) in [(sink,body.layer),(gone,body.layer),(blur,deep.layer),(sharp,clear.layer)] {keep(a,0,0.52);l.add(a,forKey:a.keyPath)}
+        for (late,grow,force) in [(0.1,CGFloat(34),Float(0.95)),(0.24,46,0.7),(0.4,56,0.45)] {
+            for (inner,color,thick,light) in [(CGFloat(0),ink,CGFloat(2.6),Float(1)),(1.7,sheen,1.3,0.75)] {
+                let l=CAShapeLayer();l.frame=host.bounds;l.fillColor=nil;l.strokeColor=color.cgColor;l.lineWidth=thick;l.opacity=0;host.layer.insertSublayer(l,at:0)
+                func ring(_ g:CGFloat)->CGPath {let r=spot.insetBy(dx:-(g-inner),dy:-(g-inner)),c=min(min(r.width,r.height)/2,round+max(0,g)*1.15);return CGPath(roundedRect:r,cornerWidth:max(0.1,c),cornerHeight:max(0.1,c),transform:nil)}
+                let out=CAKeyframeAnimation(keyPath:"path"),fade=CAKeyframeAnimation(keyPath:"opacity"),thin=CABasicAnimation(keyPath:"lineWidth"),low = -min(14,h*0.3),n=12
+                out.values=(0...n).map{ring(low+grow*(1-pow(1-CGFloat($0)/CGFloat(n),2.2)))};fade.values=(0...n).map{i in let q=Float(i)/Float(n);return force*light*min(1,q*7)*pow(1-q,1.35)};thin.fromValue=thick;thin.toValue=thick*0.4
+                for a in [out,fade,thin] as [CAPropertyAnimation] {keep(a,late,0.78);l.add(a,forKey:a.keyPath)}
+            }
+        }
+        let n=max(6,min(11,Int(w/22)))
+        for i in 0..<n {
+            let off=(CGFloat(i)+0.5-CGFloat(n)/2)/CGFloat(n),x=spot.midX+w*off*0.62+CGFloat.random(in:-4...4),vx=off*90+CGFloat.random(in:-12...12),up=CGFloat.random(in:150...270),z=CGFloat.random(in:1.3...3.4),life=2*up/860,m=14
+            let d=CALayer();d.bounds=CGRect(x:0,y:0,width:z*2,height:z*2.3);d.cornerRadius=z;d.backgroundColor=ink.cgColor;d.opacity=0;let eye=CALayer();eye.frame=CGRect(x:z*0.4,y:z*0.45,width:z*0.65,height:z*0.65);eye.cornerRadius=z*0.32;eye.backgroundColor=UIColor.white.withAlphaComponent(0.7).cgColor;d.addSublayer(eye);host.layer.addSublayer(d)
+            let fly=CAKeyframeAnimation(keyPath:"position"),seen=CAKeyframeAnimation(keyPath:"opacity");fly.values=(0...m).map{k in let q=life*CGFloat(k)/CGFloat(m);return NSValue(cgPoint:CGPoint(x:x+vx*q,y:spot.midY-up*q+430*q*q))};seen.values=[0,1,1,0];seen.keyTimes=[0,0.04,0.8,1]
+            for a in [fly,seen] {keep(a,0.13+Double.random(in:0...0.07),Double(life));d.add(a,forKey:a.keyPath)}
+        }
         CATransaction.commit()
+    }
+    private static func colour(_ p:UIImage,_ r:CGRect)->UIColor {
+        guard let c=p.cgImage?.cropping(to:CGRect(x:r.minX*p.scale,y:r.minY*p.scale,width:r.width*p.scale,height:r.height*p.scale)) else{return .systemBlue}
+        var b=[UInt8](repeating:0,count:4);guard let x=CGContext(data:&b,width:1,height:1,bitsPerComponent:8,bytesPerRow:4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else{return .systemBlue}
+        x.interpolationQuality = .medium;x.draw(c,in:CGRect(x:0,y:0,width:1,height:1));return b[3]>60 ? UIColor(red:CGFloat(b[0])/CGFloat(b[3]),green:CGFloat(b[1])/CGFloat(b[3]),blue:CGFloat(b[2])/CGFloat(b[3]),alpha:1):.systemBlue
+    }
+    // The same picture seen through water.
+    private static let depth=CIContext()
+    private static func sunk(_ p:UIImage)->UIImage {
+        guard let c=p.cgImage else{return p};let i=CIImage(cgImage:c),f=i.clampedToExtent().applyingGaussianBlur(sigma:Double(4*p.scale)).cropped(to:i.extent)
+        guard let o=depth.createCGImage(f,from:i.extent) else{return p};return UIImage(cgImage:o,scale:p.scale,orientation:.up)
     }
     private func makeReplyGhost(frame:CGRect)->UIView {
         let ghost=UIView(frame:frame);ghost.backgroundColor=field.backgroundColor;ghost.layer.cornerRadius=20;ghost.layer.borderWidth=replyBar.layer.borderWidth;ghost.layer.borderColor=replyBar.layer.borderColor;ghost.clipsToBounds=true
