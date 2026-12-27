@@ -1,0 +1,34 @@
+name: callprobe
+on:
+  push:
+    branches: [main]
+    paths: ['probe/call/**', '!probe/call/out/**', '.github/workflows/callprobe.yml']
+permissions:
+  contents: write
+jobs:
+  call:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sound between two ends inside one page
+        run: |
+          rm -rf probe/call/out; mkdir -p probe/call/out
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          D=$(xcrun simctl list devices available | grep -A3 -- "-- iOS 26" | grep "iPhone 17 Pro (" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -1
+          B=/tmp/Call.app; mkdir -p $B
+          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target x86_64-apple-ios15.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" probe/call/call.swift -o $B/Call 2>&1 | grep error | tee probe/call/out/log.txt || true
+          touch $B/Info.plist; /usr/libexec/PlistBuddy -c "Clear dict" $B/Info.plist
+          for a in "CFBundleExecutable Call" "CFBundleIdentifier com.intouch.call" "CFBundleName Call" "CFBundlePackageType APPL" "CFBundleVersion 1" "CFBundleShortVersionString 1" "MinimumOSVersion 15.0" "NSMicrophoneUsageDescription test"; do set -- $a; /usr/libexec/PlistBuddy -c "Add :$1 string $2" $B/Info.plist; done
+          codesign -s - $B; xcrun simctl install $D $B; xcrun simctl privacy $D grant microphone com.intouch.call
+          for i in 1 2 3; do xcrun simctl launch $D com.intouch.call && break; sleep 8; done
+          P=$(xcrun simctl get_app_container $D com.intouch.call data)/Documents/log.txt
+          for i in $(seq 1 45); do grep -q ALL "$P" 2>/dev/null && break; sleep 2; done
+          cat "$P" | tee -a probe/call/out/log.txt; xcrun simctl io $D screenshot probe/call/out/end.png
+      - name: Hand the result back
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -Af probe/call/out && git commit -qm 'Call result [skip ci]'
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push origin HEAD:main && break; sleep 3; done
