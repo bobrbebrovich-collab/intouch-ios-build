@@ -545,7 +545,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     // Calls: the page decides, the app shows them and carries the sound.
     private lazy var desk:CallDesk={
         let d=CallDesk();d.tap={[weak self] k in self?.web.evaluateJavaScript("window.it470&&it470('\(k)');0",completionHandler:nil)}
-        d.home={[weak self] in self?.nativeChat?.face};return d
+        return d
     }()
     private func line(_ body:[String:Any]){
         func text(_ v:Any)->String {(try? JSONSerialization.data(withJSONObject:[v])).flatMap{String(data:$0,encoding:.utf8)}.map{String($0.dropFirst().dropLast())} ?? "null"}
@@ -968,8 +968,7 @@ private struct NativeBubbleLayout {
         var bw:CGFloat=0,bh:CGFloat=0,tr=CGRect.zero,mr=CGRect.zero,qr=CGRect.zero,pr=CGRect.zero
         var vr=CGRect.zero,cr=CGRect.zero
         if !m.call.isEmpty {
-            let a=ceil((m.call as NSString).size(withAttributes:[.font:NativeCallCard.titleFont]).width),b=ceil((m.callSub as NSString).size(withAttributes:[.font:NativeCallCard.subFont]).width)
-            bw=min(maxBubble,max(NativeCallCard.room+a+16,NativeCallCard.room+b+(b>0 ? 14:0)+timeW+12));bh=58;cr=CGRect(x:0,y:0,width:bw,height:bh);mr=CGRect(x:bw-10-timeW,y:32,width:timeW,height:16)
+            bw=min(maxBubble,NativeCallCard.width(m));bh=58;cr=CGRect(x:0,y:0,width:bw,height:bh)
         } else if !m.voice.isEmpty {
             // Longer words, a longer wave.
             bw=min(maxBubble,max(180+CGFloat(min(m.secs,40))*3.6,quoteH>0 ? 205:0));bh=quoteH+66
@@ -1267,7 +1266,7 @@ private final class NativeBubbleCell:UITableViewCell {
         bodyLabel.isHidden=m.text.isEmpty && (shown || !m.voice.isEmpty || !m.call.isEmpty);metaPill.isHidden = !shown || !m.text.isEmpty
         timeLabel.font=metaPill.isHidden ? NativeBubbleLayout.timeFont:NativeBubbleLayout.photoTimeFont
         if !metaPill.isHidden {timeLabel.textColor = .white}
-        tick.isHidden = !m.mine;tick.configure(read:m.read,color:metaPill.isHidden ? meta:.white,animated:animatedRead && same)
+        tick.isHidden = !m.mine || !m.call.isEmpty;timeLabel.isHidden = !m.call.isEmpty;tick.configure(read:m.read,color:metaPill.isHidden ? meta:.white,animated:animatedRead && same)
         setNeedsLayout()
     }
     override func layoutSubviews(){
@@ -1445,30 +1444,27 @@ private final class NativeVoiceView:UIView {
     }
 }
 // ---- calls
-// The record of a call in the chat: the handset and what became of it. A missed one has a red handset with a small cross.
+// The record of a call in the chat: who called, a small arrow with the time and the length, the handset on the right. Red if it was missed.
 private final class NativeCallCard:UIView {
-    private let sign=UIImageView(),title=UILabel(),sub=UILabel()
-    static let titleFont=UIFont.systemFont(ofSize:16,weight:.semibold),subFont=UIFont.monospacedDigitSystemFont(ofSize:13.5,weight:.regular),room:CGFloat=52
+    private let sign=UIImageView(),way=UIImageView(),title=UILabel(),sub=UILabel()
+    static let titleFont=UIFont.systemFont(ofSize:16,weight:.semibold),subFont=UIFont.monospacedDigitSystemFont(ofSize:13.5,weight:.regular),arrow:CGFloat=17
+    static func width(_ m:NativeMessage)->CGFloat {
+        let a=ceil((m.call as NSString).size(withAttributes:[.font:titleFont]).width),b=ceil((m.callSub as NSString).size(withAttributes:[.font:subFont]).width);return max(a,arrow+b)+82
+    }
     override init(frame:CGRect){
         super.init(frame:frame);isUserInteractionEnabled=false;isAccessibilityElement=true;accessibilityTraits = .button
-        sign.contentMode = .center;title.font=Self.titleFont;sub.font=Self.subFont;for v in [sign,title,sub] as [UIView] {addSubview(v)}
+        sign.image=UIImage(systemName:"phone.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:27,weight:.regular));sign.contentMode = .center;way.contentMode = .left
+        title.font=Self.titleFont;sub.font=Self.subFont;for v in [sign,way,title,sub] as [UIView] {addSubview(v)}
     }
     required init?(coder:NSCoder){nil}
-    static let phone=UIImage(systemName:"phone.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:27,weight:.regular))?.withRenderingMode(.alwaysTemplate)
-    static let missed:UIImage={
-        let cross=UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:11,weight:.heavy))
-        return UIGraphicsImageRenderer(size:CGSize(width:38,height:34)).image{_ in
-            if let p=phone {p.withTintColor(.black,renderingMode:.alwaysOriginal).draw(at:CGPoint(x:2,y:34-p.size.height))}
-            cross?.withTintColor(.black,renderingMode:.alwaysOriginal).draw(at:CGPoint(x:24,y:2))
-        }.withRenderingMode(.alwaysTemplate)
-    }()
     func set(_ m:NativeMessage,ink:UIColor,faint:UIColor){
-        sign.image=m.callMiss ? Self.missed:Self.phone;sign.tintColor=m.callMiss ? .systemRed:ink
+        sign.tintColor=m.callMiss ? .systemRed:ink
+        way.image=UIImage(systemName:m.mine ? "arrow.up.right":"arrow.down.left",withConfiguration:UIImage.SymbolConfiguration(pointSize:11.5,weight:.bold));way.tintColor=m.callMiss ? .systemRed:m.mine ? faint:.systemGreen
         title.text=m.call;title.textColor=ink;sub.text=m.callSub;sub.textColor=faint;accessibilityLabel=[m.call,m.callSub].filter{!$0.isEmpty}.joined(separator:", ")
     }
     override func layoutSubviews(){
-        super.layoutSubviews();sign.frame=CGRect(x:8,y:(bounds.height-40)/2,width:40,height:40)
-        title.frame=CGRect(x:Self.room,y:9,width:max(0,bounds.width-Self.room-10),height:21);sub.frame=CGRect(x:Self.room,y:31,width:max(0,bounds.width-Self.room-10),height:18)
+        super.layoutSubviews();let w=bounds.width;sign.frame=CGRect(x:w-50,y:(bounds.height-40)/2,width:40,height:40)
+        title.frame=CGRect(x:14,y:9,width:max(0,w-70),height:21);way.frame=CGRect(x:14,y:31,width:Self.arrow,height:18);sub.frame=CGRect(x:14+Self.arrow,y:31,width:max(0,w-70-Self.arrow),height:18)
     }
 }
 // Slowly moving colours of the person's photo.
@@ -1527,10 +1523,10 @@ private final class CallKey:UIControl {
 }
 // The screen of a call. Made small it is a miniature of itself in the corner, which can be moved about.
 private final class CallScreen:UIView,UIGestureRecognizerDelegate {
-    var tap:((String)->Void)?,home:(()->UIView?)?
+    var tap:((String)->Void)?
     private let ground=CallGround(),small=UIButton(type:.system),smallGlass=UIVisualEffectView(effect:nil),name=UILabel(),line=UIStackView(),handset=UIImageView(image:UIImage(systemName:"phone.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:14,weight:.medium))),status=UILabel()
     private let face=UIView(),photo=UIImageView(),letters=UILabel(),rings=[UIView(),UIView()],miniName=UILabel(),miniTime=UILabel(),cast=UIView()
-    private var keys:[CallKey]=[],kind="",state="",mini=false,from:CFTimeInterval=0,timer:Timer?,key="",place=CGPoint(x:1,y:0),leaving=false
+    private var keys:[CallKey]=[],kind="",state="",mini=false,from:CFTimeInterval=0,timer:Timer?,key="",place=CGPoint(x:1,y:0)
     private let faceSide:CGFloat=200
     override init(frame:CGRect){
         super.init(frame:frame);overrideUserInterfaceStyle = .dark;clipsToBounds=true;layer.cornerCurve = .continuous
@@ -1557,7 +1553,7 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         return CGRect(x:place.x>0.5 ? r.width-w-12:12,y:top+(low-top)*min(1,max(0,place.y)),width:w,height:h)
     }
     override func layoutSubviews(){
-        super.layoutSubviews();guard !leaving else{return}   // on its way out nothing may put the photo back
+        super.layoutSubviews()
         let b=bounds,full=room,s=superview?.safeAreaInsets ?? .zero
         ground.bounds=CGRect(origin:.zero,size:full.size);ground.center=CGPoint(x:b.midX,y:b.midY)
         let side:CGFloat=mini ? 60:min(200,full.width*0.47),at=mini ? CGPoint(x:b.midX,y:50):CGPoint(x:b.midX,y:b.height*0.465)
@@ -1637,33 +1633,21 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         let v=g.velocity(in:box),end=CGPoint(x:center.x+v.x*0.16,y:center.y+v.y*0.16);place=CGPoint(x:end.x>box.bounds.midX ? 1:0,y:0);let top=miniFrame.midY;place.y=1;let low=miniFrame.midY;place.y=min(1,max(0,(end.y-top)/max(1,low-top)))
         UIView.animate(withDuration:0.46,delay:0,usingSpringWithDamping:0.8,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{self.frame=self.miniFrame})
     }
-    // The photo comes out of the header of the chat and grows into the middle.
+    // The whole screen appears in its place, softly, and goes the same way.
     func rise(){
-        layoutIfNeeded();guard !UIAccessibility.isReduceMotionEnabled else{return}
-        let to=face.transform,middle=face.center;ground.alpha=0;for r in rings {r.alpha=0}
-        if state != "in",let from=home?(),from.window != nil {let f=from.convert(from.bounds,to:self);face.center=CGPoint(x:f.midX,y:f.midY);face.transform=CGAffineTransform(scaleX:f.width/faceSide,y:f.width/faceSide)} else {face.alpha=0;face.transform=to.scaledBy(x:0.8,y:0.8)}
-        let shown=small.alpha;for v in [name,line,small] {v.alpha=0;v.transform=CGAffineTransform(translationX:0,y:-16)};for k in keys {k.alpha=0;k.transform=CGAffineTransform(translationX:0,y:54)}
-        UIView.animate(withDuration:0.3,delay:0,options:[.curveEaseOut],animations:{self.ground.alpha=1})
-        UIView.animate(withDuration:0.56,delay:0,usingSpringWithDamping:0.86,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{self.face.center=middle;self.face.transform=to;self.face.alpha=1})
-        UIView.animate(withDuration:0.44,delay:0.1,options:[.curveEaseOut,.allowUserInteraction],animations:{for v in [self.name,self.line,self.small] {v.alpha=v===self.small ? shown:1;v.transform = .identity};for r in self.rings {r.alpha=1}})
-        for (i,k) in keys.enumerated() {UIView.animate(withDuration:0.52,delay:0.07+Double(i)*0.04,usingSpringWithDamping:0.84,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{k.alpha=1;k.transform = .identity})}
+        layoutIfNeeded();alpha=0
+        UIView.animate(withDuration:0.34,delay:0,options:[.curveEaseInOut,.allowUserInteraction],animations:{self.alpha=1})
     }
     func leave(){
-        layoutIfNeeded();leaving=true;timer?.invalidate();timer=nil;isUserInteractionEnabled=false
-        guard !UIAccessibility.isReduceMotionEnabled,window != nil else{removeFromSuperview();return}
-        if mini {UIView.animate(withDuration:0.26,delay:0,options:[.curveEaseIn],animations:{self.alpha=0;self.transform=CGAffineTransform(scaleX:0.7,y:0.7)}){_ in self.removeFromSuperview()};return}
-        UIView.animate(withDuration:0.16,animations:{for v in self.plain+self.rings {v.alpha=0}})
-        let to=home?().flatMap{$0.window==nil ? nil:$0.convert($0.bounds,to:self)}
-        UIView.animate(withDuration:0.36,delay:0,usingSpringWithDamping:1,initialSpringVelocity:0,options:[],animations:{
-            if let f=to {self.face.center=CGPoint(x:f.midX,y:f.midY);self.face.transform=CGAffineTransform(scaleX:f.width/self.faceSide,y:f.width/self.faceSide)} else {self.face.alpha=0;self.face.transform=self.face.transform.scaledBy(x:0.85,y:0.85)}
-        })
-        UIView.animate(withDuration:0.3,delay:0.06,options:[.curveEaseIn],animations:{self.ground.alpha=0}){_ in self.removeFromSuperview()}
+        timer?.invalidate();timer=nil;isUserInteractionEnabled=false
+        guard window != nil else{removeFromSuperview();return}
+        UIView.animate(withDuration:0.3,delay:0,options:[.curveEaseInOut,.beginFromCurrentState],animations:{self.alpha=0}){_ in self.removeFromSuperview()}
     }
 }
 // The sounds and the state of the phone during a call.
 private final class CallDesk:NSObject {
     static let began=Notification.Name("intouch.call.on"),ended=Notification.Name("intouch.call.off");static var on=false
-    var tap:((String)->Void)?,home:(()->UIView?)?
+    var tap:((String)->Void)?
     private(set) var screen:CallScreen?;private var tone:AVAudioPlayer?,toneKind="",buzz:Timer?,loud=false,talking=false
     override init(){super.init();NotificationCenter.default.addObserver(self,selector:#selector(rerouted),name:AVAudioSession.routeChangeNotification,object:nil)}
     func show(_ v:[String:Any],in window:UIWindow?){
@@ -1676,7 +1660,7 @@ private final class CallDesk:NSObject {
         }
         guard let window=window else{return};let state=v["state"] as? String ?? "";loud=v["speaker"] as? Bool == true
         if screen==nil {
-            window.endEditing(true);let s=CallScreen(frame:window.bounds);s.tap={[weak self] k in self?.tap?(k)};s.home={[weak self] in self?.home?()}
+            window.endEditing(true);let s=CallScreen(frame:window.bounds);s.tap={[weak self] k in self?.tap?(k)};
             window.addSubview(s);screen=s;s.set(v);s.rise();NativeVoicePlayer.shared.stop();CallDesk.on=true;NotificationCenter.default.post(name:CallDesk.began,object:nil);window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
         } else {if let s=screen,s.superview !== window || window.subviews.last !== s {window.addSubview(s)};screen?.set(v)}
         talking=["out","ring","link","live"].contains(state)
@@ -2495,7 +2479,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var avatarKey=""
     private var glassViews:[UIVisualEffectView]=[],glassRims:[UIImageView]=[],wallNumber=0
     fileprivate let dots=UIButton(type:.system),phone=UIButton(type:.system),duo=UIView();private let crest=NativeCrest(),dotsGlyph=UIImageView(),phoneGlyph=UIImageView()
-    var face:UIView {avatar}
     // Search in the chat: its own field above, a counter and two arrows below.
     fileprivate let huntInput=UITextField();private let huntBox=UIView(),huntLens=UIImageView(),huntClose=UIButton(type:.system),huntCloseGlyph=UIImageView()
     private let huntCount=UIView(),huntLabel=UILabel(),huntUp=UIButton(type:.system),huntUpGlyph=UIImageView(),huntDown=UIButton(type:.system),huntDownGlyph=UIImageView()

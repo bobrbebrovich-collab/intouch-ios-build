@@ -97,20 +97,20 @@ extension InTouchViewController {
             step("L list",2.2){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');post({type:'sysUnder',v:0})")}
             step("L light",1.6){js("post({type:'theme',dark:false});look('light');look('sys','messages')")}
             step("C chat",2.2){js("post({type:'theme',dark:true});look('dark');document.getElementById('sys').remove();look('calls')")}
-            step("C out",3,0.25){self.lookPress(w,w.bounds.width-78)}
+            step("C out",1.8,0.3){self.lookPress(w,w.bounds.width-78)}
             step("C out real",0.8){}
             step("C live",2.4){js("look('call',{state:'live',secs:0})")}
-            step("C small",3,0.25){self.lookPress(w,38)}
+            step("C small",1.6,0.4){self.lookPress(w,38)}
             step("C small real",1.5){}
-            step("C big",2.4,0.3){js("it470('open')")}
-            step("C end",2.4,0.3){js("it470('end')")}
+            step("C big",1.6,0.4){js("it470('open')")}
+            step("C end",1.8,0.3){js("it470('end')")}
             step("C chat again",0.8){}
-            step("C in",2.4,0.3){js("look('call',{state:'in',status:'Входящий звонок'})")}
+            step("C in",1.8,0.3){js("look('call',{state:'in',status:'Входящий звонок'})")}
             step("C in real",1.6){}
             step("C answer",2,0.3){js("it470('answer')")}
             step("C talk",1.4){js("look('call',{state:'live',secs:62})")}
             step("C over",1.2){js("look('call',{state:'over',status:'Звонок завершён'})")}
-            step("C gone",2.4,0.3){js("look('call',null)")}
+            step("C gone",1.8,0.3){js("look('call',null)")}
             step("E engine",5){lookLine()}
             return
         }
