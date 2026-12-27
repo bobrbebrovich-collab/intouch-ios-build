@@ -1,57 +1,57 @@
 Device already booted, nothing to do.
 
-23:19:28
-com.intouch.look: 18738
+00:25:09
 Recording started
-H list: 2.62 s, main thread 0.73 s
-H pull 0: 1.03 s, main thread 0.15 s
-H pull 10: 0.92 s, main thread 0.01 s
-H pull 30: 0.94 s, main thread 0.01 s
-H pull 50: 0.93 s, main thread 0.01 s
-H pull 70: 0.93 s, main thread 0.01 s
-H pull 90: 0.94 s, main thread 0.02 s
-H let go: 1.26 s, main thread 0.27 s
-H settled: 1.03 s, main thread 0.06 s
-H tap: 0.73 s, main thread 0.28 s
-H tapped: 1.05 s, main thread 0.06 s
-H settings: 1.05 s, main thread 0.10 s
-H deeper: 1.55 s, main thread 0.13 s
-H back 0: 1.05 s, main thread 0.04 s
-H back 25: 0.93 s, main thread 0.03 s
-H back 45: 0.93 s, main thread 0.02 s
-H back 55: 0.93 s, main thread 0.02 s
-H back 75: 0.93 s, main thread 0.02 s
-H given up: 1.22 s, main thread 0.20 s
-H gone: 1.04 s, main thread 0.02 s
-V chat: 3.15 s, main thread 0.46 s
-V play: 3.28 s, main thread 0.41 s
-V faster: 1.24 s, main thread 0.12 s
-V other: 1.62 s, main thread 0.27 s
-V stop: 1.29 s, main thread 0.01 s
-V hold: 1.99 s, main thread 0.28 s
-V slide: 1.26 s, main thread 0.08 s
-V thrown: 1.56 s, main thread 0.11 s
-V hold again: 2.80 s, main thread 0.31 s
-V sent slow: 4.28 s, main thread 0.19 s
-V short touch: 2.58 s, main thread 0.29 s
-V locked sent: 2.17 s, main thread 0.14 s
-V typing: 1.30 s, main thread 0.08 s
-V typed off: 1.02 s, main thread 0.03 s
-V light: 4.74 s, main thread 0.20 s
-V light green: 2.09 s, main thread 0.26 s
-V light hold: 2.19 s, main thread 0.28 s
-V light lock: 1.65 s, main thread 0.24 s
-V light held: 1.26 s, main thread 0.03 s
-V light on: 1.25 s, main thread 0.08 s
-V light sent: 2.18 s, main thread 0.16 s
+com.intouch.look: 21393
+H list: 2.64 s, main thread 0.67 s
+H rolled: 1.60 s, main thread 0.28 s
+H pull 0: 1.07 s, main thread 0.06 s
+H pull 5: 0.91 s, main thread 0.01 s
+H pull 30: 0.94 s, main thread 0.03 s
+H pull 50: 0.94 s, main thread 0.03 s
+H pull 80: 0.96 s, main thread 0.04 s
+H given up: 1.22 s, main thread 0.09 s
+H veil: 1.27 s, main thread 0.03 s
+H veil pull: 1.13 s, main thread 0.12 s
+H veil pull 50: 1.24 s, main thread 0.18 s
+H veil off: 1.35 s, main thread 0.31 s
+H tap: 0.89 s, main thread 0.28 s
+H tapped: 1.04 s, main thread 0.06 s
+H settings: 1.02 s, main thread 0.15 s
+H deeper: 1.57 s, main thread 0.18 s
+H deep rolled: 1.25 s, main thread 0.03 s
+H back 0: 1.05 s, main thread 0.03 s
+H back 25: 0.95 s, main thread 0.04 s
+H back 45: 0.95 s, main thread 0.05 s
+H back 60: 0.94 s, main thread 0.03 s
+H back 80: 0.92 s, main thread 0.01 s
+H let go: 1.05 s, main thread 0.08 s
+H home: 1.02 s, main thread 0.02 s
+H light: 1.57 s, main thread 0.26 s
+H light rolled: 1.57 s, main thread 0.03 s
+H light veil: 1.23 s, main thread 0.03 s
+H light off: 1.03 s, main thread 0.06 s
+H gone: 1.04 s, main thread 0.09 s
+V chat: 3.96 s, main thread 0.28 s
+V play: 8.77 s, main thread 0.37 s
+V stop: 1.10 s, main thread 0.15 s
+V hold: 1.80 s, main thread 0.36 s
+V thrown slow: 5.16 s, main thread 0.14 s
+V thrown: 1.05 s, main thread 0.00 s
+V delete slow: 5.22 s, main thread 0.12 s
+V deleted: 1.02 s, main thread 0.02 s
+V delete first: 1.67 s, main thread 0.10 s
+V delete last: 1.65 s, main thread 0.13 s
+V pink: 2.06 s, main thread 0.03 s
+V pink light: 2.07 s, main thread 0.21 s
 MIC 1735552628
 START true
-V real: 4.52 s, main thread 0.07 s
-TAPE 58136 bytes 4.097261634000006 s 00000000000000000000000000000000000000000000000000000000 0000001c667479704d344120
-PLAYS 4.131700680272109
-V real end: 1.30 s, main thread 0.04 s
+V real: 2.07 s, main thread 0.10 s
+TAPE 57716 bytes 1.6787778450000133 s 00000000000000000000000000000000000000000000000000000000 0000001c667479704d344120
+PLAYS 1.6936054421768707
+V real end: 1.33 s, main thread 0.04 s
 DONE
-18738	0	UIKitApplication:com.intouch.look[a87c][rb-legacy]
+21393	0	UIKitApplication:com.intouch.look[2ba7][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -59,10 +59,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 8552
-drwxr-xr-x  6 runner  staff      192 Dec 26 23:22 .
-drwxr-xr-x  9 runner  staff      288 Dec 26 23:06 ..
--rw-r--r--  1 runner  staff     9864 Dec 26 23:06 devices.txt
--rw-r--r--  1 runner  staff  3176303 Dec 26 23:22 final.mov
--rw-r--r--@ 1 runner  staff  1183638 Dec 26 23:22 final.png
--rw-r--r--  1 runner  staff     2134 Dec 26 23:22 log.txt
+total 6024
+drwxr-xr-x  6 runner  staff      192 Dec 27 00:27 .
+drwxr-xr-x  9 runner  staff      288 Dec 27 00:08 ..
+-rw-r--r--  1 runner  staff     9864 Dec 27 00:08 devices.txt
+-rw-r--r--  1 runner  staff  2604168 Dec 27 00:27 final.mov
+-rw-r--r--@ 1 runner  staff   459918 Dec 27 00:27 final.png
+-rw-r--r--  1 runner  staff     2141 Dec 27 00:27 log.txt
