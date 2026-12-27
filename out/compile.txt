@@ -1,20 +1,20 @@
-InTouch.swift:1805:199: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
-1803 |     func prepare(){
-1804 |         guard Self.there else{return}
-1805 |         if !ready {ready=true;let c=RTCAudioSessionConfiguration.webRTC();c.category=AVAudioSession.Category.playAndRecord.rawValue;c.mode=AVAudioSession.Mode.voiceChat.rawValue;c.categoryOptions=[.allowBluetooth];RTCAudioSessionConfiguration.setWebRTC(c)}
+InTouch.swift:1793:199: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
+1791 |     func prepare(){
+1792 |         guard Self.there else{return}
+1793 |         if !ready {ready=true;let c=RTCAudioSessionConfiguration.webRTC();c.category=AVAudioSession.Category.playAndRecord.rawValue;c.mode=AVAudioSession.Mode.voiceChat.rawValue;c.categoryOptions=[.allowBluetooth];RTCAudioSessionConfiguration.setWebRTC(c)}
      |                                                                                                                                                                                                       |- warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
      |                                                                                                                                                                                                       `- note: use 'AVAudioSession.CategoryOptions.allowBluetoothHFP' instead
-1806 |         let s=RTCAudioSession.sharedInstance();s.lockForConfiguration();try? s.setConfiguration(RTCAudioSessionConfiguration.webRTC());s.unlockForConfiguration()
-1807 |     }
+1794 |         let s=RTCAudioSession.sharedInstance();s.lockForConfiguration();try? s.setConfiguration(RTCAudioSessionConfiguration.webRTC());s.unlockForConfiguration()
+1795 |     }
 
-InTouch.swift:1919:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
-1917 |         let s=AVAudioSession.sharedInstance()
-1918 |         do {
-1919 |             try s.setCategory(.playAndRecord,mode:.default,options:[.defaultToSpeaker,.allowBluetooth]);try s.setActive(true)
+InTouch.swift:1906:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
+1904 |         let s=AVAudioSession.sharedInstance()
+1905 |         do {
+1906 |             try s.setCategory(.playAndRecord,mode:.default,options:[.defaultToSpeaker,.allowBluetooth]);try s.setActive(true)
      |                                                                                        |- warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
      |                                                                                        `- note: use 'AVAudioSession.CategoryOptions.allowBluetoothHFP' instead
-1920 |             let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".m4a")
-1921 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
+1907 |             let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".m4a")
+1908 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
 
 [#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
 out/InTouch:
