@@ -1,0 +1,64 @@
+/tmp/rtc.zip: OK
+/tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+Recording started
+12:23:05
+com.intouch.look: 16636
+L list: 2.49 s, main thread 0.88 s
+L rolled: 1.69 s, main thread 0.11 s
+S to settings 0: 0.81 s, main thread 0.01 s
+S 30: 1.03 s, main thread 0.01 s
+S 50: 1.05 s, main thread 0.04 s
+S 70: 1.03 s, main thread 0.03 s
+S there: 1.67 s, main thread 0.07 s
+S settings: 1.04 s, main thread 0.02 s
+S deep: 2.08 s, main thread 0.10 s
+S home: 2.08 s, main thread 0.15 s
+O open slow: 4.17 s, main thread 0.46 s
+O chat: 1.68 s, main thread 0.01 s
+O file going: 1.67 s, main thread 0.01 s
+O file gone: 1.05 s, main thread 0.01 s
+P pull 15: 0.82 s, main thread 0.02 s
+P pull 35: 0.81 s, main thread 0.03 s
+P pull 50: 0.83 s, main thread 0.01 s
+P pull 65: 0.82 s, main thread 0.01 s
+P pull 85: 0.80 s, main thread 0.02 s
+P pull back: 0.84 s, main thread 0.02 s
+P profile slow: 4.20 s, main thread 0.14 s
+P profile: 1.22 s, main thread 0.01 s
+P back slow: 4.18 s, main thread 0.20 s
+P chat: 1.22 s, main thread 0.00 s
+O close slow: 4.18 s, main thread 0.36 s
+O list: 1.67 s, main thread 0.01 s
+V voices: 2.29 s, main thread 0.33 s
+V strip slow: 3.80 s, main thread 0.36 s
+V strip: 0.84 s, main thread 0.07 s
+V fold slow: 3.08 s, main thread 0.02 s
+V light: 2.07 s, main thread 0.29 s
+V strip light: 1.29 s, main thread 0.12 s
+F light: 1.67 s, main thread 0.07 s
+F plus: 2.11 s, main thread 0.07 s
+F plus away: 1.02 s, main thread 0.02 s
+F send: 1.48 s, main thread 0.08 s
+M list: 2.08 s, main thread 0.38 s
+M melt slow: 4.16 s, main thread 0.15 s
+M dark: 1.02 s, main thread 0.00 s
+Q open: 3.11 s, main thread 0.58 s
+Q away: 1.03 s, main thread 0.27 s
+DONE
+16636	0	UIKitApplication:com.intouch.look[0eff][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 15120
+drwxr-xr-x  6 runner  staff      192 Dec 27 12:25 .
+drwxr-xr-x  9 runner  staff      288 Dec 27 12:11 ..
+-rw-r--r--  1 runner  staff     9864 Dec 27 12:12 devices.txt
+-rw-r--r--  1 runner  staff  7289801 Dec 27 12:25 final.mov
+-rw-r--r--@ 1 runner  staff   433478 Dec 27 12:25 final.png
+-rw-r--r--  1 runner  staff     1961 Dec 27 12:25 log.txt
