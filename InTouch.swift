@@ -1005,7 +1005,7 @@ private struct NativeBubbleLayout {
             fr=CGRect(x:0,y:quoteH,width:bw,height:66);mr=CGRect(x:bw-10-timeW,y:bh-20,width:timeW,height:16)
         } else if !m.voice.isEmpty {
             // Longer words, a longer wave.
-            bw=min(maxBubble,max(180+CGFloat(min(m.secs,40))*3.6,quoteH>0 ? 205:0));bh=quoteH+66
+            bw=min(maxBubble,max(167+CGFloat(min(m.secs,40))*3.6,quoteH>0 ? 205:0));bh=quoteH+66
             if quoteH>0 {qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
             vr=CGRect(x:0,y:quoteH,width:bw,height:66);mr=CGRect(x:bw-10-timeW,y:bh-22,width:timeW,height:16)
         } else if let img=photo {
@@ -1262,7 +1262,7 @@ private final class NativeBubbleCell:UITableViewCell {
     // The words being searched for, already folded; empty when nobody searches.
     static var hunted="",huntedAt = -1
     // The colour of the theme for the round button in the other person's messages.
-    static var voiceTint:UIColor?
+    static var voiceTint:UIColor?,mineTint:UIColor?
     func drift(_ y:CGFloat){
         let t=y==0 ? CGAffineTransform.identity:CGAffineTransform(translationX:0,y:y)
         if bubble.superview === contentView {bubble.transform=t}
@@ -1297,9 +1297,9 @@ private final class NativeBubbleCell:UITableViewCell {
         let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
-        voice.isHidden=m.voice.isEmpty;if !m.voice.isEmpty {voice.set(m,ink:stableInk,accent:m.mine && (lit || wash.count>1) ? .white:Self.voiceTint ?? stableAccent,through:m.mine && (lit || wash.count>1),mark:darkFill ? .white:Self.voiceTint ?? stableAccent)}
+        voice.isHidden=m.voice.isEmpty;if !m.voice.isEmpty {voice.set(m,ink:stableInk,accent:m.mine ? Self.mineTint ?? stableInk:Self.voiceTint ?? stableAccent,mark:m.mine ? Self.mineTint ?? stableInk:darkFill ? .white:Self.voiceTint ?? stableAccent)}
         card.isHidden=m.call.isEmpty;if !m.call.isEmpty {card.set(m,ink:stableInk,faint:meta)}
-        paper.isHidden=m.file.isEmpty;if !m.file.isEmpty {paper.set(m,ink:stableInk,accent:m.mine && (lit || wash.count>1) ? .white:Self.voiceTint ?? stableAccent,through:m.mine && (lit || wash.count>1),live:same)}
+        paper.isHidden=m.file.isEmpty;if !m.file.isEmpty {paper.set(m,ink:stableInk,accent:m.mine ? Self.mineTint ?? stableInk:Self.voiceTint ?? stableAccent,live:same)}
         bodyLabel.isHidden=m.text.isEmpty && (shown || !m.voice.isEmpty || !m.call.isEmpty || !m.file.isEmpty);metaPill.isHidden = !shown || !m.text.isEmpty
         timeLabel.font=metaPill.isHidden ? NativeBubbleLayout.timeFont:NativeBubbleLayout.photoTimeFont
         if !metaPill.isHidden {timeLabel.textColor = .white}
@@ -1421,36 +1421,34 @@ private final class NativeVoicePlayer:NSObject,AVAudioPlayerDelegate {
     func audioPlayerDidFinishPlaying(_ p:AVAudioPlayer,successfully flag:Bool){guard p===player else{return};left[key]=nil;player=nil;last=key;key="";rest();say()}
 }
 private final class NativeVoiceView:UIView {
-    private let halo=CALayer(),plate=UIView(),sign=UIImageView(),quiet=CAShapeLayer(),loud=CAShapeLayer(),cut=CALayer(),length=UILabel()
+    private let sign=UIImageView(),quiet=CAShapeLayer(),loud=CAShapeLayer(),cut=CALayer(),length=UILabel()
     private var key="",wave="",secs=0.0,drawn="",on=false,levels:[CGFloat]=[]
-    private let lines=CGRect(x:65,y:15,width:0,height:19),right:CGFloat=13
+    private let lines=CGRect(x:52,y:15,width:0,height:19),right:CGFloat=13
     override init(frame:CGRect){
         super.init(frame:frame);isUserInteractionEnabled=false
-        halo.frame=CGRect(x:11,y:11,width:44,height:44);halo.cornerRadius=22;halo.opacity=0;layer.addSublayer(halo)
-        plate.layer.cornerRadius=22;plate.frame=halo.frame;sign.contentMode = .center;sign.frame=plate.bounds;plate.addSubview(sign);addSubview(plate)
+        sign.contentMode = .center;sign.frame=CGRect(x:1,y:11,width:44,height:44);addSubview(sign)
         length.font = .monospacedDigitSystemFont(ofSize:12,weight:.medium);addSubview(length);dot.layer.cornerRadius=3;dot.alpha=0;addSubview(dot)
         cut.backgroundColor=UIColor.black.cgColor;cut.anchorPoint = .zero;loud.mask=cut;layer.addSublayer(quiet);layer.addSublayer(loud);isAccessibilityElement=true;accessibilityTraits = .button
         NotificationCenter.default.addObserver(self,selector:#selector(moved),name:NativeVoicePlayer.moved,object:nil)
     }
     required init?(coder:NSCoder){nil}
-    // In my own messages the sign is cut out of the white circle: the colours of the bubble itself, a gradient too, are seen through it.
-    private static func cutOut(_ sign:UIImage?)->UIImage {UIGraphicsImageRenderer(size:CGSize(width:44,height:44)).image{_ in UIColor.black.setFill();UIBezierPath(ovalIn:CGRect(x:0,y:0,width:44,height:44)).fill();if let g=sign {g.draw(at:CGPoint(x:22-g.size.width/2,y:22-g.size.height/2),blendMode:.destinationOut,alpha:1)}}.withRenderingMode(.alwaysTemplate)}
-    private static let goThrough=cutOut(go),pauseThrough=cutOut(pause)
-    private var through=false
+    // A large sign and nothing around it.
+    private static func big(_ draw:@escaping()->Void)->UIImage {UIGraphicsImageRenderer(size:CGSize(width:44,height:44)).image{_ in UIColor.black.set();draw()}.withRenderingMode(.alwaysTemplate)}
+    private static let goBig=big{let p=UIBezierPath();p.move(to:CGPoint(x:16.5,y:13.2));p.addLine(to:CGPoint(x:31.7,y:22));p.addLine(to:CGPoint(x:16.5,y:30.8));p.close();p.lineWidth=4.2;p.lineJoinStyle = .round;p.stroke();p.fill()}
+    private static let pauseBig=big{for x in [13.8,24.2] as [CGFloat] {UIBezierPath(roundedRect:CGRect(x:x,y:11,width:6,height:22),cornerRadius:2).fill()}}
     private let dot=UIView()
-    func set(_ m:NativeMessage,ink:UIColor,accent:UIColor,through hole:Bool,mark:UIColor){
+    func set(_ m:NativeMessage,ink:UIColor,accent:UIColor,mark:UIColor){
         if m.wave != wave {levels=m.wave.unicodeScalars.map{CGFloat(Int(String($0),radix:32) ?? 0)/31}}
-        if hole != through {through=hole;sign.image=nil}
         let known=key==m.voice && m.voice != "wait:";dot.backgroundColor=mark;if known && !m.fresh && dot.alpha==1 {UIView.animate(withDuration:0.3){self.dot.alpha=0}} else {dot.alpha=m.fresh ? 1:0}
-        key=m.voice;wave=m.wave;secs=m.secs;plate.backgroundColor=hole ? .clear:accent;sign.tintColor=hole ? accent:.white;length.textColor=ink.withAlphaComponent(m.mine ? 0.92:0.78)
-        CATransaction.begin();CATransaction.setDisableActions(true);halo.backgroundColor=accent.withAlphaComponent(0.32).cgColor;loud.fillColor=accent.cgColor;self.quiet.fillColor=ink.withAlphaComponent(m.mine ? 0.5:0.42).cgColor;CATransaction.commit()
+        key=m.voice;wave=m.wave;secs=m.secs;sign.tintColor=accent;length.textColor=ink.withAlphaComponent(m.mine ? 0.92:0.78)
+        CATransaction.begin();CATransaction.setDisableActions(true);loud.fillColor=accent.cgColor;self.quiet.fillColor=(m.mine ? accent.withAlphaComponent(0.56):ink.withAlphaComponent(0.42)).cgColor;CATransaction.commit()
         turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,false);draw();show()
     }
     // A triangle with soft corners, of our own.
     static let go:UIImage={UIGraphicsImageRenderer(size:CGSize(width:26,height:26)).image{_ in let p=UIBezierPath();p.move(to:CGPoint(x:8.5,y:6));p.addLine(to:CGPoint(x:20.5,y:13));p.addLine(to:CGPoint(x:8.5,y:20));p.close();p.lineWidth=3.4;p.lineJoinStyle = .round;UIColor.black.set();p.stroke();p.fill()}.withRenderingMode(.alwaysTemplate)}()
     static let pause=UIImage(systemName:"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:22,weight:.semibold))
     private func turn(_ now:Bool,_ soft:Bool){
-        guard now != on || sign.image==nil else{return};on=now;let next=through ? (now ? Self.pauseThrough:Self.goThrough):now ? Self.pause:Self.go
+        guard now != on || sign.image==nil else{return};on=now;let next=now ? Self.pauseBig:Self.goBig
         if soft && !UIAccessibility.isReduceMotionEnabled {UIView.transition(with:sign,duration:0.2,options:[.transitionCrossDissolve,.allowUserInteraction],animations:{self.sign.image=next})} else {sign.image=next}
     }
     override func layoutSubviews(){super.layoutSubviews();length.frame=CGRect(x:lines.minX,y:39,width:90,height:16);draw();show()}
@@ -1469,9 +1467,6 @@ private final class NativeVoiceView:UIView {
         let player=NativeVoicePlayer.shared,p=player.place(key),w=bounds.width-lines.minX-right
         CATransaction.begin();CATransaction.setDisableActions(true);cut.bounds=CGRect(x:0,y:0,width:lines.minX+w*CGFloat(p),height:max(1,bounds.height));CATransaction.commit()
         let t=NativeVoices.clock(p>0 || player.key==key ? secs*(1-p):secs);if length.text != t {length.text=t;accessibilityValue=t;dot.frame=CGRect(x:lines.minX+ceil(length.intrinsicContentSize.width)+6,y:44.5,width:6,height:6)};alpha=key=="wait:" ? 0.6:1
-        // The ring around the button breathes with the voice.
-        let level=levels.isEmpty ? 0.4:levels[min(levels.count-1,Int(p*Double(levels.count)))],k=on ? 1.06+0.1*level:1
-        CATransaction.begin();CATransaction.setAnimationDuration(0.18);halo.opacity=on ? 1:0;halo.transform=CATransform3DMakeScale(k,k,1);CATransaction.commit()
     }
     @objc private func moved(){guard !isHidden,!key.isEmpty,NativeVoicePlayer.shared.key==key || on || NativeVoicePlayer.shared.last==key else{return};turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,true);show()}
     // A touch on the wave goes to that place, anywhere else it plays or stops.
@@ -1481,50 +1476,43 @@ private final class NativeVoiceView:UIView {
     }
 }
 // ---- files
-// A round sign with the document, the arrow or the way it has gone; the name keeps its ending, the size stands below.
+// A plain sign: the document, the arrow or the way it has gone; the name keeps its ending, the size stands below.
 private final class NativeFileCard:UIView {
-    private let plate=UIView(),sign=UIImageView(),ring=CAShapeLayer(),title=UILabel(),sub=UILabel()
+    private let sign=UIImageView(),track=CAShapeLayer(),ring=CAShapeLayer(),title=UILabel(),sub=UILabel()
     static let titleFont=UIFont.systemFont(ofSize:16,weight:.semibold),subFont=UIFont.monospacedDigitSystemFont(ofSize:13,weight:.regular)
     static func width(_ m:NativeMessage,_ time:CGFloat)->CGFloat {
-        let a=ceil((m.file as NSString).size(withAttributes:[.font:titleFont]).width),b=ceil((m.fileSub as NSString).size(withAttributes:[.font:subFont]).width);return max(200,max(a,b+14+time)+65+14)
+        let a=ceil((m.file as NSString).size(withAttributes:[.font:titleFont]).width),b=ceil((m.fileSub as NSString).size(withAttributes:[.font:subFont]).width);return max(192,max(a,b+14+time)+left+14)
     }
+    private static let left:CGFloat=53
     private static func glyph(_ st:String)->UIImage? {
-        let name=st=="have" ? "doc.fill":st=="none" ? "arrow.down":"xmark";return UIImage(systemName:name,withConfiguration:UIImage.SymbolConfiguration(pointSize:st=="have" ? 20:st=="none" ? 21:18,weight:st=="have" ? .regular:.semibold))
-    }
-    private static var kept:[String:UIImage]=[:]
-    // In my own messages the sign is cut out of the white circle, as in a voice.
-    private static func picture(_ st:String,_ through:Bool)->UIImage? {
-        guard let g=glyph(st) else{return nil};if !through {return g.withRenderingMode(.alwaysTemplate)}
-        if let v=kept[st] {return v}
-        let v=UIGraphicsImageRenderer(size:CGSize(width:44,height:44)).image{_ in UIColor.black.setFill();UIBezierPath(ovalIn:CGRect(x:0,y:0,width:44,height:44)).fill();g.draw(at:CGPoint(x:22-g.size.width/2,y:22-g.size.height/2),blendMode:.destinationOut,alpha:1)}.withRenderingMode(.alwaysTemplate);kept[st]=v;return v
+        let name=st=="have" ? "doc.fill":st=="none" ? "arrow.down.to.line":"xmark";return UIImage(systemName:name,withConfiguration:UIImage.SymbolConfiguration(pointSize:st=="have" ? 27:st=="none" ? 23:14,weight:st=="have" ? .regular:.semibold))?.withRenderingMode(.alwaysTemplate)
     }
     override init(frame:CGRect){
         super.init(frame:frame);isUserInteractionEnabled=false;isAccessibilityElement=true;accessibilityTraits = .button
-        plate.frame=CGRect(x:11,y:11,width:44,height:44);plate.layer.cornerRadius=22;sign.frame=plate.bounds;sign.contentMode = .center;plate.addSubview(sign);addSubview(plate)
-        ring.frame=plate.bounds;ring.path=UIBezierPath(arcCenter:CGPoint(x:22,y:22),radius:18.4,startAngle:-.pi/2,endAngle:.pi*1.5,clockwise:true).cgPath;ring.fillColor=nil;ring.lineWidth=2.4;ring.lineCap = .round;ring.strokeEnd=0;ring.opacity=0;plate.layer.addSublayer(ring)
+        sign.frame=CGRect(x:4,y:11,width:44,height:44);sign.contentMode = .center;addSubview(sign)
+        for l in [track,ring] {l.frame=sign.frame;l.path=UIBezierPath(arcCenter:CGPoint(x:22,y:22),radius:15.5,startAngle:-.pi/2,endAngle:.pi*1.5,clockwise:true).cgPath;l.fillColor=nil;l.lineWidth=2.5;l.lineCap = .round;l.opacity=0;layer.addSublayer(l)};ring.strokeEnd=0
         title.font=Self.titleFont;title.lineBreakMode = .byTruncatingMiddle;sub.font=Self.subFont;addSubview(title);addSubview(sub)
     }
     required init?(coder:NSCoder){nil}
-    private var key="",state="",through=false
-    func set(_ m:NativeMessage,ink:UIColor,accent:UIColor,through hole:Bool,live:Bool){
-        let known=live && key==m.fileKey && window != nil;key=m.fileKey;if hole != through {through=hole;state=""}
-        title.text=m.file;title.textColor=ink;sub.textColor=ink.withAlphaComponent(m.mine ? 0.88:0.7);plate.backgroundColor=hole ? .clear:accent;sign.tintColor=hole ? accent:.white
-        CATransaction.begin();CATransaction.setDisableActions(true);ring.strokeColor=(hole ? NativeFileCard.dark:UIColor.white).cgColor;CATransaction.commit()
+    private var key="",state=""
+    func set(_ m:NativeMessage,ink:UIColor,accent:UIColor,live:Bool){
+        let known=live && key==m.fileKey && window != nil;key=m.fileKey
+        title.text=m.file;title.textColor=ink;sub.textColor=ink.withAlphaComponent(m.mine ? 0.88:0.7);sign.tintColor=accent
+        CATransaction.begin();CATransaction.setDisableActions(true);for l in [track,ring] {l.strokeColor=accent.cgColor};CATransaction.commit()
         go(m.fileSt,m.fileP,m.fileSub,soft:known)
     }
-    private static let dark=UIColor(red:0.07,green:0.33,blue:0.72,alpha:0.85)
     func go(_ st:String,_ p:Double,_ text:String,soft:Bool){
         if sub.text != text {sub.text=text};accessibilityLabel=[title.text ?? "",text].joined(separator:", ")
         if st != state {
-            state=st;let next=Self.picture(st,through)
+            state=st;let next=Self.glyph(st)
             if soft && !UIAccessibility.isReduceMotionEnabled {UIView.transition(with:sign,duration:0.22,options:[.transitionCrossDissolve,.allowUserInteraction],animations:{self.sign.image=next})} else {sign.image=next}
         }
         // The ring goes round quietly and grows with what has already gone.
         let busy=st=="up" || st=="down"
-        CATransaction.begin();CATransaction.setAnimationDuration(soft ? 0.25:0);ring.opacity=busy ? 1:0;ring.strokeEnd=busy ? CGFloat(max(0.06,min(1,p))):0;CATransaction.commit()
+        CATransaction.begin();CATransaction.setAnimationDuration(soft ? 0.25:0);ring.opacity=busy ? 1:0;track.opacity=busy ? 0.22:0;ring.strokeEnd=busy ? CGFloat(max(0.06,min(1,p))):0;CATransaction.commit()
         if busy,!UIAccessibility.isReduceMotionEnabled {if ring.animation(forKey:"turn")==nil {let a=CABasicAnimation(keyPath:"transform.rotation.z");a.fromValue=0;a.toValue=Double.pi*2;a.duration=1.8;a.repeatCount = .infinity;a.isRemovedOnCompletion=false;ring.add(a,forKey:"turn")}} else {ring.removeAnimation(forKey:"turn")}
     }
-    override func layoutSubviews(){super.layoutSubviews();let w=max(0,bounds.width-65-14);title.frame=CGRect(x:65,y:12,width:w,height:21);sub.frame=CGRect(x:65,y:34,width:w,height:18)}
+    override func layoutSubviews(){super.layoutSubviews();let w=max(0,bounds.width-Self.left-14);title.frame=CGRect(x:Self.left,y:12,width:w,height:21);sub.frame=CGRect(x:Self.left,y:34,width:w,height:18)}
 }
 // A file from the page comes in pieces; the system's own viewer shows it, and shares it.
 private final class FileDesk:NSObject,QLPreviewControllerDataSource {
@@ -1880,8 +1868,7 @@ private final class NativeVoiceStrip:UIView {
     func paint(_ who:String,_ what:String,ink:UIColor,tint:UIColor){
         name.text=who;under.text=what;name.textColor=ink;under.textColor=ink.withAlphaComponent(0.72);pace.setTitleColor(ink,for:.normal);go.tintColor=ink;off.tintColor=ink
         CATransaction.begin();CATransaction.setDisableActions(true);line.backgroundColor=ink.withAlphaComponent(0.85).cgColor;CATransaction.commit()
-        let back:UIColor=nativeIsDark(ink) ? .white:.black
-        if !nativeLiquid(glass,radius:20,tint:back.withAlphaComponent(0.42)) {glass.contentView.backgroundColor=back.withAlphaComponent(0.5)}
+        if !nativeLiquid(glass,radius:20) {glass.contentView.backgroundColor=tint}
     }
     // Its lower edge goes up to the upper one, the strip itself does not move.
     private var room:CGFloat=1,still=false
@@ -2854,6 +2841,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let tone=min(dayPalette.count-1,max(0,(data["wall"] as? NSNumber)?.intValue ?? 0))
         outColor=nativeColor(data["mineFill"] as? String,nativeColor((dark ? nightPalette:dayPalette)[tone],.systemBlue))
         let metaPalette=["#14668A","#356379","#386233","#80502A","#315E91","#515975","#28723B","#286591","#895025","#2B713D","#136970","#704399","#974728","#176957","#805218","#903658","#286E38","#654399","#904D25","#156670","#316D39","#913E68","#477557","#326D67","#866E48","#456C63","#7B654A","#356789","#79538E","#426A3C","#477557","#386A76","#805A36","#536A7C"]
+        NativeBubbleCell.mineTint=(data["mineTint"] as? String).flatMap{$0.isEmpty ? nil:nativeColor($0,accent)}
         NativeBubbleCell.voiceTint=(data["voiceTint"] as? String).flatMap{$0.isEmpty ? nil:nativeColor($0,accent)}
         wash=(data["mineWash"] as? [String] ?? []).map{nativeColor($0,outColor).cgColor}
         outgoingMeta=nativeIsDark(outColor) ? UIColor.white.withAlphaComponent(0.94):nativeColor(metaPalette[tone],accent)
