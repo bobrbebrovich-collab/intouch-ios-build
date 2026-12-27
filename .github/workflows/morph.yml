@@ -1,0 +1,34 @@
+name: morph
+on:
+  push:
+    branches: [main]
+    paths: ['probe/morph.swift']
+permissions:
+  contents: write
+jobs:
+  morph:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Two marks, two pictures
+        run: |
+          rm -rf probe/out; mkdir -p probe/out
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version | tee probe/out/log.txt
+          D=$(xcrun simctl list devices available | grep -A3 -- "-- iOS 26" | grep "iPhone 17 Pro (" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D
+          B=/tmp/morph.app; mkdir -p $B
+          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -module-name Glass -target x86_64-apple-ios15.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" probe/morph.swift -o $B/Glass 2>&1 | tee -a probe/out/log.txt
+          printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Glass</string><key>CFBundleIdentifier</key><string>com.intouch.morph</string><key>CFBundleName</key><string>Glass</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>15.0</string><key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>' > $B/Info.plist
+          xcrun simctl bootstatus $D -b | tail -1
+          codesign -s - $B; xcrun simctl install $D $B
+          xcrun simctl io $D recordVideo --codec h264 --force /tmp/morph.mov & R=$!
+          sleep 3; for i in 1 2 3; do xcrun simctl launch $D com.intouch.morph && break; sleep 8; done
+          sleep 32; kill -INT $R; wait $R || true
+          avconvert -p Preset1280x720 -s /tmp/morph.mov -o /tmp/morph.m4v --replace; cp /tmp/morph.m4v probe/out/morph.mov
+      - name: Hand the result back
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -Af probe/out && git commit -qm 'Morph result [skip ci]'
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push origin HEAD:main && break; sleep 3; done
