@@ -1367,6 +1367,7 @@ private final class NativeVoicePlayer:NSObject,AVAudioPlayerDelegate {
     func faster(){pace=pace==1 ? 1.5:pace==1.5 ? 2:1;player?.rate=pace;say()}
     private func say(){NotificationCenter.default.post(name:Self.moved,object:nil)}
     func toggle(_ k:String){
+        guard !CallDesk.on else{return}
         if k==key,let p=player {if p.isPlaying {pause()} else {begin()};return}
         stop();guard let url=NativeVoices.file(k),let p=try? AVAudioPlayer(contentsOf:url) else{return}
         player=p;key=k;p.delegate=self;p.enableRate=true;p.prepareToPlay();p.rate=pace;if let at=left[k] {p.currentTime=at*p.duration};begin()
@@ -1529,7 +1530,7 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
     var tap:((String)->Void)?,home:(()->UIView?)?
     private let ground=CallGround(),small=UIButton(type:.system),smallGlass=UIVisualEffectView(effect:nil),name=UILabel(),line=UIStackView(),handset=UIImageView(image:UIImage(systemName:"phone.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:14,weight:.medium))),status=UILabel()
     private let face=UIView(),photo=UIImageView(),letters=UILabel(),rings=[UIView(),UIView()],miniName=UILabel(),miniTime=UILabel(),cast=UIView()
-    private var keys:[CallKey]=[],kind="",state="",mini=false,from:CFTimeInterval=0,timer:Timer?,key="",place=CGPoint(x:1,y:0)
+    private var keys:[CallKey]=[],kind="",state="",mini=false,from:CFTimeInterval=0,timer:Timer?,key="",place=CGPoint(x:1,y:0),leaving=false
     private let faceSide:CGFloat=200
     override init(frame:CGRect){
         super.init(frame:frame);overrideUserInterfaceStyle = .dark;clipsToBounds=true;layer.cornerCurve = .continuous
@@ -1556,7 +1557,7 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         return CGRect(x:place.x>0.5 ? r.width-w-12:12,y:top+(low-top)*min(1,max(0,place.y)),width:w,height:h)
     }
     override func layoutSubviews(){
-        super.layoutSubviews()
+        super.layoutSubviews();guard !leaving else{return}   // on its way out nothing may put the photo back
         let b=bounds,full=room,s=superview?.safeAreaInsets ?? .zero
         ground.bounds=CGRect(origin:.zero,size:full.size);ground.center=CGPoint(x:b.midX,y:b.midY)
         let side:CGFloat=mini ? 60:min(200,full.width*0.47),at=mini ? CGPoint(x:b.midX,y:50):CGPoint(x:b.midX,y:b.height*0.465)
@@ -1570,7 +1571,7 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
     }
     private var plain:[UIView] {[name,line,small]+keys}
     func set(_ v:[String:Any]){
-        let next=v["state"] as? String ?? "",tones=(v["tones"] as? [String] ?? []).map{nativeColor($0,.systemBlue)},words=v["words"] as? [String:String] ?? [:]
+        let new=state.isEmpty,next=v["state"] as? String ?? "",tones=(v["tones"] as? [String] ?? []).map{nativeColor($0,.systemBlue)},words=v["words"] as? [String:String] ?? [:]
         ground.paint(tones.count>1 ? tones:[.systemBlue,.systemIndigo]);name.text=v["name"] as? String;miniName.text=name.text
         let raw=v["photo"] as? String ?? "",mark=String(raw.count)+raw.suffix(40)
         if mark != key {key=mark;photo.image=raw.firstIndex(of:",").flatMap{Data(base64Encoded:String(raw[raw.index(after:$0)...]))}.flatMap{UIImage(data:$0)}}
@@ -1593,7 +1594,7 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         for k in keys {if k.what=="speaker" {k.lit=v["speaker"] as? Bool == true};if k.what=="mute" {k.lit=v["muted"] as? Bool == true}}
         isUserInteractionEnabled=next != "over"
         // A call that only rings here cannot be made small: it is answered or declined.
-        let can=next != "in";if small.isUserInteractionEnabled != can || next=="in" {small.isUserInteractionEnabled=can;UIView.animate(withDuration:0.25){self.small.alpha=can && !self.mini ? 1:0}}
+        let can=next != "in";if small.isUserInteractionEnabled != can || next=="in" {small.isUserInteractionEnabled=can;UIView.animate(withDuration:new ? 0:0.25){self.small.alpha=can && !self.mini ? 1:0}}
         let want=v["mini"] as? Bool == true && next != "in";if want != mini {turn(want)}
     }
     private func tick(){let s=max(0,Int(CACurrentMediaTime()-from));say(s<3600 ? String(format:"%d:%02d",s/60,s%60):String(format:"%d:%02d:%02d",s/3600,s/60%60,s%60))}
@@ -1619,8 +1620,11 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         mini=yes;pulse();small.isUserInteractionEnabled = !yes
         let go={
             self.frame=yes ? self.miniFrame:self.room;self.layer.cornerRadius=yes ? 26:0;self.layoutIfNeeded()
-            for v in self.plain {v.alpha=yes ? 0:1};self.miniName.alpha=yes ? 1:0;self.miniTime.alpha=yes ? 1:0
         }
+        // the words of one size are gone before those of the other come
+        let out=yes ? plain:[miniName,miniTime],come=yes ? [miniName,miniTime]:plain
+        UIView.animate(withDuration:0.12,delay:0,options:[.beginFromCurrentState],animations:{for v in out {v.alpha=0}})
+        UIView.animate(withDuration:0.24,delay:yes ? 0.2:0.14,options:[.beginFromCurrentState,.allowUserInteraction],animations:{for v in come {v.alpha=1}})
         setNeedsLayout()
         if UIAccessibility.isReduceMotionEnabled || window==nil {go()} else {UIView.animate(withDuration:0.5,delay:0,usingSpringWithDamping:0.86,initialSpringVelocity:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:go)}
         (window?.rootViewController)?.setNeedsStatusBarAppearanceUpdate()
@@ -1645,7 +1649,7 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         for (i,k) in keys.enumerated() {UIView.animate(withDuration:0.52,delay:0.07+Double(i)*0.04,usingSpringWithDamping:0.84,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{k.alpha=1;k.transform = .identity})}
     }
     func leave(){
-        timer?.invalidate();timer=nil;isUserInteractionEnabled=false
+        layoutIfNeeded();leaving=true;timer?.invalidate();timer=nil;isUserInteractionEnabled=false
         guard !UIAccessibility.isReduceMotionEnabled,window != nil else{removeFromSuperview();return}
         if mini {UIView.animate(withDuration:0.26,delay:0,options:[.curveEaseIn],animations:{self.alpha=0;self.transform=CGAffineTransform(scaleX:0.7,y:0.7)}){_ in self.removeFromSuperview()};return}
         UIView.animate(withDuration:0.16,animations:{for v in self.plain+self.rings {v.alpha=0}})
@@ -1658,18 +1662,22 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
 }
 // The sounds and the state of the phone during a call.
 private final class CallDesk:NSObject {
+    static let began=Notification.Name("intouch.call.on"),ended=Notification.Name("intouch.call.off");static var on=false
     var tap:((String)->Void)?,home:(()->UIView?)?
     private(set) var screen:CallScreen?;private var tone:AVAudioPlayer?,toneKind="",buzz:Timer?,loud=false,talking=false
     override init(){super.init();NotificationCenter.default.addObserver(self,selector:#selector(rerouted),name:AVAudioSession.routeChangeNotification,object:nil)}
     func show(_ v:[String:Any],in window:UIWindow?){
         guard v["on"] as? Bool == true else {
-            screen?.leave();screen=nil;sound("");talking=false;loud=false;UIApplication.shared.isIdleTimerDisabled=false;UIDevice.current.isProximityMonitoringEnabled=false
-            window?.rootViewController?.setNeedsStatusBarAppearanceUpdate();return
+            if screen != nil {CallDesk.on=false;NotificationCenter.default.post(name:CallDesk.ended,object:nil)};screen?.leave();screen=nil;sound("");talking=false;loud=false;UIApplication.shared.isIdleTimerDisabled=false;UIDevice.current.isProximityMonitoringEnabled=false
+            window?.rootViewController?.setNeedsStatusBarAppearanceUpdate()
+            // the music that played before the call goes on
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.8){[weak self] in let s=AVAudioSession.sharedInstance();guard self?.screen==nil,s.mode == .voiceChat || s.category == .soloAmbient else{return};try? s.setActive(false,options:.notifyOthersOnDeactivation)}
+            return
         }
         guard let window=window else{return};let state=v["state"] as? String ?? "";loud=v["speaker"] as? Bool == true
         if screen==nil {
             window.endEditing(true);let s=CallScreen(frame:window.bounds);s.tap={[weak self] k in self?.tap?(k)};s.home={[weak self] in self?.home?()}
-            window.addSubview(s);screen=s;s.set(v);s.rise();NativeVoicePlayer.shared.stop();window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
+            window.addSubview(s);screen=s;s.set(v);s.rise();NativeVoicePlayer.shared.stop();CallDesk.on=true;NotificationCenter.default.post(name:CallDesk.began,object:nil);window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
         } else {if let s=screen,s.superview !== window || window.subviews.last !== s {window.addSubview(s)};screen?.set(v)}
         talking=["out","ring","link","live"].contains(state)
         UIApplication.shared.isIdleTimerDisabled=true;UIDevice.current.isProximityMonitoringEnabled=talking && !loud
@@ -2681,7 +2689,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             NSLayoutConstraint.activate([glyph.centerXAnchor.constraint(equalTo:button.centerXAnchor),glyph.centerYAnchor.constraint(equalTo:button.centerYAnchor),glyph.widthAnchor.constraint(equalToConstant:24),glyph.heightAnchor.constraint(equalToConstant:24)])
         }
         refreshSend();sendButton.addGestureRecognizer(micHold)
-        NotificationCenter.default.addObserver(self,selector:#selector(voiceMoved),name:NativeVoicePlayer.moved,object:nil);NotificationCenter.default.addObserver(self,selector:#selector(voiceAway),name:UIApplication.willResignActiveNotification,object:nil);NotificationCenter.default.addObserver(self,selector:#selector(voiceBack),name:UIApplication.didBecomeActiveNotification,object:nil)
+        NotificationCenter.default.addObserver(self,selector:#selector(voiceMoved),name:NativeVoicePlayer.moved,object:nil);NotificationCenter.default.addObserver(self,selector:#selector(voiceAway),name:UIApplication.willResignActiveNotification,object:nil);NotificationCenter.default.addObserver(self,selector:#selector(callCame),name:CallDesk.began,object:nil);NotificationCenter.default.addObserver(self,selector:#selector(voiceBack),name:UIApplication.didBecomeActiveNotification,object:nil)
     }
     func apply(_ data:[String:Any], optimistic:Bool=false) {
         loadViewIfNeeded()
@@ -3636,7 +3644,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     // The button under the finger keeps its size, only a soft ring around it breathes with the voice.
     private static let recBig:CGFloat=1
     private func startVoice(locked:Bool){
-        guard recorder==nil,sendAnimator==nil else{return}
+        guard recorder==nil,sendAnimator==nil,!CallDesk.on else{return}
         if !NativeVoiceRecorder.pretend {
             let session=AVAudioSession.sharedInstance()
             if session.recordPermission == .undetermined {session.requestRecordPermission{_ in};return}
@@ -3719,6 +3727,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         }
         updateBottomInset();UIView.animate(withDuration:0.3,delay:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:{self.paintDate()})
     }
+    @objc private func callCame(){if recorder != nil {lockVoice();if !recRest {recPause?.sendActions(for:.touchUpInside)}}}
     @objc private func voiceAway(){if recorder != nil {lockVoice();recorder?.hold(true)}}
     @objc private func voiceBack(){if !recRest {recorder?.hold(false)}}
     private func refreshSend(){
