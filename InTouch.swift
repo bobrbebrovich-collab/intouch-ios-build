@@ -2975,42 +2975,46 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let k=zip(a,b).prefix{same($0.0,$0.1)}.count
         return zip(a[(k+1)...],b[k...]).allSatisfy{same($0.0,$0.1)} ? k:nil
     }
-    // A deleted bubble falls into water like a stone: a small splash, and it is gone below.
+    // A deleted bubble is thrown into water, seen from above: it goes away from the eye and is lost in the deep, and a splash of its own colour flies out from the place.
     private func plop(_ cell:NativeBubbleCell,_ mine:Bool){
         let b=cell.bubble,box=b.bounds.insetBy(dx:-8,dy:-2);guard box.width>4,box.height>4,box.height<2000 else{return}
         let picture=UIGraphicsImageRenderer(bounds:box).image(actions:{c in b.layer.render(in:c.cgContext)}),w=b.bounds.width,h=b.bounds.height
-        let place=b.convert(box,to:view),line=place.maxY-2,host=UIView(frame:CGRect(x:place.minX,y:line,width:place.width,height:0)),over=UIView(frame:CGRect(x:-40,y:-h-140,width:place.width+80,height:h+140)),below=UIView(frame:CGRect(x:-40,y:0,width:place.width+80,height:150))
-        host.isUserInteractionEnabled=false;view.insertSubview(host,belowSubview:header);for v in [below,over] {v.clipsToBounds=true;host.addSubview(v)};b.alpha=0
-        let air=UIImageView(image:picture),wet=UIImageView(image:Self.sunk(picture))
-        over.addSubview(air);air.layer.anchorPoint=CGPoint(x:0.5,y:1);air.bounds=CGRect(origin:.zero,size:place.size);air.center=CGPoint(x:40+place.width/2,y:h+142)
-        below.addSubview(wet);wet.layer.anchorPoint=CGPoint(x:0.5,y:1);wet.bounds=air.bounds;wet.center=CGPoint(x:40+place.width/2,y:2);wet.alpha=0
-        let ink=mine ? Self.colour(picture,CGRect(x:box.width*0.3,y:5,width:box.width*0.4,height:3)):(NativeBubbleCell.voiceTint ?? accent),start=host.layer.convertTime(CACurrentMediaTime(),from:nil),mid=place.width/2,wide=min(w*0.5,95),hit=0.2,deep=min(h,60)
+        let host=UIView(frame:b.convert(box,to:view)),body=UIView(frame:host.bounds),clear=UIImageView(image:picture),deep=UIImageView(image:Self.sunk(picture))
+        host.isUserInteractionEnabled=false;view.insertSubview(host,belowSubview:header);host.addSubview(body);for v in [deep,clear] {v.frame=body.bounds;body.addSubview(v)};b.alpha=0
+        // only so much lighter or darker that a grey one is seen on its ground
+        let own=Self.colour(picture,CGRect(x:box.width*0.3,y:5,width:box.width*0.4,height:3)),ink=mine ? own:Self.mixed(own,darkMode ? .white:UIColor(red:0.11,green:0.15,blue:0.2,alpha:1),darkMode ? 0.22:0.16)
+        let start=host.layer.convertTime(CACurrentMediaTime(),from:nil),mid=CGPoint(x:host.bounds.midX,y:host.bounds.midY),hit=0.17
         CATransaction.begin();CATransaction.setDisableActions(true);CATransaction.setCompletionBlock{host.removeFromSuperview()}
         func keep(_ a:CAAnimation,_ late:Double,_ long:Double,_ l:CALayer,_ name:String){a.beginTime=start+late;a.duration=long;a.fillMode = .both;a.isRemovedOnCompletion=false;l.add(a,forKey:name)}
-        func at(_ y:CGFloat,_ sx:CGFloat,_ sy:CGFloat)->NSValue {NSValue(caTransform3D:CATransform3DScale(CATransform3DMakeTranslation(0,y,0),sx,sy,1))}
-        let fall=CAKeyframeAnimation(keyPath:"transform");fall.values=[at(0,1,1),at(-5,0.985,1.015),at(h+10,0.9,1.02)];fall.keyTimes=[0,0.2,1];fall.timingFunctions=[CAMediaTimingFunction(controlPoints:0.3,0,0.5,1),CAMediaTimingFunction(controlPoints:0.55,0,0.85,0.55)];keep(fall,0,0.38,air.layer,"fall")
-        let sink=CAKeyframeAnimation(keyPath:"transform"),dim=CAKeyframeAnimation(keyPath:"opacity");sink.values=[at(-5,1,1),at(deep*0.35,0.95,0.96),at(deep,0.78,0.8)];sink.keyTimes=[0,0.45,1];dim.values=[0,0.42,0];dim.keyTimes=[0,0.45,1];keep(sink,0.09,0.48,wet.layer,"sink");keep(dim,0.09,0.48,wet.layer,"dim")
-        // the water thrown up where it went in: two low tongues that part and fall
-        let wave=CAGradientLayer(),shape=CAShapeLayer(),n=18;wave.frame=CGRect(x:mid-wide*1.35,y:-13,width:wide*2.7,height:14.5);wave.colors=[ink.cgColor,ink.withAlphaComponent(0).cgColor];wave.opacity=0;wave.mask=shape;host.layer.addSublayer(wave)
-        func tongues(_ q:CGFloat)->CGPath {
-            let up=11*sin(CGFloat.pi*min(1,pow(q,0.62))),far=wide*(0.3+0.5*q),s=wide*(0.2+0.1*q),p=CGMutablePath();p.move(to:CGPoint(x:0,y:14.5))
-            for i in 0...60 {let x = -wide*1.35+wide*2.7*CGFloat(i)/60,y=up*(exp(-pow((x-far)/s,2))+exp(-pow((x+far)/s,2)));p.addLine(to:CGPoint(x:x+wide*1.35,y:13-y))}
-            p.addLine(to:CGPoint(x:wide*2.7,y:14.5));p.closeSubpath();return p
-        }
-        let run=CAKeyframeAnimation(keyPath:"path"),pale=CAKeyframeAnimation(keyPath:"opacity");run.values=(0...n).map{tongues(CGFloat($0)/CGFloat(n))};pale.values=(0...n).map{i in i==0 ? 0:0.85*pow(1-Float(i)/Float(n),0.7)};keep(run,hit-0.02,0.4,shape,"run");keep(pale,hit-0.02,0.4,wave,"pale")
-        let count=max(12,min(20,Int(w/11)))
-        for i in 0..<count {
-            let s=(CGFloat(i)+0.5)/CGFloat(count)*2-1+CGFloat.random(in:-0.08...0.08),vx=s*85+CGFloat.random(in:-15...15),up=(1-abs(s)*0.45)*CGFloat.random(in:190...355),z=CGFloat.random(in:1.1...3.4),life=2*up/950,m=14
-            let d=CALayer();d.bounds=CGRect(x:0,y:0,width:z*2,height:z*2.4);d.cornerRadius=z;d.backgroundColor=ink.cgColor;d.opacity=0;let eye=CALayer();eye.frame=CGRect(x:z*0.4,y:z*0.5,width:z*0.68,height:z*0.68);eye.cornerRadius=z*0.34;eye.backgroundColor=UIColor.white.withAlphaComponent(0.75).cgColor;d.addSublayer(eye);host.layer.addSublayer(d)
-            let fly=CAKeyframeAnimation(keyPath:"position"),seen=CAKeyframeAnimation(keyPath:"opacity"),late=hit+Double.random(in:0...0.05)
-            fly.values=(0...m).map{k in let q=life*CGFloat(k)/CGFloat(m);return NSValue(cgPoint:CGPoint(x:mid+s*wide*0.72+vx*q,y:-up*q+475*q*q))};seen.values=[0,1,1,0];seen.keyTimes=[0,0.05,0.85,1];keep(fly,late,Double(life),d,"fly");keep(seen,late,Double(life),d,"seen")
-        }
+        let away=CAKeyframeAnimation(keyPath:"transform.scale"),lost=CAKeyframeAnimation(keyPath:"opacity"),sharp=CAKeyframeAnimation(keyPath:"opacity")
+        away.values=[1,1.045,0.72,0.42,0.24];away.keyTimes=[0,0.16,0.44,0.72,1];away.timingFunctions=[CAMediaTimingFunction(controlPoints:0.3,0,0.6,1),CAMediaTimingFunction(controlPoints:0.5,0,0.8,0.6),CAMediaTimingFunction(controlPoints:0.2,0.5,0.5,1),CAMediaTimingFunction(name:.linear)]
+        lost.values=[1,1,0.92,0.38,0];lost.keyTimes=[0,0.16,0.44,0.72,1];sharp.values=[1,1,0];sharp.keyTimes=[0,0.36,0.7]
+        keep(away,0,0.56,body.layer,"away");keep(lost,0,0.56,body.layer,"lost");keep(sharp,0,0.56,clear.layer,"sharp")
+        // torn water: thick pieces near the edge, small ones farther; each is drawn out along its way and grows thin
+        let wide=w*0.37,tall=h*0.36,far=1+min(h,300)/600,round=max(12,min(20,Int((wide+tall)/9))),m=16
+        func some(_ a:CGFloat,_ b:CGFloat)->CGFloat {CGFloat.random(in:a...b)}
+        for (count,big) in [(round,true),(round+6,false)] {for i in 0..<count {
+            let f=(CGFloat(i)+some(0,0.8))/CGFloat(count)*2*CGFloat.pi,cx=cos(f),cy=sin(f),x=wide*(cx<0 ? -1:1)*pow(abs(cx),0.7),y=tall*(cy<0 ? -1:1)*pow(abs(cy),0.7),g=atan2(y/tall*1.05,x/wide*0.8)+some(-0.25,0.25)
+            let go=(big ? some(12,32):some(24,62))*far,thick=big ? some(2.4,5.2):some(0.8,2.3),long=Double(big ? some(0.32,0.44):some(0.4,0.6)),late=hit+Double.random(in:0...0.05)
+            func bit(_ q:CGFloat)->CGPath {
+                let z=max(0.02,thick*min(1,0.45+q*3)*(1-pow(q,2.6))),tail=z*1.5+go*0.62*pow(1-q,1.5)*min(1,q*6),p=CGMutablePath()
+                p.addArc(center:.zero,radius:z,startAngle:-CGFloat.pi/2,endAngle:CGFloat.pi/2,clockwise:false);p.addQuadCurve(to:CGPoint(x:-tail,y:0),control:CGPoint(x:-tail*0.4,y:z*0.75));p.addQuadCurve(to:CGPoint(x:0,y:-z),control:CGPoint(x:-tail*0.4,y:-z*0.75));p.closeSubpath();return p
+            }
+            let d=CAShapeLayer();d.fillColor=ink.cgColor;d.opacity=0;d.transform=CATransform3DMakeRotation(g,0,0,1);host.layer.addSublayer(d)
+            let fly=CAKeyframeAnimation(keyPath:"position"),form=CAKeyframeAnimation(keyPath:"path"),seen=CAKeyframeAnimation(keyPath:"opacity"),ways=(0...m).map{CGFloat($0)/CGFloat(m)}
+            fly.values=ways.map{q in let out=go*(1-pow(1-q,2.4));return NSValue(cgPoint:CGPoint(x:mid.x+x+cos(g)*out,y:mid.y+y+sin(g)*out))};form.values=ways.map{bit($0)};seen.values=[0,1,1,0];seen.keyTimes=[0,0.02,0.96,1]
+            keep(fly,late,long,d,"fly");keep(form,late,long,d,"form");keep(seen,late,long,d,"seen")
+        }}
         CATransaction.commit()
     }
     private static func colour(_ p:UIImage,_ r:CGRect)->UIColor {
         guard let c=p.cgImage?.cropping(to:CGRect(x:r.minX*p.scale,y:r.minY*p.scale,width:r.width*p.scale,height:r.height*p.scale)) else{return .systemBlue}
         var b=[UInt8](repeating:0,count:4);guard let x=CGContext(data:&b,width:1,height:1,bitsPerComponent:8,bytesPerRow:4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else{return .systemBlue}
         x.interpolationQuality = .medium;x.draw(c,in:CGRect(x:0,y:0,width:1,height:1));return b[3]>60 ? UIColor(red:CGFloat(b[0])/CGFloat(b[3]),green:CGFloat(b[1])/CGFloat(b[3]),blue:CGFloat(b[2])/CGFloat(b[3]),alpha:1):.systemBlue
+    }
+    private static func mixed(_ a:UIColor,_ b:UIColor,_ k:CGFloat)->UIColor {
+        var x=(CGFloat(0),CGFloat(0),CGFloat(0),CGFloat(0)),y=x;a.getRed(&x.0,green:&x.1,blue:&x.2,alpha:&x.3);b.getRed(&y.0,green:&y.1,blue:&y.2,alpha:&y.3)
+        return UIColor(red:x.0+(y.0-x.0)*k,green:x.1+(y.1-x.1)*k,blue:x.2+(y.2-x.2)*k,alpha:1)
     }
     // The same picture seen through water.
     private static let depth=CIContext()
