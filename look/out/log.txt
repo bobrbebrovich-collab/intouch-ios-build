@@ -1,2 +1,75 @@
 /tmp/rtc.zip: OK
-/tmp/final.app/Frameworks/WebRTC.framework: is already signed
+/tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+Recording started
+03:08:52
+com.intouch.look: 25102
+L list: 2.35 s, main thread 0.88 s
+L rolled: 1.48 s, main thread 0.11 s
+L top: 1.25 s, main thread 0.07 s
+L light: 1.71 s, main thread 0.17 s
+C chat: 2.56 s, main thread 0.59 s
+PRESS 324: Call on
+C out: 3.15 s, main thread 0.69 s
+C out real: 1.56 s, main thread 0.04 s
+C ring: 1.95 s, main thread 0.22 s
+C live: 2.52 s, main thread 0.16 s
+C speaker: 1.06 s, main thread 0.04 s
+PRESS 38: − on
+C small: 3.14 s, main thread 0.09 s
+C small real: 1.56 s, main thread 0.01 s
+C big: 2.52 s, main thread 0.10 s
+C end: 2.43 s, main thread 0.09 s
+C chat again: 0.82 s, main thread 0.00 s
+C in: 2.52 s, main thread 0.13 s
+C in real: 1.68 s, main thread 0.01 s
+C answer: 2.05 s, main thread 0.18 s
+C talk: 1.47 s, main thread 0.03 s
+C over: 1.22 s, main thread 0.02 s
+C gone: 1.05 s, main thread 0.08 s
+TOLD speaker mute mini open end answer
+C told: 0.42 s, main thread 0.00 s
+C light: 1.65 s, main thread 0.32 s
+C long name: 1.67 s, main thread 0.02 s
+C dots: 1.93 s, main thread 0.60 s
+LINE 0.00 there true
+LINE 0.04 mic ok
+LINE 0.16 new ok
+LINE 0.16 offer 1113 ok
+LINE 0.18 local ok
+LINE 0.20 remote ok
+LINE 0.57 answered ok
+LINE 0.57 b connecting
+LINE 0.57 a connecting
+LINE 0.57 b connected
+LINE 0.57 a connected
+LINE 2.06 session AVAudioSessionCategoryPlayAndRecord AVAudioSessionModeVoiceChat out ["Speaker"]
+LINE 2.07 a media-source audioLevel=0 totalAudioEnergy=0; outbound-rtp packetsSent=73; inbound-rtp packetsReceived=73 audioLevel=3.051850947599719e-05 totalAudioEnergy=1.583345015082105e-09; 
+LINE 2.07 b media-source audioLevel=0 totalAudioEnergy=0; inbound-rtp packetsReceived=73 audioLevel=3.051850947599719e-05 totalAudioEnergy=1.583345015082105e-09; outbound-rtp packetsSent=73; 
+LINE 4.13 session AVAudioSessionCategoryPlayAndRecord AVAudioSessionModeVoiceChat out ["Speaker"]
+LINE 4.13 a outbound-rtp packetsSent=176; media-source audioLevel=0 totalAudioEnergy=0; inbound-rtp packetsReceived=176 audioLevel=3.051850947599719e-05 totalAudioEnergy=3.501986621593337e-09; 
+LINE 4.13 b outbound-rtp packetsSent=176; inbound-rtp packetsReceived=176 audioLevel=3.051850947599719e-05 totalAudioEnergy=3.501986621593337e-09; media-source audioLevel=0 totalAudioEnergy=0; 
+LINE 6.26 session AVAudioSessionCategoryPlayAndRecord AVAudioSessionModeVoiceChat out ["Speaker"]
+LINE 6.26 a outbound-rtp packetsSent=287; media-source audioLevel=0 totalAudioEnergy=0; inbound-rtp packetsReceived=287 audioLevel=3.051850947599719e-05 totalAudioEnergy=5.495138581755484e-09; 
+LINE 6.26 b inbound-rtp packetsReceived=287 audioLevel=3.051850947599719e-05 totalAudioEnergy=5.495138581755484e-09; outbound-rtp packetsSent=287; media-source audioLevel=0 totalAudioEnergy=0; 
+LINE 8.41 session AVAudioSessionCategoryPlayAndRecord AVAudioSessionModeVoiceChat out ["Speaker"]
+LINE 8.42 a outbound-rtp packetsSent=394; inbound-rtp packetsReceived=394 audioLevel=3.051850947599719e-05 totalAudioEnergy=7.497604336123996e-09; media-source audioLevel=0 totalAudioEnergy=0; 
+LINE 8.42 b inbound-rtp packetsReceived=394 audioLevel=3.051850947599719e-05 totalAudioEnergy=7.497604336123996e-09; media-source audioLevel=0 totalAudioEnergy=0; outbound-rtp packetsSent=394; 
+E engine: 9.47 s, main thread 0.05 s
+DONE
+25102	0	UIKitApplication:com.intouch.look[3683][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 6544
+drwxr-xr-x  6 runner  staff      192 Dec 27 03:10 .
+drwxr-xr-x  9 runner  staff      288 Dec 27 02:54 ..
+-rw-r--r--  1 runner  staff     9864 Dec 27 02:54 devices.txt
+-rw-r--r--  1 runner  staff  2793564 Dec 27 03:10 final.mov
+-rw-r--r--@ 1 runner  staff   534406 Dec 27 03:10 final.png
+-rw-r--r--  1 runner  staff     3610 Dec 27 03:10 log.txt
