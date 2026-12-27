@@ -1,2 +1,60 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+03:43:02
+Recording started
+com.intouch.look: 21288
+L list: 2.38 s, main thread 0.44 s
+L light: 1.71 s, main thread 0.39 s
+C chat: 2.28 s, main thread 0.77 s
+PRESS 324: Call on
+C out: 1.89 s, main thread 0.29 s
+C out real: 0.81 s, main thread 0.02 s
+C live: 2.51 s, main thread 0.04 s
+PRESS 38: − on
+C small: 1.69 s, main thread 0.18 s
+C small real: 1.56 s, main thread 0.01 s
+C big: 1.64 s, main thread 0.11 s
+C end: 1.87 s, main thread 0.13 s
+C chat again: 0.83 s, main thread 0.01 s
+C in: 1.86 s, main thread 0.09 s
+C in real: 1.67 s, main thread 0.01 s
+C answer: 2.05 s, main thread 0.21 s
+C talk: 1.47 s, main thread 0.02 s
+C over: 1.22 s, main thread 0.02 s
+C gone: 1.85 s, main thread 0.10 s
+LINE 0.00 there true
+LINE 0.01 mic ok
+LINE 0.06 new ok
+LINE 0.06 offer 1113 ok
+LINE 0.07 local ok
+LINE 0.07 remote ok
+LINE 0.34 answered ok
+LINE 0.34 b connecting
+LINE 0.34 a connecting
+LINE 0.34 b connected
+LINE 0.34 a connected
+LINE 2.07 session AVAudioSessionCategoryPlayAndRecord AVAudioSessionModeVoiceChat out ["Speaker"]
+LINE 2.07 a outbound-rtp packetsSent=85; inbound-rtp packetsReceived=85 audioLevel=3.051850947599719e-05 totalAudioEnergy=1.806876076034875e-09; media-source audioLevel=0 totalAudioEnergy=0; 
+LINE 2.07 b outbound-rtp packetsSent=85; inbound-rtp packetsReceived=85 audioLevel=3.051850947599719e-05 totalAudioEnergy=1.806876076034875e-09; media-source audioLevel=0 totalAudioEnergy=0; 
+LINE 4.20 session AVAudioSessionCategoryPlayAndRecord AVAudioSessionModeVoiceChat out ["Speaker"]
+LINE 4.20 a media-source audioLevel=0 totalAudioEnergy=0; inbound-rtp packetsReceived=191 audioLevel=3.051850947599719e-05 totalAudioEnergy=3.790714241990657e-09; outbound-rtp packetsSent=191; 
+LINE 4.20 b outbound-rtp packetsSent=191; inbound-rtp packetsReceived=191 audioLevel=3.051850947599719e-05 totalAudioEnergy=3.790714241990657e-09; media-source audioLevel=0 totalAudioEnergy=0; 
+E engine: 5.20 s, main thread 0.02 s
+DONE
+21288	0	UIKitApplication:com.intouch.look[0904][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 4496
+drwxr-xr-x  6 runner  staff      192 Dec 27 03:44 .
+drwxr-xr-x  9 runner  staff      288 Dec 27 03:29 ..
+-rw-r--r--  1 runner  staff     9864 Dec 27 03:29 devices.txt
+-rw-r--r--  1 runner  staff  1938116 Dec 27 03:44 final.mov
+-rw-r--r--@ 1 runner  staff   340103 Dec 27 03:44 final.png
+-rw-r--r--  1 runner  staff     2309 Dec 27 03:44 log.txt
