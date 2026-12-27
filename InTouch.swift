@@ -2474,6 +2474,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 let oldField=dock.contentView.convert(fieldFrame,to:view)
                 let oldAttach=attach.convert(attach.bounds,to:view),oldSend=sendButton.convert(sendButton.bounds,to:view)
                 let oldGlassFrame=bottomGlass.layer.presentation()?.frame ?? bottomGlass.frame
+                // Far up: pictures of what is on the screen leave upwards while the end of the chat, the new message in it, comes from below.
+                endSlide()
+                let farHeight=table.bounds.height,farFrom=table.contentOffset.y;var farOld:UIView?=nil,farTop:CGFloat=0,farEnd=farHeight
+                if bottomOffset()-farFrom>farHeight*0.7,!UIAccessibility.isReduceMotionEnabled {
+                    let sheet=UIView(frame:CGRect(x:0,y:0,width:table.bounds.width,height:farHeight));sheet.isUserInteractionEnabled=false
+                    for cell in table.visibleCells {guard let picture=cell.snapshotView(afterScreenUpdates:false) else{continue};picture.frame=cell.frame.offsetBy(dx:0,dy:-farFrom);sheet.addSubview(picture);farTop=min(farTop,picture.frame.minY);farEnd=max(farEnd,picture.frame.maxY)}
+                    farOld=sheet
+                }
                 let priorFlightRow=flyingRow,priorFlightFrame=flyingCell?.layer.presentation()?.frame ?? flyingCell?.frame
                 if let pending=deferredPayload, ((pending["rows"] as? [[String:Any]])?.count ?? 0)<next.count {deferredPayload=nil}
                 stopSendMotion(growing:true)
@@ -2493,7 +2501,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 var moving:[NativeBubbleCell]=[]
                 // Telegram's send curves: up along one, sideways along the other.
                 // Without the animation the message comes from its own side of the screen, together with the list.
-                let duration:TimeInterval=flyMotion ? 0.32:0.3,rise=flyMotion ? (CGPoint(x:0.1992,y:0.0106),CGPoint(x:0.2792,y:0.9103)):(CGPoint(x:0.3,y:0.15),CGPoint(x:0.15,y:1))
+                if (table.indexPathsForVisibleRows ?? []).contains(where:{before[$0.row] != nil}) {farOld=nil}
+                let far=farOld != nil,flies=flyMotion && !far
+                let duration:TimeInterval=far ? 0.5:flyMotion ? 0.32:0.3,rise=far ? (CGPoint(x:0.38,y:0.7),CGPoint(x:0.125,y:1)):flyMotion ? (CGPoint(x:0.1992,y:0.0106),CGPoint(x:0.2792,y:0.9103)):(CGPoint(x:0.3,y:0.15),CGPoint(x:0.15,y:1))
                 let timing=CAMediaTimingFunction(controlPoints:Float(rise.0.x),Float(rise.0.y),Float(rise.1.x),Float(rise.1.y)),sideways=CAMediaTimingFunction(controlPoints:0.23,1,0.32,1)
                 func layerMotion(_ layer:CALayer,_ key:String,_ from:Any,_ to:Any){let a=CABasicAnimation(keyPath:key);a.fromValue=from;a.toValue=to;a.duration=duration;a.timingFunction=timing;a.preferredFrameRateRange=CAFrameRateRange(minimum:80,maximum:120,preferred:120);layer.add(a,forKey:"it257-send-"+key)}
                 let flightGeneration=sendSourceGeneration
@@ -2504,6 +2514,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                         CATransaction.begin();CATransaction.setDisableActions(true)
                         // Handoff in one disabled-actions transaction: the same bubble view returns to its row.
                         for cell in self.movingCells {cell.endGrow()};self.movingCells.removeAll();self.clearFlyingRow()
+                        self.endSlide()
                         self.flightQuoteBox?.alpha=1;self.flightQuoteBox=nil;self.flightQuoteTarget=nil
                         self.flyingCell?.removeFromSuperview();self.flyingCell=nil;self.replyGhost?.removeFromSuperview();self.replyGhost=nil
                         CATransaction.commit()
@@ -2514,8 +2525,15 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                     if let data=self.deferredPayload{self.deferredPayload=nil;UIView.performWithoutAnimation{self.apply(data)}}
                 }
                 let visible=table.indexPathsForVisibleRows ?? []
-                let listShift=visible.compactMap { p -> CGFloat? in
-                    guard p.row<old,let prior=before[p.row],let cell=table.cellForRow(at:p) as? NativeBubbleCell else{return nil}
+                var farShift:CGFloat=0
+                if let sheet=farOld {
+                    var top:CGFloat=0;for cell in table.visibleCells {top=min(top,cell.frame.minY-table.contentOffset.y)}
+                    farShift=farEnd-top;sheet.frame.origin.y=table.contentOffset.y
+                    UIView.performWithoutAnimation {table.insertSubview(sheet,at:0);sheet.transform=CGAffineTransform(translationX:0,y:-farShift)}
+                    leapTurn += 1;leapOld=sheet;jumping=true;layerMotion(sheet.layer,"transform.translation.y",CGFloat(0),-farShift)
+                }
+                let listShift=far ? farShift:visible.compactMap { p -> CGFloat? in
+                    guard p.row<old,let prior=before[p.row],let cell=self.table.cellForRow(at:p) as? NativeBubbleCell else{return nil}
                     return prior.minY-cell.contentView.convert(cell.contentView.bounds,to:view).minY
                 }.first ?? 0
                 // Every previous message travels the exact same distance, at the exact same rate.
@@ -2543,8 +2561,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 if end.width>0 && end.height>0 {
                     let isPhoto = !rows[old].photo.isEmpty
                     // Text: the field and the bubble share their bottom edge at the start. Photo: it grows from its preview.
-                    let dx:CGFloat = !flyMotion ? view.bounds.width-end.minX+12:isPhoto ? source.frame.midX-end.midX:0
-                    let dy:CGFloat = !flyMotion ? listShift:isPhoto ? source.frame.midY-end.midY:source.frame.maxY-end.maxY
+                    let dx:CGFloat = far ? 0:!flyMotion ? view.bounds.width-end.minX+12:isPhoto ? source.frame.midX-end.midX:0
+                    let dy:CGFloat = !flies ? listShift:isPhoto ? source.frame.midY-end.midY:source.frame.maxY-end.maxY
                     lastFlightDX=dx;lastFlightDY=dy
                     // Move the real, fully rendered bubble above the composer. Never replace it with a second
                     // rendered copy at the finish. This preserves the exact text, quote, tick and tail.
@@ -2560,11 +2578,11 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                         host=template
                     }
                     host.bubble.removeFromSuperview();host.bubble.frame=flight.bounds;host.bubble.alpha=1;host.quoteBox.alpha=1;flight.addSubview(host.bubble)
-                    let flightScale:CGFloat=isPhoto && flyMotion ? min(1,max(0.2,source.frame.width/end.width)):1
-                    flyingRow=old;flyingCell=flight;if flyMotion {view.addSubview(flight)} else {view.insertSubview(flight,aboveSubview:table)};host.paintWash()
+                    let flightScale:CGFloat=isPhoto && flies ? min(1,max(0.2,source.frame.width/end.width)):1
+                    flyingRow=old;flyingCell=flight;if flies {view.addSubview(flight)} else {view.insertSubview(flight,aboveSubview:table)};host.paintWash()
                     let originTransform=CGAffineTransform(translationX:dx,y:dy).scaledBy(x:flightScale,y:flightScale)
                     layerMotion(flight.layer,"transform",NSValue(caTransform3D:CATransform3DMakeAffineTransform(originTransform)),NSValue(caTransform3D:CATransform3DIdentity))
-                    if !isPhoto && flyMotion {
+                    if !isPhoto && flies {
                         let from:CGRect=source.frame.offsetBy(dx:-end.minX,dy:-end.minY-dy)
                         let textX:CGFloat=from.minX+12-textFrame.minX,textY:CGFloat=from.minY+9-textFrame.minY
                         var quoteFrom:CGPoint?=nil
@@ -2611,7 +2629,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                     self.table.performBatchUpdates({self.table.deleteRows(at:[IndexPath(row:gone,section:0)],with:.none)})
                     self.updateBottomInset();if follow {self.scrollBottom(animated:false)};self.table.layoutIfNeeded()
                 }
-                if soft {UIView.animate(withDuration:0.5,delay:0.22,usingSpringWithDamping:0.94,initialSpringVelocity:0,options:[.allowUserInteraction],animations:close)} else {UIView.performWithoutAnimation(close)}
+                if soft {UIView.animate(withDuration:0.6,delay:0.38,usingSpringWithDamping:1,initialSpringVelocity:0,options:[.allowUserInteraction],animations:close)} else {UIView.performWithoutAnimation(close)}
                 UIView.performWithoutAnimation {for p in self.table.indexPathsForVisibleRows ?? [] {if let c=self.table.cellForRow(at:p) as? NativeBubbleCell {self.configureCell(c,p.row);c.layoutIfNeeded()}};self.paintWashes()}
             } else if olderCame {
                 // What is on the screen stays where it is, the older messages join above it.
@@ -2975,36 +2993,41 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let k=zip(a,b).prefix{same($0.0,$0.1)}.count
         return zip(a[(k+1)...],b[k...]).allSatisfy{same($0.0,$0.1)} ? k:nil
     }
-    // A deleted bubble is thrown into water, seen from above: it goes away from the eye and is lost in the deep, and a splash of its own colour flies out from the place.
+    // A deleted bubble goes a little way in, is seen under the water for a moment and melts there; thin streaks of its own colour fly apart from the place.
     private func plop(_ cell:NativeBubbleCell,_ mine:Bool){
         let b=cell.bubble,box=b.bounds.insetBy(dx:-8,dy:-2);guard box.width>4,box.height>4,box.height<2000 else{return}
         let picture=UIGraphicsImageRenderer(bounds:box).image(actions:{c in b.layer.render(in:c.cgContext)}),w=b.bounds.width,h=b.bounds.height
-        let host=UIView(frame:b.convert(box,to:view)),body=UIView(frame:host.bounds),clear=UIImageView(image:picture),deep=UIImageView(image:Self.sunk(picture))
-        host.isUserInteractionEnabled=false;view.insertSubview(host,belowSubview:header);host.addSubview(body);for v in [deep,clear] {v.frame=body.bounds;body.addSubview(v)};b.alpha=0
+        // The bubble lies under its neighbours, the streaks fly over them.
+        let place=b.convert(box,to:view),body=UIView(frame:place),host=UIView(frame:place),clear=UIImageView(image:picture),deep=UIImageView(image:Self.sunk(picture))
+        for v in [body,host] {v.isUserInteractionEnabled=false};view.insertSubview(body,belowSubview:table);view.insertSubview(host,belowSubview:header);for v in [deep,clear] {v.frame=body.bounds;body.addSubview(v)};b.alpha=0
         // only so much lighter or darker that a grey one is seen on its ground
         let own=Self.colour(picture,CGRect(x:box.width*0.3,y:5,width:box.width*0.4,height:3)),ink=mine ? own:Self.mixed(own,darkMode ? .white:UIColor(red:0.11,green:0.15,blue:0.2,alpha:1),darkMode ? 0.22:0.16)
-        let start=host.layer.convertTime(CACurrentMediaTime(),from:nil),mid=CGPoint(x:host.bounds.midX,y:host.bounds.midY),hit=0.17
-        CATransaction.begin();CATransaction.setDisableActions(true);CATransaction.setCompletionBlock{host.removeFromSuperview()}
+        let start=host.layer.convertTime(CACurrentMediaTime(),from:nil),mid=CGPoint(x:host.bounds.midX,y:host.bounds.midY),hit=0.17,whole=1.05,n=60
+        CATransaction.begin();CATransaction.setDisableActions(true);CATransaction.setCompletionBlock{body.removeFromSuperview();host.removeFromSuperview()}
         func keep(_ a:CAAnimation,_ late:Double,_ long:Double,_ l:CALayer,_ name:String){a.beginTime=start+late;a.duration=long;a.fillMode = .both;a.isRemovedOnCompletion=false;l.add(a,forKey:name)}
-        let away=CAKeyframeAnimation(keyPath:"transform.scale"),lost=CAKeyframeAnimation(keyPath:"opacity"),sharp=CAKeyframeAnimation(keyPath:"opacity")
-        away.values=[1,1.045,0.72,0.42,0.24];away.keyTimes=[0,0.16,0.44,0.72,1];away.timingFunctions=[CAMediaTimingFunction(controlPoints:0.3,0,0.6,1),CAMediaTimingFunction(controlPoints:0.5,0,0.8,0.6),CAMediaTimingFunction(controlPoints:0.2,0.5,0.5,1),CAMediaTimingFunction(name:.linear)]
-        lost.values=[1,1,0.92,0.38,0];lost.keyTimes=[0,0.16,0.44,0.72,1];sharp.values=[1,1,0];sharp.keyTimes=[0,0.36,0.7]
-        keep(away,0,0.56,body.layer,"away");keep(lost,0,0.56,body.layer,"lost");keep(sharp,0,0.56,clear.layer,"sharp")
-        // torn water: thick pieces near the edge, small ones farther; each is drawn out along its way and grows thin
-        let wide=w*0.37,tall=h*0.36,far=1+min(h,300)/600,round=max(12,min(20,Int((wide+tall)/9))),m=16
+        var ways:[NSValue]=[],lost:[CGFloat]=[],sharp:[CGFloat]=[]
+        for i in 0...n {
+            let t=CGFloat(i)/CGFloat(n)*CGFloat(whole),q=min(1,t/0.3),e=q*q*(3-2*q),u=max(0,(t-0.2)/0.85),z=1-0.2*e-0.14*u,m=max(0,(t-0.42)/0.63),k=min(1,u*5)*(1-u)
+            var a=CGAffineTransform(scaleX:z*(1+0.012*k*sin(u*17)),y:z*(1-0.03*k*sin(u*17)));a.c=tan(1.8*k*sin(u*15)*CGFloat.pi/180)*a.d;a.tx=2.2*k*sin(u*13);a.ty=1.4*k*sin(u*10+1)
+            ways.append(NSValue(caTransform3D:CATransform3DMakeAffineTransform(a)));lost.append((1-0.3*min(1,u*4))*(1-m*m*(3-2*m)));sharp.append(1-min(1,0.3*min(1,u*4)+1.2*m))
+        }
+        let away=CAKeyframeAnimation(keyPath:"transform"),pale=CAKeyframeAnimation(keyPath:"opacity"),soft=CAKeyframeAnimation(keyPath:"opacity");away.values=ways;pale.values=lost;soft.values=sharp
+        keep(away,0,whole,body.layer,"away");keep(pale,0,whole,body.layer,"lost");keep(soft,0,whole,clear.layer,"sharp")
+        // thin streaks: pointed at both ends, of all lengths, they grow shorter and thinner on their way
+        let wide=w*0.42,tall=h*0.42,far=1+min(h,300)/600,count=max(24,min(44,Int((wide+tall)/4))),m=16
         func some(_ a:CGFloat,_ b:CGFloat)->CGFloat {CGFloat.random(in:a...b)}
-        for (count,big) in [(round,true),(round+6,false)] {for i in 0..<count {
-            let f=(CGFloat(i)+some(0,0.8))/CGFloat(count)*2*CGFloat.pi,cx=cos(f),cy=sin(f),x=wide*(cx<0 ? -1:1)*pow(abs(cx),0.7),y=tall*(cy<0 ? -1:1)*pow(abs(cy),0.7),g=atan2(y/tall*1.05,x/wide*0.8)+some(-0.25,0.25)
-            let go=(big ? some(12,32):some(24,62))*far,thick=big ? some(2.4,5.2):some(0.8,2.3),long=Double(big ? some(0.32,0.44):some(0.4,0.6)),late=hit+Double.random(in:0...0.05)
-            func bit(_ q:CGFloat)->CGPath {
-                let z=max(0.02,thick*min(1,0.45+q*3)*(1-pow(q,2.6))),tail=z*1.5+go*0.62*pow(1-q,1.5)*min(1,q*6),p=CGMutablePath()
-                p.addArc(center:.zero,radius:z,startAngle:-CGFloat.pi/2,endAngle:CGFloat.pi/2,clockwise:false);p.addQuadCurve(to:CGPoint(x:-tail,y:0),control:CGPoint(x:-tail*0.4,y:z*0.75));p.addQuadCurve(to:CGPoint(x:0,y:-z),control:CGPoint(x:-tail*0.4,y:-z*0.75));p.closeSubpath();return p
+        for i in 0..<count {
+            let f=(CGFloat(i)+some(0,0.9))/CGFloat(count)*2*CGFloat.pi,cx=cos(f),cy=sin(f),x=wide*(cx<0 ? -1:1)*pow(abs(cx),0.7),y=tall*(cy<0 ? -1:1)*pow(abs(cy),0.7),g=atan2(y/tall*1.05,x/wide*0.8)+some(-0.2,0.2)
+            let go=(20+pow(some(0,1),1.3)*52)*far,thick=some(0.95,1.7),size=some(17,36),long=Double(some(0.5,0.8)),late=hit+Double.random(in:0...0.06)
+            func streak(_ q:CGFloat)->CGPath {
+                let z=max(0.02,thick*(1-pow(q,3))),l=size*min(1,q*7)*pow(1-q,0.8)+1,p=CGMutablePath()
+                p.move(to:CGPoint(x:l*0.35,y:0));p.addQuadCurve(to:CGPoint(x:-l*0.65,y:0),control:CGPoint(x:0,y:z*2));p.addQuadCurve(to:CGPoint(x:l*0.35,y:0),control:CGPoint(x:0,y:-z*2));p.closeSubpath();return p
             }
             let d=CAShapeLayer();d.fillColor=ink.cgColor;d.opacity=0;d.transform=CATransform3DMakeRotation(g,0,0,1);host.layer.addSublayer(d)
-            let fly=CAKeyframeAnimation(keyPath:"position"),form=CAKeyframeAnimation(keyPath:"path"),seen=CAKeyframeAnimation(keyPath:"opacity"),ways=(0...m).map{CGFloat($0)/CGFloat(m)}
-            fly.values=ways.map{q in let out=go*(1-pow(1-q,2.4));return NSValue(cgPoint:CGPoint(x:mid.x+x+cos(g)*out,y:mid.y+y+sin(g)*out))};form.values=ways.map{bit($0)};seen.values=[0,1,1,0];seen.keyTimes=[0,0.02,0.96,1]
+            let fly=CAKeyframeAnimation(keyPath:"position"),form=CAKeyframeAnimation(keyPath:"path"),seen=CAKeyframeAnimation(keyPath:"opacity"),steps=(0...m).map{CGFloat($0)/CGFloat(m)}
+            fly.values=steps.map{q in let out=go*(1-pow(1-q,2.4));return NSValue(cgPoint:CGPoint(x:mid.x+x+cos(g)*out,y:mid.y+y+sin(g)*out))};form.values=steps.map{streak($0)};seen.values=[0,1,1,0];seen.keyTimes=[0,0.02,0.96,1]
             keep(fly,late,long,d,"fly");keep(form,late,long,d,"form");keep(seen,late,long,d,"seen")
-        }}
+        }
         CATransaction.commit()
     }
     private static func colour(_ p:UIImage,_ r:CGRect)->UIColor {
@@ -3036,7 +3059,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         CATransaction.commit()
     }
     private func stopSendMotion(growing:Bool=false) {
-        stopIncomingFollow()
+        stopIncomingFollow();endSlide()
         replyGhost?.removeFromSuperview();replyGhost=nil
         sendAnimator?.stopAnimation(true);sendAnimator=nil;bottomGlass.transform = .identity
         for v in [field,input,placeholder] {v.layer.removeAnimation(forKey:"it257-send-bounds");v.layer.removeAnimation(forKey:"it257-send-position")};placeholder.layer.removeAnimation(forKey:"it257-send-opacity")
