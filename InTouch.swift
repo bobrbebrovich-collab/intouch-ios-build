@@ -2629,7 +2629,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                     self.table.performBatchUpdates({self.table.deleteRows(at:[IndexPath(row:gone,section:0)],with:.none)})
                     self.updateBottomInset();if follow {self.scrollBottom(animated:false)};self.table.layoutIfNeeded()
                 }
-                if soft {UIView.animate(withDuration:0.6,delay:0.38,usingSpringWithDamping:1,initialSpringVelocity:0,options:[.allowUserInteraction],animations:close)} else {UIView.performWithoutAnimation(close)}
+                if soft {UIView.animate(withDuration:0.55,delay:0.18,usingSpringWithDamping:1,initialSpringVelocity:0,options:[.allowUserInteraction],animations:close)} else {UIView.performWithoutAnimation(close)}
                 UIView.performWithoutAnimation {for p in self.table.indexPathsForVisibleRows ?? [] {if let c=self.table.cellForRow(at:p) as? NativeBubbleCell {self.configureCell(c,p.row);c.layoutIfNeeded()}};self.paintWashes()}
             } else if olderCame {
                 // What is on the screen stays where it is, the older messages join above it.
@@ -2993,41 +2993,46 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let k=zip(a,b).prefix{same($0.0,$0.1)}.count
         return zip(a[(k+1)...],b[k...]).allSatisfy{same($0.0,$0.1)} ? k:nil
     }
-    // A deleted bubble goes a little way in, is seen under the water for a moment and melts there; thin streaks of its own colour fly apart from the place.
+    // A deleted bubble draws in a little and all of it comes apart at once into quick thin streaks of its own colour, which stay near.
     private func plop(_ cell:NativeBubbleCell,_ mine:Bool){
         let b=cell.bubble,box=b.bounds.insetBy(dx:-8,dy:-2);guard box.width>4,box.height>4,box.height<2000 else{return}
         let picture=UIGraphicsImageRenderer(bounds:box).image(actions:{c in b.layer.render(in:c.cgContext)}),w=b.bounds.width,h=b.bounds.height
         // The bubble lies under its neighbours, the streaks fly over them.
-        let place=b.convert(box,to:view),body=UIView(frame:place),host=UIView(frame:place),clear=UIImageView(image:picture),deep=UIImageView(image:Self.sunk(picture))
-        for v in [body,host] {v.isUserInteractionEnabled=false};view.insertSubview(body,belowSubview:table);view.insertSubview(host,belowSubview:header);for v in [deep,clear] {v.frame=body.bounds;body.addSubview(v)};b.alpha=0
+        let place=b.convert(box,to:view),body=UIImageView(image:picture),host=UIView(frame:place);body.frame=place
+        for v in [body,host] {v.isUserInteractionEnabled=false};view.insertSubview(body,belowSubview:table);view.insertSubview(host,belowSubview:header);b.alpha=0
         // only so much lighter or darker that a grey one is seen on its ground
         let own=Self.colour(picture,CGRect(x:box.width*0.3,y:5,width:box.width*0.4,height:3)),ink=mine ? own:Self.mixed(own,darkMode ? .white:UIColor(red:0.11,green:0.15,blue:0.2,alpha:1),darkMode ? 0.22:0.16)
-        let start=host.layer.convertTime(CACurrentMediaTime(),from:nil),mid=CGPoint(x:host.bounds.midX,y:host.bounds.midY),hit=0.17,whole=1.05,n=60
+        let start=host.layer.convertTime(CACurrentMediaTime(),from:nil),mid=CGPoint(x:host.bounds.midX,y:host.bounds.midY)
         CATransaction.begin();CATransaction.setDisableActions(true);CATransaction.setCompletionBlock{body.removeFromSuperview();host.removeFromSuperview()}
         func keep(_ a:CAAnimation,_ late:Double,_ long:Double,_ l:CALayer,_ name:String){a.beginTime=start+late;a.duration=long;a.fillMode = .both;a.isRemovedOnCompletion=false;l.add(a,forKey:name)}
-        var ways:[NSValue]=[],lost:[CGFloat]=[],sharp:[CGFloat]=[]
-        for i in 0...n {
-            let t=CGFloat(i)/CGFloat(n)*CGFloat(whole),q=min(1,t/0.3),e=q*q*(3-2*q),u=max(0,(t-0.2)/0.85),z=1-0.2*e-0.14*u,m=max(0,(t-0.42)/0.63),k=min(1,u*5)*(1-u)
-            var a=CGAffineTransform(scaleX:z*(1+0.012*k*sin(u*17)),y:z*(1-0.03*k*sin(u*17)));a.c=tan(1.8*k*sin(u*15)*CGFloat.pi/180)*a.d;a.tx=2.2*k*sin(u*13);a.ty=1.4*k*sin(u*10+1)
-            ways.append(NSValue(caTransform3D:CATransform3DMakeAffineTransform(a)));lost.append((1-0.3*min(1,u*4))*(1-m*m*(3-2*m)));sharp.append(1-min(1,0.3*min(1,u*4)+1.2*m))
-        }
-        let away=CAKeyframeAnimation(keyPath:"transform"),pale=CAKeyframeAnimation(keyPath:"opacity"),soft=CAKeyframeAnimation(keyPath:"opacity");away.values=ways;pale.values=lost;soft.values=sharp
-        keep(away,0,whole,body.layer,"away");keep(pale,0,whole,body.layer,"lost");keep(soft,0,whole,clear.layer,"sharp")
-        // thin streaks: pointed at both ends, of all lengths, they grow shorter and thinner on their way
-        let wide=w*0.42,tall=h*0.42,far=1+min(h,300)/600,count=max(24,min(44,Int((wide+tall)/4))),m=16
+        let draw=CAKeyframeAnimation(keyPath:"transform.scale"),pale=CAKeyframeAnimation(keyPath:"opacity"),pace=[CAMediaTimingFunction(name:.easeOut),CAMediaTimingFunction(name:.easeIn)]
+        draw.values=[1,0.95,0.99];pale.values=[1,1,0];for a in [draw,pale] {a.keyTimes=[0,0.55,1];a.timingFunctions=pace}
+        keep(draw,0,0.19,body.layer,"draw");keep(pale,0,0.19,body.layer,"pale")
+        // Evenly from all of its face, away from the middle: pointed at both ends, they grow shorter and thinner on their way. One layer draws them all.
+        struct Streak {let x,y,g,go,z,s,late,long:CGFloat}
         func some(_ a:CGFloat,_ b:CGFloat)->CGFloat {CGFloat.random(in:a...b)}
-        for i in 0..<count {
-            let f=(CGFloat(i)+some(0,0.9))/CGFloat(count)*2*CGFloat.pi,cx=cos(f),cy=sin(f),x=wide*(cx<0 ? -1:1)*pow(abs(cx),0.7),y=tall*(cy<0 ? -1:1)*pow(abs(cy),0.7),g=atan2(y/tall*1.05,x/wide*0.8)+some(-0.2,0.2)
-            let go=(20+pow(some(0,1),1.3)*52)*far,thick=some(0.95,1.7),size=some(17,36),long=Double(some(0.5,0.8)),late=hit+Double.random(in:0...0.06)
-            func streak(_ q:CGFloat)->CGPath {
-                let z=max(0.02,thick*(1-pow(q,3))),l=size*min(1,q*7)*pow(1-q,0.8)+1,p=CGMutablePath()
-                p.move(to:CGPoint(x:l*0.35,y:0));p.addQuadCurve(to:CGPoint(x:-l*0.65,y:0),control:CGPoint(x:0,y:z*2));p.addQuadCurve(to:CGPoint(x:l*0.35,y:0),control:CGPoint(x:0,y:-z*2));p.closeSubpath();return p
-            }
-            let d=CAShapeLayer();d.fillColor=ink.cgColor;d.opacity=0;d.transform=CATransform3DMakeRotation(g,0,0,1);host.layer.addSublayer(d)
-            let fly=CAKeyframeAnimation(keyPath:"position"),form=CAKeyframeAnimation(keyPath:"path"),seen=CAKeyframeAnimation(keyPath:"opacity"),steps=(0...m).map{CGFloat($0)/CGFloat(m)}
-            fly.values=steps.map{q in let out=go*(1-pow(1-q,2.4));return NSValue(cgPoint:CGPoint(x:mid.x+x+cos(g)*out,y:mid.y+y+sin(g)*out))};form.values=steps.map{streak($0)};seen.values=[0,1,1,0];seen.keyTimes=[0,0.02,0.96,1]
-            keep(fly,late,long,d,"fly");keep(form,late,long,d,"form");keep(seen,late,long,d,"seen")
+        let step=max(11.5,sqrt(w*h/420)),nx=max(3,Int((w/step).rounded())),ny=max(2,Int((h/step).rounded()))
+        var bits:[Streak]=[]
+        for i in 0..<nx*ny {
+            let x:CGFloat=(CGFloat(i%nx)+some(0.12,0.88))/CGFloat(nx)*w-w/2
+            let y:CGFloat=(CGFloat(i/nx)+some(0.12,0.88))/CGFloat(ny)*h-h/2
+            let ax:CGFloat=x*2/w,ay:CGFloat=y*2/h
+            let g:CGFloat=atan2(ay*0.9+some(-0.25,0.25),ax*1.1+some(-0.25,0.25)),go:CGFloat=5+min(1,hypot(ax,ay))*9+some(0,13)
+            bits.append(Streak(x:x,y:y,g:g,go:go,z:some(0.8,1.55),s:some(9,20),late:some(0,0.035),long:some(0.3,0.52)))
         }
+        let whole:CGFloat=0.56,n=28
+        func shape(_ t:CGFloat)->CGPath {
+            let p=CGMutablePath()
+            for d in bits {
+                let q:CGFloat=min(1,max(0,(t-d.late)/d.long)),out:CGFloat=d.go*(1-pow(1-q,2.6)),seen=q>0 && q<1
+                let z:CGFloat=seen ? d.z*(1-q*q*q)*min(1,0.35+(1-q)*1.6):0,l:CGFloat=seen ? d.s*min(1,0.3+q*6)*pow(1-q,0.7)+1:0
+                let m=CGAffineTransform(translationX:mid.x+d.x+cos(d.g)*out,y:mid.y+d.y+sin(d.g)*out).rotated(by:d.g)
+                p.move(to:CGPoint(x:l*0.35,y:0),transform:m);p.addQuadCurve(to:CGPoint(x:-l*0.65,y:0),control:CGPoint(x:0,y:z*2),transform:m);p.addQuadCurve(to:CGPoint(x:l*0.35,y:0),control:CGPoint(x:0,y:-z*2),transform:m);p.closeSubpath()
+            }
+            return p
+        }
+        let burst=CAShapeLayer(),fly=CAKeyframeAnimation(keyPath:"path");burst.fillColor=ink.cgColor;burst.path=shape(0);host.layer.addSublayer(burst)
+        fly.values=(0...n).map{shape(whole*CGFloat($0)/CGFloat(n))};keep(fly,0.1,Double(whole),burst,"fly")
         CATransaction.commit()
     }
     private static func colour(_ p:UIImage,_ r:CGRect)->UIColor {
@@ -3038,12 +3043,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private static func mixed(_ a:UIColor,_ b:UIColor,_ k:CGFloat)->UIColor {
         var x=(CGFloat(0),CGFloat(0),CGFloat(0),CGFloat(0)),y=x;a.getRed(&x.0,green:&x.1,blue:&x.2,alpha:&x.3);b.getRed(&y.0,green:&y.1,blue:&y.2,alpha:&y.3)
         return UIColor(red:x.0+(y.0-x.0)*k,green:x.1+(y.1-x.1)*k,blue:x.2+(y.2-x.2)*k,alpha:1)
-    }
-    // The same picture seen through water.
-    private static let depth=CIContext()
-    private static func sunk(_ p:UIImage)->UIImage {
-        guard let c=p.cgImage else{return p};let i=CIImage(cgImage:c),f=i.clampedToExtent().applyingGaussianBlur(sigma:Double(4*p.scale)).cropped(to:i.extent)
-        guard let o=depth.createCGImage(f,from:i.extent) else{return p};return UIImage(cgImage:o,scale:p.scale,orientation:.up)
     }
     private func makeReplyGhost(frame:CGRect)->UIView {
         let ghost=UIView(frame:frame);ghost.backgroundColor=field.backgroundColor;ghost.layer.cornerRadius=20;ghost.layer.borderWidth=replyBar.layer.borderWidth;ghost.layer.borderColor=replyBar.layer.borderColor;ghost.clipsToBounds=true
