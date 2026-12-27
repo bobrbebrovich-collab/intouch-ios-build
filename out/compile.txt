@@ -1,15 +1,24 @@
-InTouch.swift:1464:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
-1462 |         let s=AVAudioSession.sharedInstance()
-1463 |         do {
-1464 |             try s.setCategory(.playAndRecord,mode:.default,options:[.defaultToSpeaker,.allowBluetooth]);try s.setActive(true)
+InTouch.swift:1711:199: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
+1709 |     func prepare(){
+1710 |         guard Self.there else{return}
+1711 |         if !ready {ready=true;let c=RTCAudioSessionConfiguration.webRTC();c.category=AVAudioSession.Category.playAndRecord.rawValue;c.mode=AVAudioSession.Mode.voiceChat.rawValue;c.categoryOptions=[.allowBluetooth];RTCAudioSessionConfiguration.setWebRTC(c)}
+     |                                                                                                                                                                                                       |- warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
+     |                                                                                                                                                                                                       `- note: use 'AVAudioSession.CategoryOptions.allowBluetoothHFP' instead
+1712 |         let s=RTCAudioSession.sharedInstance();s.lockForConfiguration();try? s.setConfiguration(RTCAudioSessionConfiguration.webRTC());s.unlockForConfiguration()
+1713 |     }
+
+InTouch.swift:1811:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
+1809 |         let s=AVAudioSession.sharedInstance()
+1810 |         do {
+1811 |             try s.setCategory(.playAndRecord,mode:.default,options:[.defaultToSpeaker,.allowBluetooth]);try s.setActive(true)
      |                                                                                        |- warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
      |                                                                                        `- note: use 'AVAudioSession.CategoryOptions.allowBluetoothHFP' instead
-1465 |             let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".m4a")
-1466 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
+1812 |             let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".m4a")
+1813 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
 
 [#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
 out/InTouch:
-Load command 56
+Load command 59
       cmd LC_BUILD_VERSION
   cmdsize 24
  platform IOS
@@ -19,8 +28,10 @@ Load command 56
 out/InTouch:
 	/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 9126.2.4)
 	/System/Library/Frameworks/WebKit.framework/WebKit (compatibility version 1.0.0, current version 623.1.14)
+	@rpath/WebRTC.framework/WebRTC (compatibility version 0.0.0, current version 0.0.0, weak)
 	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
 	/System/Library/Frameworks/AVFAudio.framework/AVFAudio (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox (compatibility version 1.0.0, current version 1000.0.0)
 	/System/Library/Frameworks/Contacts.framework/Contacts (compatibility version 0.0.0, current version 3804.255.31)
 	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 4201.0.0)
 	/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics (compatibility version 64.0.0, current version 1965.2.3)
