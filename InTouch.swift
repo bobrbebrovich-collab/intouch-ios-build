@@ -1525,18 +1525,17 @@ private final class CallKey:UIControl {
 private final class CallScreen:UIView,UIGestureRecognizerDelegate {
     var tap:((String)->Void)?
     private let ground=CallGround(),small=UIButton(type:.system),smallGlass=UIVisualEffectView(effect:nil),name=UILabel(),line=UIStackView(),handset=UIImageView(image:UIImage(systemName:"phone.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:14,weight:.medium))),status=UILabel()
-    private let face=UIView(),photo=UIImageView(),letters=UILabel(),rings=[UIView(),UIView()],miniName=UILabel(),miniTime=UILabel(),cast=UIView()
+    private let face=UIView(),photo=UIImageView(),letters=UILabel(),miniName=UILabel(),miniTime=UILabel()
     private var keys:[CallKey]=[],kind="",state="",mini=false,from:CFTimeInterval=0,timer:Timer?,key="",place=CGPoint(x:1,y:0)
     private let faceSide:CGFloat=200
     override init(frame:CGRect){
         super.init(frame:frame);overrideUserInterfaceStyle = .dark;clipsToBounds=true;layer.cornerCurve = .continuous
         addSubview(ground)
-        for r in rings {r.layer.borderWidth=1.5;r.layer.borderColor=UIColor.white.withAlphaComponent(0.32).cgColor;r.isUserInteractionEnabled=false;addSubview(r)}
         face.bounds=CGRect(x:0,y:0,width:faceSide,height:faceSide);face.isUserInteractionEnabled=false;face.layer.shadowColor=UIColor.black.cgColor;face.layer.shadowOpacity=0.22;face.layer.shadowRadius=22;face.layer.shadowOffset=CGSize(width:0,height:10);face.layer.shadowPath=UIBezierPath(ovalIn:face.bounds).cgPath
         photo.frame=face.bounds;photo.layer.cornerRadius=faceSide/2;photo.clipsToBounds=true;photo.contentMode = .scaleAspectFill
         letters.frame=face.bounds;letters.textAlignment = .center;letters.textColor = .white;letters.font = .systemFont(ofSize:76,weight:.semibold);face.addSubview(photo);face.addSubview(letters);addSubview(face)
-        name.font = .systemFont(ofSize:31,weight:.semibold);name.textColor = .white;name.textAlignment = .center;name.adjustsFontSizeToFitWidth=true;name.minimumScaleFactor=0.6
-        status.font = .monospacedDigitSystemFont(ofSize:17,weight:.regular);status.textColor=UIColor.white.withAlphaComponent(0.9);handset.tintColor=status.textColor
+        name.font = .systemFont(ofSize:21,weight:.semibold);name.textColor = .white;name.textAlignment = .center;name.adjustsFontSizeToFitWidth=true;name.minimumScaleFactor=0.6
+        status.font = .monospacedDigitSystemFont(ofSize:16,weight:.regular);status.textColor=UIColor.white.withAlphaComponent(0.78);handset.tintColor=status.textColor
         line.spacing=7;line.alignment = .center;line.addArrangedSubview(handset);line.addArrangedSubview(status);addSubview(name);addSubview(line)
         smallGlass.isUserInteractionEnabled=false;smallGlass.frame=CGRect(x:0,y:0,width:46,height:46);small.addSubview(smallGlass)
         if !nativeLiquid(smallGlass,radius:23,tint:UIColor.white.withAlphaComponent(0.1)) {small.backgroundColor=UIColor.white.withAlphaComponent(0.18);small.layer.cornerRadius=23}
@@ -1556,12 +1555,11 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         super.layoutSubviews()
         let b=bounds,full=room,s=superview?.safeAreaInsets ?? .zero
         ground.bounds=CGRect(origin:.zero,size:full.size);ground.center=CGPoint(x:b.midX,y:b.midY)
-        let side:CGFloat=mini ? 60:min(200,full.width*0.47),at=mini ? CGPoint(x:b.midX,y:50):CGPoint(x:b.midX,y:b.height*0.465)
+        let side:CGFloat=mini ? 60:min(186,full.width*0.42),at=mini ? CGPoint(x:b.midX,y:50):CGPoint(x:b.midX,y:b.height*0.49)
         face.transform=CGAffineTransform(scaleX:side/faceSide,y:side/faceSide);face.center=at
-        for r in rings {let d=side+18;let t=r.transform;r.transform = .identity;r.bounds=CGRect(x:0,y:0,width:d,height:d);r.layer.cornerRadius=d/2;r.center=at;r.transform=t}
         small.frame=CGRect(x:16,y:s.top+4,width:46,height:46)
-        let top=s.top+full.height*0.062;name.frame=CGRect(x:28,y:top,width:max(0,b.width-56),height:40)
-        let size=line.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize);line.frame=CGRect(x:(b.width-size.width)/2,y:top+45,width:size.width,height:24)
+        let top=s.top+2;name.frame=CGRect(x:70,y:top,width:max(0,b.width-140),height:26)
+        let size=line.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize);line.frame=CGRect(x:(b.width-size.width)/2,y:top+26,width:size.width,height:24)
         miniName.frame=CGRect(x:8,y:90,width:max(0,b.width-16),height:19);miniTime.frame=CGRect(x:8,y:110,width:max(0,b.width-16),height:18)
         let wide=max(0,b.width-24)/CGFloat(max(1,keys.count));for (i,k) in keys.enumerated() {k.frame=CGRect(x:12+wide*(CGFloat(i)+0.5)-48,y:b.height-s.bottom-26-98,width:96,height:98)}
     }
@@ -1575,7 +1573,7 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         let secs=(v["secs"] as? NSNumber)?.doubleValue ?? -1,said=v["status"] as? String ?? ""
         timer?.invalidate();timer=nil
         if secs>=0 {from=CACurrentMediaTime()-secs;let t=Timer(timeInterval:0.25,repeats:true){[weak self] _ in self?.tick()};RunLoop.main.add(t,forMode:.common);timer=t;tick()} else {say(said)}
-        if next != state {state=next;pulse()}
+        if next != state {state=next}
         let sort=next=="in" ? "in":"on"
         if sort != kind {
             let old=keys,first=kind.isEmpty;kind=sort
@@ -1598,22 +1596,12 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         guard status.text != t else{return};status.text=t;miniTime.text=t
         UIView.performWithoutAnimation{let size=self.line.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize);self.line.bounds=CGRect(origin:.zero,size:CGSize(width:size.width,height:24));self.line.center=CGPoint(x:self.bounds.midX,y:self.line.center.y);self.line.layoutIfNeeded()}
     }
-    // While it rings the rings around the photo go out like waves; during the talk one stays.
-    private func pulse(){
-        for (i,r) in rings.enumerated() {
-            r.layer.removeAllAnimations();r.layer.opacity=state=="live" && i==0 && !mini ? 1:0
-            guard !mini,["out","ring","in","link"].contains(state),!UIAccessibility.isReduceMotionEnabled else{continue}
-            let grow=CABasicAnimation(keyPath:"transform.scale");grow.fromValue=0.97;grow.toValue=1.24
-            let pale=CAKeyframeAnimation(keyPath:"opacity");pale.values=[0,1,0];pale.keyTimes=[0,0.25,1]
-            let g=CAAnimationGroup();g.animations=[grow,pale];g.duration=2.4;g.repeatCount = .infinity;g.timeOffset=Double(i)*1.2;g.timingFunction=CAMediaTimingFunction(name:.easeOut);g.isRemovedOnCompletion=false;r.layer.add(g,forKey:"pulse")
-        }
-    }
     @objc private func press(_ k:CallKey){UIImpactFeedbackGenerator(style:.light).impactOccurred();tap?(k.what)}
     @objc private func shrink(){tap?("mini")}
     @objc private func open(){if mini {tap?("open")}}
     func gestureRecognizer(_ g:UIGestureRecognizer,shouldReceive touch:UITouch)->Bool {mini}
     private func turn(_ yes:Bool){
-        mini=yes;pulse();small.isUserInteractionEnabled = !yes
+        mini=yes;small.isUserInteractionEnabled = !yes
         let go={
             self.frame=yes ? self.miniFrame:self.room;self.layer.cornerRadius=yes ? 26:0;self.layoutIfNeeded()
         }
