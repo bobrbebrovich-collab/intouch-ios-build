@@ -33,6 +33,11 @@ final class Look {
 }
 extension InTouchViewController {
     fileprivate func lookSoften(){bars?.soften()}
+    // A real press: whatever stands at this place of the screen gets it.
+    fileprivate func lookPress(_ w:UIWindow,_ x:CGFloat){
+        let hit=w.hitTest(CGPoint(x:x,y:w.safeAreaInsets.top+22),with:nil);guard let c=hit as? UIControl else{Look.notes += "PRESS \(Int(x)): no button, \(hit.map{String(describing:type(of:$0))} ?? "nothing")\n";return}
+        Look.notes += "PRESS \(Int(x)): \(c.accessibilityLabel ?? "-") \(c.isEnabled ? "on":"OFF")\n";if c.isEnabled {c.sendActions(for:.touchUpInside)}
+    }
     fileprivate func play(_ w:UIWindow){
         guard let chat=nativeChat else {DispatchQueue.main.asyncAfter(deadline:.now()+0.3){self.play(w)};return}
         DispatchQueue.main.async{Look.run(w)}
@@ -90,52 +95,42 @@ extension InTouchViewController {
         }
         if Look.part=="voice" {
             var tape:NativeVoiceRecorder?
-            step("H list",2.5){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
-            step("H rolled",1.5){js("look('roll',330)")}
-            step("H pull 0",1){js("look('two');look('pull',{to:'settings',way:-1})")}
-            for p in [5,30,50,80] {step("H pull \(p)",0.9){js("look('at',\(Double(p)/100))")}}
-            step("H given up",1.2){js("look('let',{done:false,ms:250});look('one')")}
-            step("H seen",1.2){SystemBars.ownVeil=false;SystemBars.seen=true;self.lookSoften();js("look('sys','messages');look('roll',330)")}
-            step("H seen pull 0",0.8){js("look('two');look('pull',{to:'settings',way:-1})")}
-            step("H seen pull 30",0.9){js("look('at',0.3)")}
-            step("H seen pull 60",0.9){js("look('at',0.6)")}
-            step("H seen given up",1){js("look('let',{done:false,ms:250});look('one')")}
-            step("H seen deep",1.2){js("look('sys','looks')")}
-            step("H seen back 0",0.8){js("look('pull',{to:'settings',way:1})")}
-            step("H seen back 50",1){js("look('at',0.5)")}
-            step("H seen let go",1){js("look('let',{done:true,ms:200});screenName='settings'")}
-            step("H veil",1.2){SystemBars.ownVeil=true;SystemBars.seen=false;self.lookSoften();js("look('sys','messages');look('roll',330)")}
-            step("H veil pull 0",0.8){js("look('two');look('pull',{to:'settings',way:-1})")}
-            step("H veil pull 30",0.9){js("look('at',0.3)")}
-            step("H veil pull 60",0.9){js("look('at',0.6)")}
-            step("H veil given up",1){js("look('let',{done:false,ms:250});look('one')")}
-            step("H veil deep",1.2){js("look('sys','looks')")}
-            step("H veil back 0",0.8){js("look('pull',{to:'settings',way:1})")}
-            step("H veil back 50",1){js("look('at',0.5)")}
-            step("H veil let go",1){js("look('let',{done:true,ms:200});screenName='settings'")}
-            step("H system again",1){SystemBars.ownVeil=false;SystemBars.seen=false;self.lookSoften();js("look('sys','messages');look('roll',330)")}
-            step("H tap",0.8,0.3){js("look('pull',{to:'contacts',way:1});look('let',{done:true,ms:380,curve:[0,0.12,0.3,0.48,0.62,0.74,0.83,0.9,0.95,0.98,1]});screenName='contacts'")}
-            step("H tapped",1){js("look('sys','contacts')")}
-            step("H settings",1){js("look('sys','settings')")}
-            step("H deeper",1.5){js("look('sys','looks')")}
-            step("H deep rolled",1.2){js("look('roll',330)")}
-            step("H back 0",1){js("look('pull',{to:'settings',way:1})")}
-            for p in [25,45,60,80] {step("H back \(p)",0.9){js("look('at',\(Double(p)/100))")}}
-            step("H let go",1){js("look('let',{done:true,ms:200});screenName='settings'")}
-            step("H home",1){js("look('sys','settings')")}
-            step("H light",1.5){js("post({type:'theme',dark:false});look('light');look('sys','messages')")}
-            step("H light rolled",1.5){js("look('roll',330)")}
-            step("H light seen",1.2){SystemBars.seen=true;self.lookSoften()}
-            step("H light veil",1.2){SystemBars.ownVeil=true;self.lookSoften()}
-            step("H light off",1){SystemBars.ownVeil=false;self.lookSoften();js("post({type:'theme',dark:true})")}
-            step("H gone",1){js("document.getElementById('sys').remove()")}
-            step("V chat",3){js("look('dark');look('voices')")}
-            step("V delete slow",5,0.2){js("it211Action('delete',2)")}
-            step("V deleted",1){}
-            step("V delete first",1.6){js("it211Action('delete',0)")}
-            step("V delete last",1.6){js("it211Action('delete',2)")}
-            step("V pink",2){js("look('extra',{mineWash:['#ff7ab8','#e0459b','#a030c0'],voiceTint:'#e0459b'});look('voices')")}
-            step("V pink light",2){js("look('light');publish()")}
+            step("B list",2.5){js("window.taps=[];window.it461=(w,i)=>taps.push(w+i);post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
+            step("B rolled",1.5){js("look('roll',330)")}
+            step("B press",0.6){self.lookPress(w,40);self.lookPress(w,w.bounds.width-38)}
+            step("B deeper",1){js("look('sys','looks')")}
+            step("B press back",0.6){self.lookPress(w,38)}
+            step("B pull back",0.8){js("look('pull',{to:'settings',way:1})")}
+            step("B pull half",0.8){js("look('at',0.5)")}
+            step("B stays",1){js("look('let',{done:false,ms:200})")}
+            step("B press again",0.6){self.lookPress(w,38)}
+            step("B leaves",1){js("look('pull',{to:'settings',way:1});look('at',0.6);look('let',{done:true,ms:200});screenName='settings'")}
+            step("B settings",1){js("look('sys','settings');look('roll',330)")}
+            step("B press right",0.6){self.lookPress(w,w.bounds.width-50)}
+            step("B turn",0.8){js("look('two');look('pull',{to:'messages',way:1})")}
+            step("B turn 30",0.9){js("look('at',0.3)")}
+            step("B turn 50",1.1){js("look('at',0.5)")}
+            step("B turn let go",3,0.25){js("look('let',{done:true,ms:300});look('one');screenName='messages'")}
+            step("B turned",1.2){js("look('sys','messages');look('roll',330)")}
+            step("B press turned",0.6){self.lookPress(w,40);self.lookPress(w,w.bounds.width-38)}
+            step("B taps",0.5){self.web.evaluateJavaScript("taps.join(' ')"){v,_ in Look.notes += "TAPS \(v ?? "none")\n"}}
+            step("C chat over the list",2.5){js("look('voices')")}
+            step("C pull",3){self.nativeChat?.lookSwipe((0..<70).map{CGFloat(min(200,$0*8))},0)}
+            step("C list",1.5){js("look('sys','messages');look('roll',330)")}
+            step("C light list",2){js("post({type:'theme',dark:false});look('light');look('sys','messages');look('roll',330)")}
+            step("C light chat",2.5){js("look('voices')")}
+            step("C light pull",3){self.nativeChat?.lookSwipe((0..<70).map{CGFloat(min(200,$0*8))},0)}
+            step("C light back",1.5){js("look('sys','messages');look('roll',330)")}
+            step("C light settings",1.5){js("look('sys','settings')")}
+            step("C dark",1.5){js("post({type:'theme',dark:true});look('dark');look('sys','messages')")}
+            step("V chat",2.5){js("document.getElementById('sys').remove();look('dark');look('voices')")}
+            step("V bar comes",2.2,0.2){self.nativeChat?.lookVoice(2)}
+            step("V bar",1){}
+            step("V bar goes",3,0.2){NativeVoicePlayer.shared.stop()}
+            step("V bar gone",1){}
+            step("V light",2){js("look('light');publish()")}
+            step("V light bar",1.5){self.nativeChat?.lookVoice(2)}
+            step("V light off",1){NativeVoicePlayer.shared.stop()}
             step("V real",1.6){NativeVoiceRecorder.pretend=false;Look.notes += "MIC \(AVAudioSession.sharedInstance().recordPermission.rawValue)\n";let r=NativeVoiceRecorder();Look.notes += "START \(r.start())\n";tape=r;for i in 1...20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)*0.05){_=r.level()}}}
             step("V real end",1){let v=tape?.finish(true);Look.notes += "TAPE \(v.map{"\($0.0.count) bytes \($0.1) s \($0.2) \($0.0.prefix(12).map{String(format:"%02x",$0)}.joined())"} ?? "none")\n";if let d=v?.0 {let k=NativeVoices.keep("data:audio/mp4;base64,"+d.base64EncodedString()),p=NativeVoices.file(k).flatMap{try? AVAudioPlayer(contentsOf:$0)};Look.notes += "PLAYS \(p?.duration ?? -1)\n"}}
             return

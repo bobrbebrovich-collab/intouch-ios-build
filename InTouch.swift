@@ -336,7 +336,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             return
         }
         if body["type"] as? String == "nativeChatPreview" {
-            if nativeChat == nil { pendingUnderlay = web.snapshotView(afterScreenUpdates:false) }
+            if nativeChat == nil { pendingUnderlay = pageSeen() }
             return
         }
         if body["type"] as? String == "nativeChat" { receiveNativeChat(body); return }
@@ -586,6 +586,11 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         }
     }
 
+    // The page as it is on the screen now. Blur and glass come out whole only in a picture of the whole window.
+    private func pageSeen()->UIView? {
+        guard let window=view.window,nativeChat?.viewIfLoaded?.superview==nil,retainedProfileChat==nil,presentedViewController==nil,web.transform.isIdentity,web.bounds.height>=view.bounds.height-1,view.convert(view.bounds,to:window)==window.bounds else{return web.snapshotView(afterScreenUpdates:false)}
+        return window.snapshotView(afterScreenUpdates:false) ?? web.snapshotView(afterScreenUpdates:false)
+    }
     private func receiveNativeChat(_ body: [String:Any]) {
         guard body["active"] as? Bool == true, let id = (body["id"] as? NSNumber)?.intValue else {
             nativeSuppressed = false
@@ -630,7 +635,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         let still=body["still"] as? Bool == true && !returningFromProfile
         if still,let list=savedListUnderlay {pendingUnderlay=list;savedListUnderlay=nil}
         // Opened by something other than a tap on a row: the page has not drawn its own chat yet, so this is still the screen before it.
-        if pendingUnderlay==nil && !returningFromProfile {pendingUnderlay=web.snapshotView(afterScreenUpdates:false)}
+        if pendingUnderlay==nil && !returningFromProfile {pendingUnderlay=pageSeen()}
         let profilePreview=returningFromProfile ? pendingUnderlay:nil
         let listPreview=returningFromProfile ? savedListUnderlay:pendingUnderlay;listPreview?.isHidden=false
         profileReturnPending=false;savedListUnderlay=nil
@@ -1424,7 +1429,7 @@ private final class NativeVoiceStrip:UIView {
     override init(frame:CGRect){
         super.init(frame:frame);glass.frame=bounds;glass.autoresizingMask=[.flexibleWidth,.flexibleHeight];glass.layer.cornerRadius=20;glass.clipsToBounds=true;addSubview(glass)
         name.font = .systemFont(ofSize:13.5,weight:.semibold);under.font = .systemFont(ofSize:11.5);for l in [name,under] {l.textAlignment = .center;glass.contentView.addSubview(l)}
-        pace.titleLabel?.font = .monospacedDigitSystemFont(ofSize:12,weight:.bold);pace.layer.cornerRadius=6;pace.layer.borderWidth=1.3
+        pace.titleLabel?.font = .monospacedDigitSystemFont(ofSize:14,weight:.semibold)
         off.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:15,weight:.medium)),for:.normal)
         for b in [go,pace,off] {glass.contentView.addSubview(b)};line.cornerRadius=1;glass.contentView.layer.addSublayer(line)
         go.addAction(UIAction{_ in let p=NativeVoicePlayer.shared;if !p.key.isEmpty {p.toggle(p.key)}},for:.touchUpInside)
@@ -1432,7 +1437,7 @@ private final class NativeVoiceStrip:UIView {
     }
     required init?(coder:NSCoder){nil}
     func paint(_ who:String,_ what:String,ink:UIColor,tint:UIColor){
-        name.text=who;under.text=what;name.textColor=ink;under.textColor=ink.withAlphaComponent(0.6);pace.setTitleColor(ink.withAlphaComponent(0.75),for:.normal);pace.layer.borderColor=ink.withAlphaComponent(0.35).cgColor;go.tintColor=ink;off.tintColor=ink
+        name.text=who;under.text=what;name.textColor=ink;under.textColor=ink.withAlphaComponent(0.6);pace.setTitleColor(ink,for:.normal);go.tintColor=ink;off.tintColor=ink
         CATransaction.begin();CATransaction.setDisableActions(true);line.backgroundColor=ink.withAlphaComponent(0.85).cgColor;CATransaction.commit()
         if !nativeLiquid(glass,radius:20) {glass.contentView.backgroundColor=tint}
     }
@@ -1444,7 +1449,7 @@ private final class NativeVoiceStrip:UIView {
     }
     override func layoutSubviews(){
         super.layoutSubviews();let w=bounds.width,h=bounds.height;go.frame=CGRect(x:2,y:0,width:46,height:h);off.frame=CGRect(x:w-46,y:0,width:44,height:h)
-        let z:CGFloat=pace.title(for:.normal)=="1.5x" ? 38:30;pace.frame=CGRect(x:w-50-z,y:h/2-10.5,width:z,height:21)
+        pace.frame=CGRect(x:w-88,y:0,width:42,height:h)
         name.frame=CGRect(x:96,y:4,width:max(0,w-192),height:17);under.frame=CGRect(x:96,y:20,width:max(0,w-192),height:15);beat()
     }
 }
@@ -1577,21 +1582,21 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         self.web=web;super.init()
         for v in [head,tabs] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;web.addSubview(v);v.alpha=0;v.isUserInteractionEnabled=false}
         for v in [still,veil,plates] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;head.addSubview(v)}
-        for x in [spare,now] {plates.addSubview(x)};spare.isHidden=true
+        for x in [spare,now] {plates.addSubview(x);x.left.go={[weak self] in self?.tap?("left",0)};x.right.go={[weak self] in self?.tap?("right",0)}};spare.isHidden=true
         // The system draws its blur around what stands in the bar. The real words and buttons come and go, so it is given words that are always there and are never seen.
         still.isUserInteractionEnabled=false;still.accessibilityElementsHidden=true
         for i in 0..<3 {let l=UILabel();l.text="InTouch InTouch";l.font = .systemFont(ofSize:17,weight:.semibold);l.textColor = .clear;l.textAlignment = .center;l.translatesAutoresizingMaskIntoConstraints=false;still.addSubview(l);words.append(l)
             NSLayoutConstraint.activate([l.widthAnchor.constraint(equalTo:still.widthAnchor,multiplier:1/3),l.heightAnchor.constraint(equalToConstant:44),l.bottomAnchor.constraint(equalTo:still.bottomAnchor),i==0 ? l.leadingAnchor.constraint(equalTo:still.leadingAnchor):l.leadingAnchor.constraint(equalTo:words[i-1].trailingAnchor)])}
         plates.laid={[weak self] in guard let self=self else{return};for x in [self.now,self.spare] {x.bounds=CGRect(x:0,y:0,width:self.plates.bounds.width,height:44);x.center=CGPoint(x:self.plates.bounds.midX,y:22)}}
         // The blur ends in nothing: no line where it stops.
-        let mask=UIView();fade.colors=[UIColor.black.cgColor,UIColor.black.cgColor,UIColor.clear.cgColor];fade.locations=[0,0.62,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
+        let mask=UIView();fade.colors=[1,1,0.72,0.3,0.07,0].map{UIColor(white:0,alpha:$0).cgColor};fade.locations=[0,0.62,0.74,0.86,0.95,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
         shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;self?.shade.frame=v.bounds;CATransaction.commit();self?.bare()}
         tabs.delegate=self
         NSLayoutConstraint.activate([
             head.leadingAnchor.constraint(equalTo:web.leadingAnchor),head.trailingAnchor.constraint(equalTo:web.trailingAnchor),head.topAnchor.constraint(equalTo:web.topAnchor),head.bottomAnchor.constraint(equalTo:plates.bottomAnchor),
             still.leadingAnchor.constraint(equalTo:head.leadingAnchor),still.trailingAnchor.constraint(equalTo:head.trailingAnchor),still.topAnchor.constraint(equalTo:head.topAnchor),still.bottomAnchor.constraint(equalTo:head.bottomAnchor),
             plates.leadingAnchor.constraint(equalTo:head.leadingAnchor),plates.trailingAnchor.constraint(equalTo:head.trailingAnchor),plates.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.topAnchor),plates.heightAnchor.constraint(equalToConstant:44),
-            veil.leadingAnchor.constraint(equalTo:head.leadingAnchor),veil.trailingAnchor.constraint(equalTo:head.trailingAnchor),veil.topAnchor.constraint(equalTo:head.topAnchor),veil.bottomAnchor.constraint(equalTo:head.bottomAnchor,constant:22),
+            veil.leadingAnchor.constraint(equalTo:head.leadingAnchor),veil.trailingAnchor.constraint(equalTo:head.trailingAnchor),veil.topAnchor.constraint(equalTo:head.topAnchor),veil.bottomAnchor.constraint(equalTo:head.bottomAnchor,constant:36),
             tabs.leadingAnchor.constraint(equalTo:web.leadingAnchor),tabs.trailingAnchor.constraint(equalTo:web.trailingAnchor),tabs.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.bottomAnchor,constant:-49),tabs.bottomAnchor.constraint(equalTo:host.bottomAnchor)
         ]);soften()
     }
@@ -1677,12 +1682,18 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         func pose(_ p:CGFloat){left.pose(p);right.pose(p);words.move(p)}
         func land(_ done:Bool){left.land(done);right.land(done);words.finish(done)}
     }
-    private struct Drag {var from:[String:Any],to:[String:Any],side:CGFloat?,tabsA:CGFloat,tabsB:CGFloat,ending=false}
+    private struct Drag {var from:[String:Any],to:[String:Any],side:CGFloat?,tabsA:CGFloat,tabsB:CGFloat,ending=false,past=false}
     private var pull:Drag?,later:[String:Any]?
     private func pose(_ p:CGFloat){
         guard let d=pull else{return};let span=plates.bounds.width
         if let side=d.side {now.transform=CGAffineTransform(translationX:-side*p*span,y:0);spare.transform=CGAffineTransform(translationX:side*(1-p)*span,y:0)} else {now.pose(p)}
+        if d.side != nil,!d.ending,(p>0.4) != d.past {pull?.past=p>0.4;light(p>0.4 ? d.to:d.from)}
         if d.tabsA != d.tabsB {let on=d.tabsA+(d.tabsB-d.tabsA)*p;tabs.alpha=on;tabs.transform=CGAffineTransform(translationX:0,y:70*(1-on))}
+    }
+    // The section is lit as soon as it is clear where the page goes, not when it has come there.
+    private func light(_ v:[String:Any]){
+        guard let at=(v["at"] as? NSNumber)?.intValue,let items=tabs.items,items.indices.contains(at),tabs.selectedItem !== items[at] else{return}
+        UIView.animate(withDuration:0.28,delay:0,usingSpringWithDamping:0.9,initialSpringVelocity:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.tabs.selectedItem=items[at];self.tabs.layoutIfNeeded()})
     }
     // The page is being turned by a finger: the header is as far as the finger is, and stays the old one when the page goes back.
     func drag(_ v:[String:Any]){
@@ -1699,6 +1710,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         guard pull != nil else{return}
         if phase=="end" {
             let done=v["done"] as? Bool == true,ms=(v["ms"] as? NSNumber)?.doubleValue ?? 0;pull?.ending=true
+            if let d=pull,d.side != nil {light(done ? d.to:d.from)}
             if ms<20 || UIAccessibility.isReduceMotionEnabled {settle(done);return}
             glide(v["curve"] as? [Double] ?? [],ms,done)
         } else if pull?.ending==false {pose(p)}
@@ -1772,7 +1784,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     func tabBar(_ tabBar:UITabBar,didSelect item:UITabBarItem){tap?("tab",item.tag)}
     // The system itself softens what goes under the header: the whole page at once and in one place, whichever lists are being turned on it.
     // 0: the system's edge of the page; 1: a blur of our own, always the same.
-    static var ownVeil=false,seen=false
+    static var ownVeil=true,seen=false
     private var tie:UIInteraction?,words:[UILabel]=[]
     func soften(){
         #if compiler(>=6.2)
@@ -1791,7 +1803,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         for v in veil.subviews.dropFirst() where v !== veil.contentView {v.isHidden=true}
         if shade.superlayer==nil {veil.contentView.layer.addSublayer(shade)}
         let ground=veil.traitCollection.userInterfaceStyle == .dark ? UIColor.black:.white
-        CATransaction.begin();CATransaction.setDisableActions(true);shade.colors=[0.62,0.5,0].map{ground.withAlphaComponent($0).cgColor};shade.locations=[0,0.55,1];CATransaction.commit()
+        CATransaction.begin();CATransaction.setDisableActions(true);shade.colors=[0.74,0.68,0.52,0.3].map{ground.withAlphaComponent($0).cgColor};shade.locations=[0,0.4,0.7,1];CATransaction.commit()
     }
 }
 private extension UIColor {
@@ -3274,18 +3286,18 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if key == stripKey {strip?.beat();return}
         stripKey=key
         if key.isEmpty {
-            let old=strip;strip=nil;stripRoom=0;UIView.animate(withDuration:0.26,delay:0,options:[.curveEaseIn,.beginFromCurrentState],animations:{old?.alpha=0;old?.transform=CGAffineTransform(translationX:0,y:-14).scaledBy(x:0.94,y:0.94)}){_ in old?.removeFromSuperview()}
+            let old=strip;strip=nil;stripRoom=0;UIView.animate(withDuration:0.34,delay:0,options:[.curveEaseIn,.beginFromCurrentState],animations:{if let o=old {o.transform=CGAffineTransform(translationX:0,y:-(o.center.y+30))}}){_ in old?.removeFromSuperview()}
         } else {
             let fresh=strip==nil,bar=strip ?? NativeVoiceStrip(frame:CGRect(x:0,y:0,width:view.bounds.width-24,height:40)),m=rows.first{$0.voice==key}
             if fresh {
-                bar.translatesAutoresizingMaskIntoConstraints=false;view.insertSubview(bar,aboveSubview:header);strip=bar;stripRoom=48
+                bar.translatesAutoresizingMaskIntoConstraints=false;view.insertSubview(bar,belowSubview:header);strip=bar;stripRoom=48
                 NSLayoutConstraint.activate([bar.leadingAnchor.constraint(equalTo:view.leadingAnchor,constant:12),bar.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-12),bar.topAnchor.constraint(equalTo:crest.bottomAnchor,constant:8),bar.heightAnchor.constraint(equalToConstant:40)])
             }
             if let m=m,m.fresh {action?("heard",m.index)}
             let mine=latestPayload["selfName"] as? String ?? "";bar.paint(m?.mine==true && !mine.isEmpty ? mine:m?.author.isEmpty==false ? m!.author:(name.text ?? ""),word("voice","Voice message"),ink:ink,tint:glassTint);bar.beat()
             if fresh {
-                UIView.performWithoutAnimation{view.layoutIfNeeded();bar.alpha=0;bar.transform=CGAffineTransform(translationX:0,y:-14).scaledBy(x:0.94,y:0.94)}
-                UIView.animate(withDuration:0.4,delay:0,usingSpringWithDamping:0.86,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{bar.alpha=1;bar.transform = .identity})
+                UIView.performWithoutAnimation{view.layoutIfNeeded();bar.transform=CGAffineTransform(translationX:0,y:-(bar.center.y+30))}
+                UIView.animate(withDuration:0.4,delay:0,usingSpringWithDamping:0.86,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{bar.transform = .identity})
             }
         }
         updateBottomInset();UIView.animate(withDuration:0.3,delay:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:{self.paintDate()})
@@ -3296,7 +3308,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let mic=nothingTyped && !recLocked,empty=mic && recorder==nil,sign=mic ? Self.micSign:Self.planeSign,other=sendMic != mic;sendMic=mic
         sendButton.accessibilityLabel=mic ? word("voice","Voice message"):nil
         placeholder.isHidden = !(input.text ?? "").isEmpty
-        let glyph:UIColor=empty ? (darkMode ? UIColor(white:0.66,alpha:1):.black):.white,plate:UIColor=empty ? glassTint:accent
+        let glyph:UIColor=empty ? (darkMode ? .white:.black):.white,plate:UIColor=empty ? glassTint:accent
         let changed=sendLit != !empty,soft=(changed || other) && hasApplied && view.window != nil && !UIAccessibility.isReduceMotionEnabled
         sendLit = !empty
         guard glassViews.count>4 else{sendGlyph.tintColor=glyph;sendGlyph.image=sign;return}
