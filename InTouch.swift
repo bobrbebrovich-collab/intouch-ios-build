@@ -570,7 +570,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     private let tones=Tones()
     private lazy var pads:SwitchPads={
         let p=SwitchPads();p.say={[weak self] name,k,on in let t=(try? JSONSerialization.data(withJSONObject:[k])).flatMap{String(data:$0,encoding:.utf8)} ?? "[\"\"]";self?.web.evaluateJavaScript("window.\(name)&&\(name)(\(t)[0],\(on));0",completionHandler:nil)}
-        p.painted={[weak self] run in self?.whenWebPainted(run)};return p
+        p.melts={[weak self] in self?.melting?.superview != nil};p.painted={[weak self] run in self?.whenWebPainted(run)};return p
     }()
     // A switch under the finger first goes over, then the colours follow. It is not in the picture: it lies above and stays alive.
     private func melt(_ at:[Double]?=nil,dark:Bool?=nil){if pads.live {DispatchQueue.main.asyncAfter(deadline:.now()+0.16){[weak self] in self?.melted(at,dark)}} else {melted(at,dark)}}
@@ -4580,12 +4580,19 @@ private final class NativeReplyMark:UIView {
 // The page draws a switch at rest; over it lies the system's own, unseen until it is touched. So the finger always holds the real one,
 // with everything the system does to it: the glass, the pull, the knock.
 final class SwitchPads:UIView,UIGestureRecognizerDelegate {
-    var say:((String,String,Bool)->Void)?,painted:((@escaping()->Void)->Void)?
+    var say:((String,String,Bool)->Void)?,painted:((@escaping()->Void)->Void)?,melts:(()->Bool)?
     final class Pad:UISwitch {let plate=UIView();var key="",held=false,gone=false,off=false,was=false,turn=0;weak var press:UIGestureRecognizer?;weak var pull:UIGestureRecognizer?}
     private(set) var pads:[String:Pad]=[:];private weak var list:UIScrollView?;private var from:CGFloat=0;private weak var web:UIView?
     static let rest:CGFloat=0.011
     var live:Bool {pads.values.contains{$0.held && !$0.off}}
-    func dress(_ dark:Bool){for s in pads.values {s.overrideUserInterfaceStyle=dark ? .dark:.light}}
+    // The one under the finger changes its colours as slowly as the page beneath it, else its track is lost on the old ground.
+    func dress(_ dark:Bool){
+        for s in pads.values {
+            let style:UIUserInterfaceStyle=dark ? .dark:.light;guard s.overrideUserInterfaceStyle != style else{continue}
+            if s.held,!UIAccessibility.isReduceMotionEnabled {let t=CATransition();t.type = .fade;t.duration=0.25;t.timingFunction=CAMediaTimingFunction(name:.easeInEaseOut);s.layer.add(t,forKey:"dress")}
+            s.overrideUserInterfaceStyle=style
+        }
+    }
     override init(frame:CGRect){super.init(frame:frame);backgroundColor = .clear;accessibilityElementsHidden=true}
     required init?(coder:NSCoder){fatalError()}
     override func hitTest(_ p:CGPoint,with e:UIEvent?)->UIView?{let v=super.hitTest(p,with:e);return v===self ? nil:v}
@@ -4629,10 +4636,11 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
         else if g.state != .changed {settle(s)}
     }
     // The glass has become a white plate again: the page's picture takes its place.
-    private func settle(_ s:Pad){
+    private func settle(_ s:Pad,_ wait:Double=0.75){
         s.turn += 1;let turn=s.turn
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.75){[weak self,weak s] in
+        DispatchQueue.main.asyncAfter(deadline:.now()+wait){[weak self,weak s] in
             guard let self=self,let s=s,s.turn==turn,s.held else{return}
+            if self.melts?()==true {self.settle(s,0.1);return}
             s.plate.isHidden=false;self.say?("it478Hold",s.key,false)
             (self.painted ?? {$0()}){[weak self,weak s] in guard let s=s,s.turn==turn else{return};s.held=false;s.off=false;s.alpha=Self.rest;s.plate.isHidden=true;s.isHidden=false;if s.gone {self?.drop(s)}}
         }

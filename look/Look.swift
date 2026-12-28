@@ -104,6 +104,7 @@ extension InTouchViewController {
             step("S drag",2.4){let p=at("b");Finger.draw([p,CGPoint(x:p.x+8,y:p.y),CGPoint(x:p.x+16,y:p.y),CGPoint(x:p.x+24,y:p.y)],0.8)};step("S dragged",0.5){tell("dragged")}
             step("S theme",2.4){js("window.flip=1");Finger.tap(at("a"),0.09)};step("S themed",0.5){tell("themed")}
             step("S theme slow",7,0.15){Finger.tap(at("a"),0.09)};step("S themed slow",0.5){tell("themed slow")}
+            step("S theme light",2.5){Finger.tap(at("a"),0.09)};step("S theme dark",2.5){Finger.tap(at("a"),0.09)};step("S themed dark",0.5){tell("themed dark")}
             step("S scroll",2.4){let p=at("b");Finger.draw((0...12).map{CGPoint(x:p.x,y:p.y-CGFloat($0)*12)},0.25)};step("S scrolled",0.6){tell("scrolled")}
             step("S sound",1){Look.notes += "FINGER \(Finger.word)\n"}
             return
