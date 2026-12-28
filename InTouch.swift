@@ -1135,7 +1135,7 @@ private struct NativeBubbleLayout {
             bw=min(maxBubble,max(42,inline ? tw+6+timeW+side*2:max(tw,timeW)+side*2))
             if quoteH>0 {bw=max(bw,min(maxBubble,least));qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
             tr=CGRect(x:side,y:(m.fwd.isEmpty ? 6:8)+quoteH,width:min(tw,bw-side*2),height:h)
-            mr=CGRect(x:bw-(m.fwd.isEmpty ? 10:13)-timeW,y:inline ? tr.maxY-16:tr.maxY+3,width:timeW,height:16)
+            mr=CGRect(x:bw-(m.fwd.isEmpty ? 10:11)-timeW,y:inline ? tr.maxY-16:tr.maxY+3,width:timeW,height:16)
             bh=max(tr.maxY,mr.maxY)+6
         }
         // Tight inside a run, a wider step between authors.
