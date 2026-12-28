@@ -2109,7 +2109,7 @@ private final class NativeSoundCell:NativeRowCell {
 }
 private final class NativeShelf:UICollectionView,UICollectionViewDataSource,UICollectionViewDelegateFlowLayout {
     struct Item {let m:NativeMessage,n:Int;var key:String {n==0 ? m.key:m.key+"#\(n)"}}
-    private(set) var list:[Item]=[],kind=0
+    private(set) var list:[Item]=[],kind = -1
     var tapped:((Item,NativeShelfCell,CGPoint)->Void)?,want:((Int)->Void)?,choices:((Item)->UIMenu?)?,paper=UIColor.black
     private let flow=UICollectionViewFlowLayout(),kinds:[Int:NativeShelfCell.Type]=[0:NativePhotoCell.self,1:NativePaperCell.self,3:NativeLinkCell.self,4:NativeSoundCell.self]
     init(){
@@ -2132,7 +2132,7 @@ private final class NativeShelf:UICollectionView,UICollectionViewDataSource,UICo
     func collectionView(_ c:UICollectionView,layout l:UICollectionViewLayout,sizeForItemAt i:IndexPath)->CGSize {
         let w=bounds.width;if kind==3 {let m=list[i.item];return CGSize(width:w,height:m.m.links[m.n][2].isEmpty ? 66:78)};if kind==4 {return CGSize(width:w,height:66)}
         let n=max(3,(w/135).rounded(.down));if kind==1 {return CGSize(width:((w-16-6*(n-1))/n).rounded(.down),height:156)}
-        let s=((w-2*(n-1))/n*3).rounded(.down)/3;return CGSize(width:s,height:s)
+        let s=((w-2*(n-1))/n*3).rounded(.down)/3-0.001;return CGSize(width:s,height:s)
     }
     func collectionView(_ c:UICollectionView,cellForItemAt i:IndexPath)->UICollectionViewCell {
         let cell=c.dequeueReusableCell(withReuseIdentifier:"\(kind)",for:i) as! NativeShelfCell,m=list[i.item]
