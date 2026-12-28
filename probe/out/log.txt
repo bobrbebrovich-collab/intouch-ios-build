@@ -1,2 +1,105 @@
 Xcode 26.3
 Build version 17C529
+bar 0
+Bar 0 0 402 44 
+ _UIBarBackground 0 -10 402 54 
+ NavigationBarContentView 0 0 402 54 
+  NavigationBarTransitionContainer 0 0 402 54 
+   HostedViewContainer 0 0 402 54 
+   UIView 0 0 402 54 
+   NavigationBarPlatterContainer 0 0 402 54 
+    PlatterView 16 0 44 44 
+     AnimationView 16 0 44 44 
+      AnimationView 16 0 44 44 
+       AnimationView 13 -2 48 48 
+        AnimationView 16 0 44 44 
+         PlatterContentView 16 0 44 44 
+    PlatterView 284 0 101 44 
+     AnimationView 284 0 101 44 
+      AnimationView 284 0 101 44 
+       AnimationView 279 -2 111 48 
+        AnimationView 284 0 101 44 
+         PlatterContentView 284 0 101 44 
+ _UIPointerInteractionAssistantEffectContainerView 0 0 0 0 
+hit 20: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 38: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 60: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 200: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 300: _UIButtonBarButton (288.3333333333333, 4.000000000000001, 39.666666666666686, 36.0)
+hit 330: _UIButtonBarButton (288.3333333333333, 4.000000000000001, 39.666666666666686, 36.0)
+hit 360: _UIButtonBarButton (344.0, 4.000000000000001, 38.0, 36.0)
+hit 380: _UIButtonBarButton (344.0, 4.000000000000001, 38.0, 36.0)
+bar 1
+hit 20: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 38: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 60: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 200: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 300: _UIButtonBarButton (286.0, 4.000000000000001, 40.0, 36.0)
+hit 330: _UIButtonBarButton (286.0, 4.000000000000001, 40.0, 36.0)
+hit 360: _UIButtonBarButton (342.0, 4.000000000000001, 40.0, 36.0)
+hit 380: _UIButtonBarButton (342.0, 4.000000000000001, 40.0, 36.0)
+bar 2
+hit 20: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 38: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 60: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 200: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 300: _UIButtonBarButton (294.0, 4.000000000000001, 36.0, 36.0)
+hit 330: _UIButtonBarButton (294.0, 4.000000000000001, 36.0, 36.0)
+hit 360: _UIButtonBarButton (346.0, 4.000000000000001, 36.0, 36.0)
+hit 380: _UIButtonBarButton (346.0, 4.000000000000001, 36.0, 36.0)
+bar 3
+Bar 0 0 402 44 
+ _UIBarBackground 0 -10 402 54 
+ NavigationBarContentView 0 0 402 54 
+  NavigationBarTransitionContainer 0 0 402 54 
+   HostedViewContainer 0 0 402 54 
+   UIView 0 0 402 54 
+   NavigationBarPlatterContainer 0 0 402 54 
+    PlatterView 16 0 44 44 
+     AnimationView 16 0 44 44 
+      AnimationView 16 0 44 44 
+       AnimationView 13 -2 48 48 
+        AnimationView 16 0 44 44 
+         PlatterContentView 16 0 44 44 
+    PlatterView 294 0 92 44 
+     AnimationView 294 0 92 44 
+      AnimationView 294 0 92 44 
+       AnimationView 289 -2 100 48 
+        AnimationView 294 0 92 44 
+         PlatterContentView 294 0 92 44 
+ _UIPointerInteractionAssistantEffectContainerView 0 0 0 0 
+hit 20: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 38: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 60: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 200: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 300: UIButton (298.0, 4.000000000000001, 42.0, 36.0)
+hit 330: UIButton (298.0, 4.000000000000001, 42.0, 36.0)
+hit 360: UIButton (340.0, 4.000000000000001, 42.0, 36.0)
+hit 380: UIButton (340.0, 4.000000000000001, 42.0, 36.0)
+bar 4
+hit 20: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 38: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 60: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 200: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 300: _UIButtonBarButton (302.3333333333333, 4.000000000000001, 79.66666666666669, 36.0)
+hit 330: _UIButtonBarButton (302.3333333333333, 4.000000000000001, 79.66666666666669, 36.0)
+hit 360: _UIButtonBarButton (302.3333333333333, 4.000000000000001, 79.66666666666669, 36.0)
+hit 380: _UIButtonBarButton (302.3333333333333, 4.000000000000001, 79.66666666666669, 36.0)
+bar 5
+hit 20: _UIButtonBarButton (20.000000000000007, 4.000000000000001, 90.66666666666669, 36.0)
+hit 38: _UIButtonBarButton (20.000000000000007, 4.000000000000001, 90.66666666666669, 36.0)
+hit 60: _UIButtonBarButton (20.000000000000007, 4.000000000000001, 90.66666666666669, 36.0)
+hit 200: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 300: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 330: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 360: _UIButtonBarButton (346.0, 4.000000000000001, 36.0, 36.0)
+hit 380: _UIButtonBarButton (346.0, 4.000000000000001, 36.0, 36.0)
+bar 6
+hit 20: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 38: _UIButtonBarButton (20.0, 4.000000000000001, 36.0, 36.0)
+hit 60: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 200: NavigationBarContentView (0.0, 0.0, 402.0, 54.0)
+hit 300: _UIButtonBarButton (288.3333333333333, 4.000000000000001, 39.666666666666686, 36.0)
+hit 330: _UIButtonBarButton (288.3333333333333, 4.000000000000001, 39.666666666666686, 36.0)
+hit 360: ItemWrapperView (344.0, 4.000000000000001, 38.0, 36.0)
+hit 380: ItemWrapperView (344.0, 4.000000000000001, 38.0, 36.0)
