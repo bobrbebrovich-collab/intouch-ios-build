@@ -2,23 +2,34 @@
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
 Device already booted, nothing to do.
 
+09:19:44
 Recording started
-02:31:08
-com.intouch.look: 21731
-B list: 2.57 s, main thread 1.04 s
-B one: 1.69 s, main thread 0.37 s
-B two: 1.67 s, main thread 0.13 s
-B three: 1.66 s, main thread 0.14 s
-B four: 1.67 s, main thread 0.14 s
-B five: 1.67 s, main thread 0.20 s
-B six: 1.67 s, main thread 0.07 s
-B top page: 2.06 s, main thread 0.26 s
-TOP page hit TopStrip
-B top page tap: 2.12 s, main thread 0.15 s
-TOP page [1,0]
-B top page after: 1.02 s, main thread 0.02 s
+com.intouch.look: 20688
+S list: 2.51 s, main thread 0.57 s
+WEB [[311.15625,152,70.84375,31],[311.15625,212,70.84375,31]] APP (61.0, 28.0) (63.0, 28.0)
+S both: 2.07 s, main thread 0.08 s
+S web on: 1.53 s, main thread 0.01 s
+S app slow: 5.24 s, main thread 0.01 s
+S app back slow: 6.38 s, main thread 0.01 s
+S app real: 1.58 s, main thread 0.01 s
+S held: 2.07 s, main thread 0.00 s
+S held over slow: 5.22 s, main thread 0.01 s
+S let go slow: 4.18 s, main thread 0.00 s
+TREE UISwitch (220.0, 152.0, 63.0, 28.0) g["UITapGestureRecognizer"]
+ UISwitchModernVisualElement (0.0, 0.0, 63.0, 28.0) g["UILongPressGestureRecognizer", "UIPanGestureRecognizer"]
+  UIView (0.0, 0.0, 63.0, 28.0) g[]
+  UIView (0.0, 0.0, 63.0, 28.0) g[]
+   UIImageView (-567.0, 0.0, 630.0, 31.0) g[]
+   UIView (0.0, 0.0, 63.0, 28.0) g[]
+    UIImageView (48.0, 14.0, 0.0, 0.0) g[]
+    UIImageView (15.0, 14.0, 0.0, 0.0) g[]
+  _UILiquidLensView (2.0, 2.0, 37.0, 24.0) g[]
+   UIView (0.0, 0.0, 37.0, 24.0) g[]
+    UIView (0.0, 0.0, 37.0, 24.0) g[]
+S tree: 0.53 s, main thread 0.02 s
+S light: 1.55 s, main thread 0.07 s
 DONE
-21731	0	UIKitApplication:com.intouch.look[548a][rb-legacy]
+20688	0	UIKitApplication:com.intouch.look[a24f][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -26,10 +37,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 2728
-drwxr-xr-x  6 runner  staff      192 Dec 28 02:31 .
-drwxr-xr-x  9 runner  staff      288 Dec 28 02:17 ..
--rw-r--r--  1 runner  staff     9864 Dec 28 02:17 devices.txt
--rw-r--r--  1 runner  staff  1022097 Dec 28 02:31 final.mov
--rw-r--r--@ 1 runner  staff   355607 Dec 28 02:31 final.png
--rw-r--r--  1 runner  staff      832 Dec 28 02:31 log.txt
+total 2056
+drwxr-xr-x  6 runner  staff     192 Dec 28 09:21 .
+drwxr-xr-x  9 runner  staff     288 Dec 28 09:02 ..
+-rw-r--r--  1 runner  staff    9864 Dec 28 09:02 devices.txt
+-rw-r--r--  1 runner  staff  790049 Dec 28 09:21 final.mov
+-rw-r--r--@ 1 runner  staff  243507 Dec 28 09:21 final.png
+-rw-r--r--  1 runner  staff    1483 Dec 28 09:21 log.txt
