@@ -985,13 +985,13 @@ private final class NativeCrest:UIControl {
     }}
 }
 private struct NativeMessage {
-    let index:Int, text:String,time:String,date:String,day:String,photo:String,quote:String,quoteImage:String,system:String,author:String
+    let index:Int, key:String,text:String,time:String,date:String,day:String,photo:String,quote:String,quoteImage:String,system:String,author:String
     let voice:String,wave:String,secs:Double,call:String,callSub:String,callMiss:Bool
     let file:String,fileKey:String,fileSub:String,fileSt:String,fileP:Double
     let mine:Bool,read:Bool,quoteOwn:Bool,fresh:Bool
     func parted(from before:NativeMessage)->Bool {date != before.date}
     init(_ d:[String:Any]) {
-        file=d["file"] as? String ?? "";fileKey=d["fileKey"] as? String ?? "";fileSub=d["fileSub"] as? String ?? "";fileSt=d["fileSt"] as? String ?? "";fileP=(d["fileP"] as? NSNumber)?.doubleValue ?? 0
+        key=d["key"] as? String ?? "";file=d["file"] as? String ?? "";fileKey=d["fileKey"] as? String ?? "";fileSub=d["fileSub"] as? String ?? "";fileSt=d["fileSt"] as? String ?? "";fileP=(d["fileP"] as? NSNumber)?.doubleValue ?? 0
         call=d["call"] as? String ?? "";callSub=d["callSub"] as? String ?? "";callMiss=d["callMiss"] as? Bool ?? false
         quoteOwn=d["quoteOwn"] as? Bool ?? false;fresh=d["fresh"] as? Bool ?? false;voice=NativeVoices.keep(d["voice"] as? String ?? "");wave=d["wave"] as? String ?? "";secs=(d["secs"] as? NSNumber)?.doubleValue ?? 0
         index=(d["i"] as? NSNumber)?.intValue ?? 0; text=d["text"] as? String ?? ""; time=d["time"] as? String ?? ""
@@ -2776,6 +2776,126 @@ private final class LiveWallpaperView:UIView {
         if slow>=12,Self.quality>0.5 {slow=0;Self.quality*=0.8;setNeedsLayout()}
     }
 }
+// A held message: everything behind it goes soft, it comes forward and its choices always stand under it.
+private final class NativeHeld:UIView {
+    struct Choice {let title:String,sign:String,red:Bool,quick:Bool,go:()->Void}
+    private final class Line:UIView {
+        let choice:Choice,ground=UIView(),words=UILabel(),sign=UIImageView(),rule=UIView()
+        var pick:(()->Void)?
+        init(_ c:Choice,_ ink:UIColor,_ modern:Bool){
+            choice=c;super.init(frame:.zero)
+            let tone:UIColor=c.red ? .systemRed:ink
+            words.text=c.title;words.font = .systemFont(ofSize:17);words.textColor=tone
+            sign.image=UIImage(systemName:c.sign,withConfiguration:UIImage.SymbolConfiguration(pointSize:17,weight:.regular));sign.tintColor=tone;sign.contentMode = .center
+            ground.backgroundColor=ink.withAlphaComponent(0.1);ground.alpha=0;ground.layer.cornerRadius=modern ? 17:0;ground.layer.cornerCurve = .continuous
+            rule.backgroundColor=ink.withAlphaComponent(0.13);rule.isHidden=true
+            for v in [ground,words,sign,rule] {addSubview(v)}
+            isAccessibilityElement=true;accessibilityLabel=c.title;accessibilityTraits = .button
+        }
+        required init?(coder:NSCoder){fatalError()}
+        override func accessibilityActivate()->Bool {pick?();return true}
+    }
+    static let row:CGFloat=44
+    private let soft=UIVisualEffectView(effect:nil),shade=UIView(),plate=UIVisualEffectView(effect:nil),body=UIView(),picture:UIImageView
+    private let dark:Bool,mine:Bool,modern:Bool,pad:CGFloat
+    private var lines:[Line]=[],over:Line?,from=CGRect.zero,leaving=false,start:CGPoint?,moved=false
+    private let tick=UISelectionFeedbackGenerator()
+    var home:(()->CGRect?)?,gone:(()->Void)?
+    // `from` is the place of the picture, `edge` the side of the bubble the choices keep to, `room` what may be used of the screen.
+    init(frame:CGRect,picture image:UIImage,from f:CGRect,edge:(CGFloat,CGFloat),low:CGFloat,room:CGRect,dark d:Bool,mine m:Bool,ink:UIColor,choices:[Choice]){
+        dark=d;mine=m;picture=UIImageView(image:image);from=f
+        if #available(iOS 26.0,*) {modern=true} else {modern=false}
+        pad=modern ? 9:0
+        super.init(frame:frame);autoresizingMask=[.flexibleWidth,.flexibleHeight];accessibilityViewIsModal=true
+        overrideUserInterfaceStyle=d ? .dark:.light
+        shade.backgroundColor=d ? .black:UIColor(red:0.05,green:0.09,blue:0.15,alpha:1);shade.alpha=0
+        for v in [soft,shade] {v.frame=bounds;v.autoresizingMask=[.flexibleWidth,.flexibleHeight];v.isUserInteractionEnabled=false;addSubview(v)}
+        picture.frame=f;addSubview(picture)
+        for c in choices {let l=Line(c,ink,modern);l.pick={[weak self,weak l] in if let l=l {self?.choose(l)}};lines.append(l);body.addSubview(l)}
+        var wide:CGFloat=0;for l in lines {wide=max(wide,l.words.intrinsicContentSize.width)}
+        wide=min(frame.width-24,max(214,ceil(wide)+92))
+        let tall=CGFloat(lines.count)*Self.row+pad*2
+        // Both fit; of a very tall message its end is seen.
+        let gap:CGFloat=8;var to=f
+        let under=low+gap+tall-room.maxY
+        if under>0 {to.origin.y -= under}
+        if to.minY<room.minY {to.origin.y=min(room.minY,f.minY-max(0,under))}
+        let top=low+(to.minY-f.minY)+gap
+        let left=max(12,min(frame.width-12-wide,m ? edge.1-wide:edge.0))
+        landing=to
+        plate.bounds=CGRect(x:0,y:0,width:wide,height:tall);plate.layer.anchorPoint=CGPoint(x:m ? 0.88:0.12,y:0);plate.layer.position=CGPoint(x:left+wide*(m ? 0.88:0.12),y:top)
+        plate.clipsToBounds = !modern;if !modern {plate.layer.cornerRadius=14;plate.layer.cornerCurve = .continuous}
+        body.frame=plate.bounds;plate.contentView.addSubview(body);addSubview(plate)
+        for (i,l) in lines.enumerated() {
+            l.frame=CGRect(x:0,y:pad+CGFloat(i)*Self.row,width:wide,height:Self.row);l.ground.frame=modern ? l.bounds.insetBy(dx:8,dy:1):l.bounds
+            let sign:CGFloat=modern ? 20:wide-42
+            l.sign.frame=CGRect(x:sign,y:0,width:26,height:Self.row);l.words.frame=CGRect(x:modern ? 58:16,y:0,width:wide-74,height:Self.row)
+            l.rule.frame=CGRect(x:0,y:Self.row-0.5,width:wide,height:0.5);l.rule.isHidden=modern || i==lines.count-1
+        }
+        let touch=UILongPressGestureRecognizer(target:self,action:#selector(touched(_:)));touch.minimumPressDuration=0;touch.allowableMovement=10000;addGestureRecognizer(touch)
+    }
+    required init?(coder:NSCoder){fatalError()}
+    private var landing=CGRect.zero
+    private var glass:UIVisualEffect {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0,*) {return UIGlassEffect(style:.regular)}
+        #endif
+        return UIBlurEffect(style:dark ? .systemMaterialDark:.systemMaterialLight)
+    }
+    func open(){
+        #if compiler(>=6.2)
+        if #available(iOS 26.0,*) {plate.cornerConfiguration = .corners(radius:.fixed(26))}
+        #endif
+        let blur=UIBlurEffect(style:dark ? .systemUltraThinMaterialDark:.systemUltraThinMaterialLight)
+        if UIAccessibility.isReduceMotionEnabled {soft.effect=blur;shade.alpha=dark ? 0.2:0.06;plate.effect=glass;picture.frame=landing;return}
+        body.alpha=0;plate.transform=CGAffineTransform(scaleX:0.3,y:0.3)
+        UIView.animate(withDuration:0.24,delay:0,options:[.curveEaseOut,.allowUserInteraction]){self.soft.effect=blur;self.shade.alpha=self.dark ? 0.2:0.06;self.body.alpha=1}
+        UIView.animate(withDuration:0.42,delay:0,usingSpringWithDamping:0.78,initialSpringVelocity:0.4,options:[.allowUserInteraction,.beginFromCurrentState]){self.plate.effect=self.glass;self.plate.transform = .identity}
+        let far=abs(landing.minY-from.minY)
+        picture.transform=CGAffineTransform(scaleX:0.97,y:0.97)
+        UIView.animate(withDuration:far>1 ? 0.44:0.36,delay:0,usingSpringWithDamping:far>1 ? 0.86:0.6,initialSpringVelocity:0,options:[.allowUserInteraction]){self.picture.transform = .identity;self.picture.center=CGPoint(x:self.landing.midX,y:self.landing.midY)}
+    }
+    // Everything goes back where it came from. A message that is no longer there simply fades.
+    func close(_ then:(()->Void)?=nil){
+        guard !leaving else{return};leaving=true;isUserInteractionEnabled=false
+        let back=home?(),done={self.gone?();self.removeFromSuperview();then?()}
+        if UIAccessibility.isReduceMotionEnabled {done();return}
+        UIView.animate(withDuration:0.22,delay:0,options:[.curveEaseInOut],animations:{
+            self.soft.effect=nil;self.shade.alpha=0;self.body.alpha=0;self.plate.effect=nil;self.plate.transform=CGAffineTransform(scaleX:0.35,y:0.35)
+            self.picture.transform = .identity
+            if let r=back {self.picture.center=CGPoint(x:r.midX,y:r.midY)} else {self.picture.alpha=0}
+        },completion:{_ in done()})
+    }
+    override func accessibilityPerformEscape()->Bool {close();return true}
+    private func line(_ p:CGPoint)->Line? {lines.first{$0.bounds.insetBy(dx:0,dy:0).contains($0.convert(p,from:self))}}
+    private func light(_ l:Line?,_ knock:Bool){
+        guard l !== over else{return};let old=over;over=l
+        if knock && l != nil {tick.selectionChanged();tick.prepare()}
+        UIView.animate(withDuration:0.12,delay:0,options:[.beginFromCurrentState,.allowUserInteraction]){old?.ground.alpha=0;l?.ground.alpha=1}
+    }
+    private func choose(_ l:Line){
+        guard !leaving else{return};let go=l.choice.go
+        if l.choice.quick {go();close()} else {close(go)}
+    }
+    // The finger that still holds the message may go straight to a choice.
+    func slide(_ p:CGPoint){
+        guard !leaving else{return}
+        if start==nil {start=p;tick.prepare()}
+        if let s=start,!moved,hypot(p.x-s.x,p.y-s.y)>12 {moved=true}
+        if moved {light(line(p),true)}
+    }
+    func lift(_ p:CGPoint){start=nil;defer{moved=false};guard moved,!leaving else{return};if let l=line(p) {choose(l)} else {light(nil,false)}}
+    @objc private func touched(_ g:UILongPressGestureRecognizer){
+        let p=g.location(in:self)
+        switch g.state {
+        case .began:light(line(p),false)
+        case .changed:light(line(p),true)
+        case .ended:if let l=line(p) {choose(l)} else if !plate.frame.contains(p) {close()};light(nil,false)
+        default:light(nil,false)
+        }
+    }
+}
+
 private final class NativeChatController:UIViewController, UITableViewDataSource,UITableViewDelegate,UITextViewDelegate,UITextFieldDelegate,UIGestureRecognizerDelegate,UIImagePickerControllerDelegate,UINavigationControllerDelegate,UIDocumentPickerDelegate {
     let chatID:Int
     // The chat moves under its bar, the bar stands.
@@ -2884,7 +3004,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var glyphs:[(Int,UIButton,UIImageView)] {[(0,back,backGlyph),(2,attach,attachGlyph),(7,huntClose,huntCloseGlyph),(9,huntUp,huntUpGlyph),(10,huntDown,huntDownGlyph)]}
     private let backGlyph=UIImageView(), attachGlyph=UIImageView(), sendGlyph=UIImageView()
     private var darkMode=false
-    private var wallKey=""
+    private var wallKey="",hourWall=""
     private let dock=UIVisualEffectView(effect:nil), field=UIView(), input=UITextView(), placeholder=UILabel()
     private let typingDots=ITTypingDots()
     private var statusLimit:NSLayoutConstraint!,statusStart:NSLayoutConstraint!
@@ -3055,6 +3175,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if nativeSoftEdges(table,top:header) {topGlass.isHidden=true}
         let swipe=UIPanGestureRecognizer(target:self,action:#selector(panBack(_:)));swipe.delegate=self;view.addGestureRecognizer(swipe)
         let replySwipe=UIPanGestureRecognizer(target:self,action:#selector(swipeReply(_:)));replySwipe.maximumNumberOfTouches=1;replySwipe.delegate=self;table.addGestureRecognizer(replySwipe);table.panGestureRecognizer.require(toFail:replySwipe);table.panGestureRecognizer.require(toFail:swipe)
+        let hold=UILongPressGestureRecognizer(target:self,action:#selector(holdMessage(_:)));hold.minimumPressDuration=0.3;table.addGestureRecognizer(hold)
         let emptyTap=UITapGestureRecognizer(target:self,action:#selector(dismissKeyboardOnTap(_:)));emptyTap.cancelsTouchesInView=false;emptyTap.delegate=self;table.addGestureRecognizer(emptyTap)
         for surface in surfaces {
             let glass=UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterial))
@@ -3137,13 +3258,13 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         bottomGlass.contentView.backgroundColor=dark ? UIColor.black.withAlphaComponent(0.64):UIColor.white.withAlphaComponent(0.06)
         field.layer.borderColor=UIColor(white:0.38,alpha:0.65).cgColor;replyBar.layer.borderWidth=0
         if wallpaperKey != wallKey {
-            wallKey=wallpaperKey
+            wallKey=wallpaperKey;defer{hourWall=hour.isEmpty ? "":plainWall}
             if !drawn.isEmpty,let picture=nativeDrawnWall(drawn,wall:wall,dark:dark) {
                 wallpaper.image=picture;UserDefaults.standard.set(["draw":drawn,"wall":wall,"dark":dark],forKey:"intouch.wall")
             } else if softWall || !hour.isEmpty {
                 let next=nativePhotoWall(plainWall,hour:hour,soft:softWall)
                 // The hour goes on while one looks: the light changes softly.
-                if hasApplied,!hour.isEmpty {UIView.transition(with:wallpaper,duration:0.8,options:[.transitionCrossDissolve,.allowUserInteraction]){self.wallpaper.image=next}} else {wallpaper.image=next}
+                if hasApplied,!hour.isEmpty,plainWall==hourWall {UIView.transition(with:wallpaper,duration:0.8,options:[.transitionCrossDissolve,.allowUserInteraction]){self.wallpaper.image=next}} else {wallpaper.image=next}
                 UserDefaults.standard.removeObject(forKey:"intouch.wall")
             } else {
                 let url=nativeWallpaper(plainWall) ?? nativeWallpaper("\(dark ? "dark":"light")-\(wall)-1")
@@ -3416,7 +3537,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 if next.isEmpty && old>0 && hasApplied {let fade=CATransition();fade.type = .fade;fade.duration=0.22;table.layer.add(fade,forKey:"wipe")}
                 rows=next;lastRowsKey=key;table.reloadData();table.layoutIfNeeded();updateBottomInset();if follow {scrollBottom(animated:false)}}
         }
-        refreshSend();hasApplied=true;rowsChanged()
+        refreshSend();hasApplied=true;rowsChanged();heldStays()
         if let w=voiceWanted,let m=rows.first(where:{$0.index==w}),!m.voice.hasPrefix("wait:") {voiceWanted=nil;if !m.voice.isEmpty && recorder==nil {NativeVoicePlayer.shared.toggle(m.voice)}}
     }
     // As in Telegram: the old status leaves downwards while the new one arrives from above.
@@ -3727,44 +3848,52 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     }
     // MARK: message menu
     private weak var away:UIView?
-    func tableView(_ tableView:UITableView,contextMenuConfigurationForRowAt p:IndexPath,point:CGPoint)->UIContextMenuConfiguration? {
-        guard tableView===table,recorder==nil,presentedViewController==nil,rows.indices.contains(p.row),let cell=table.cellForRow(at:p) as? NativeBubbleCell else{return nil}
-        let m=rows[p.row];guard m.system.isEmpty,cell.bubble.superview===cell.contentView,cell.bubble.bounds.insetBy(dx:-10,dy:-4).contains(cell.bubble.convert(point,from:table)) else{return nil}
-        view.window?.overrideUserInterfaceStyle=darkMode ? .dark:.light
-        return UIContextMenuConfiguration(identifier:NSNumber(value:m.index),previewProvider:nil){[weak self] _ in
-            var list=[UIAction(title:self?.word("reply","Reply") ?? "",image:UIImage(systemName:"arrowshape.turn.up.left")){_ in self?.reply(m)}]
-            if !m.text.isEmpty {list.append(UIAction(title:self?.word("copy","Copy") ?? "",image:UIImage(systemName:"doc.on.doc")){_ in UIPasteboard.general.string=m.text})}
-            list.append(UIAction(title:self?.word("delete","Delete") ?? "",image:UIImage(systemName:"trash"),attributes:.destructive){_ in self?.askDelete(m)})
-            return UIMenu(children:list)
+    private weak var held:NativeHeld?
+    private var heldRow:NativeMessage?
+    private func place(_ m:NativeMessage)->Int? {rows.firstIndex{m.key.isEmpty ? $0.index==m.index:$0.key==m.key}}
+    private func bubbleCell(_ m:NativeMessage)->NativeBubbleCell? {place(m).flatMap{table.cellForRow(at:IndexPath(row:$0,section:0)) as? NativeBubbleCell}}
+    private func outlineBox(_ c:NativeBubbleCell)->CGRect {(c.outline?.bounds ?? c.bubble.bounds).union(c.bubble.bounds).integral}
+    @objc private func holdMessage(_ g:UILongPressGestureRecognizer){
+        switch g.state {
+        case .began:
+            guard held==nil,recorder==nil,presentedViewController==nil,sendAnimator==nil,let p=table.indexPathForRow(at:g.location(in:table)),rows.indices.contains(p.row),let cell=table.cellForRow(at:p) as? NativeBubbleCell else{return}
+            guard rows[p.row].system.isEmpty,cell.bubble.superview===cell.contentView,cell.bubble.bounds.insetBy(dx:-10,dy:-4).contains(g.location(in:cell.bubble)) else{return}
+            hold(p.row,cell);held?.slide(g.location(in:held))
+        case .changed:held?.slide(g.location(in:held))
+        case .ended:held?.lift(g.location(in:held))
+        default:break
         }
     }
-    // A picture of the bubble with its tail rises, not the whole row; the bubble itself is away until it is back.
-    private func risen(_ c:UIContextMenuConfiguration)->UITargetedPreview? {
-        guard let n=(c.identifier as? NSNumber)?.intValue,let row=rows.firstIndex(where:{$0.index==n}),let cell=table.cellForRow(at:IndexPath(row:row,section:0)) as? NativeBubbleCell,
-              cell.window != nil,cell.bubble.superview===cell.contentView,let shape=cell.outline else{return nil}
-        let b=cell.bubble,look=UIPreviewParameters();look.backgroundColor = .clear;look.shadowPath=UIBezierPath()
-        if Self.rise==2 {return UITargetedPreview(view:b,parameters:look)}
-        let box=shape.bounds.integral,whole=b.layer.opacity;b.layer.opacity=1
+    private func hold(_ row:Int,_ cell:NativeBubbleCell){
+        let m=rows[row],b=cell.bubble,box=outlineBox(cell),full=b.convert(b.bounds,to:view)
+        // a bubble that still sways is taken as it stands
+        let whole=b.layer.opacity;b.layer.opacity=1
         let picture=UIGraphicsImageRenderer(bounds:box).image{b.layer.render(in:$0.cgContext)};b.layer.opacity=whole
-        let v=UIImageView(image:picture);v.frame=CGRect(origin:.zero,size:box.size)
-        if Self.rise==1 {let p=UIBezierPath(cgPath:shape.cgPath);p.apply(CGAffineTransform(translationX:-box.minX,y:-box.minY));look.visiblePath=p}
-        return UITargetedPreview(view:v,parameters:look,target:UIPreviewTarget(container:cell.contentView,center:b.convert(CGPoint(x:box.midX,y:box.midY),to:cell.contentView)))
+        var list=[NativeHeld.Choice(title:word("reply","Reply"),sign:"arrowshape.turn.up.left",red:false,quick:false){[weak self] in if let s=self,let r=s.place(m) {s.reply(s.rows[r])}}]
+        if !m.text.isEmpty {list.append(NativeHeld.Choice(title:word("copy","Copy"),sign:"doc.on.doc",red:false,quick:true){UIPasteboard.general.string=m.text})}
+        list.append(NativeHeld.Choice(title:word("delete","Delete"),sign:"trash",red:true,quick:false){[weak self] in self?.askDelete(m)})
+        let top=view.safeAreaInsets.top+8,floor=min(view.bounds.height-view.safeAreaInsets.bottom,dock.frame.maxY)-8
+        let room=CGRect(x:0,y:top,width:view.bounds.width,height:max(100,floor-top))
+        let h=NativeHeld(frame:view.bounds,picture:picture,from:b.convert(box,to:view),edge:(full.minX,full.maxX),low:full.maxY,room:room,dark:darkMode,mine:m.mine,ink:darkMode ? .white:UIColor(white:0.08,alpha:1),choices:list)
+        h.home={[weak self] in guard let s=self,let c=s.bubbleCell(m) else{return nil};return c.bubble.convert(s.outlineBox(c),to:s.view)}
+        h.gone={[weak self] in self?.away?.layer.opacity=1;self?.away=nil;self?.heldRow=nil}
+        heldRow=m;held=h;stopIncomingFollow();table.setContentOffset(table.contentOffset,animated:false)
+        view.addSubview(h);away=b;b.layer.opacity=0;swipeHaptic.impactOccurred(intensity:0.8);h.open()
+        UIAccessibility.post(notification:.screenChanged,argument:h)
     }
-    static var rise=0
-    func tableView(_ tableView:UITableView,previewForHighlightingContextMenuWithConfiguration c:UIContextMenuConfiguration)->UITargetedPreview? {tableView===table ? risen(c):nil}
-    func tableView(_ tableView:UITableView,previewForDismissingContextMenuWithConfiguration c:UIContextMenuConfiguration)->UITargetedPreview? {tableView===table ? risen(c):nil}
-    func tableView(_ tableView:UITableView,willDisplayContextMenu c:UIContextMenuConfiguration,animator:UIContextMenuInteractionAnimating?){
-        guard tableView===table,Self.rise<2,let n=(c.identifier as? NSNumber)?.intValue,let row=rows.firstIndex(where:{$0.index==n}),let cell=table.cellForRow(at:IndexPath(row:row,section:0)) as? NativeBubbleCell else{return}
-        away?.layer.opacity=1;away=cell.bubble;cell.bubble.layer.opacity=0
-    }
-    func tableView(_ tableView:UITableView,willEndContextMenuInteraction c:UIContextMenuConfiguration,animator:UIContextMenuInteractionAnimating?){
-        guard tableView===table else{return}
-        let v=away,back={[weak self] in v?.layer.opacity=1;if self?.away===v {self?.away=nil;self?.view.window?.overrideUserInterfaceStyle = .unspecified}}
-        if let a=animator {a.addCompletion(back)} else {back()}
+    // The list has changed behind the held message: another cell may carry it now, or it is gone.
+    private func heldStays(){
+        guard let h=held,let m=heldRow else{return}
+        guard place(m) != nil else{h.home=nil;h.close();return}
+        let b=bubbleCell(m)?.bubble;if b !== away {away?.layer.opacity=1;away=b;b?.layer.opacity=0}
     }
     private func askDelete(_ m:NativeMessage){
+        guard place(m) != nil else{return}
         let a=UIAlertController(title:word("askDelete","Delete this message?"),message:nil,preferredStyle:.alert);a.overrideUserInterfaceStyle=darkMode ? .dark:.light
-        a.addAction(UIAlertAction(title:word("cancel","Cancel"),style:.cancel));a.addAction(UIAlertAction(title:word("delete","Delete"),style:.destructive){[weak self] _ in self?.action?("delete",m.index)});present(a,animated:true)
+        let name:Any=m.key.isEmpty ? m.index:m.key
+        a.addAction(UIAlertAction(title:word("deleteBoth","Delete for Everyone"),style:.destructive){[weak self] _ in self?.action?("deleteboth",name)})
+        a.addAction(UIAlertAction(title:word("deleteMe","Delete for Me"),style:.destructive){[weak self] _ in self?.action?("delete",name)})
+        a.addAction(UIAlertAction(title:word("cancel","Cancel"),style:.cancel));present(a,animated:true)
     }
     // Which one message is missing now, when nothing else has changed.
     private func missing(_ a:[NativeMessage],_ b:[NativeMessage])->Int? {
@@ -4298,6 +4427,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if input.isFirstResponder || huntInput.isFirstResponder {view.endEditing(true)}
     }
     func gestureRecognizerShouldBegin(_ gestureRecognizer:UIGestureRecognizer)->Bool {
+        if held != nil {return false}
         if gestureRecognizer===micHold {return nothingTyped && recorder==nil}
         if recorder != nil && !recLocked {return false}
         if let p=gestureRecognizer as? UIPanGestureRecognizer {let v=p.velocity(in:view);if p.view === table {return v.x < -abs(v.y)*1.5 && table.indexPathForRow(at:p.location(in:table)) != nil};return v.x>abs(v.y)*1.5 && v.x>0 && !input.bounds.contains(p.location(in:input))}
@@ -4717,8 +4847,8 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
     // What lies under a glass in the old picture of the screen: only its ground, not a second switch.
     func patch(_ picture:UIView){
         for s in pads.values where s.held && !s.off {
-            guard let c=s.plate.backgroundColor else{continue}
-            let one=UIView(frame:convert(s.frame,to:nil).insetBy(dx:-1,dy:-1));one.backgroundColor=c;picture.addSubview(one)
+            guard let c=s.ground ?? s.plate.backgroundColor else{continue}
+            let one=UIView(frame:convert(s.frame,to:nil).insetBy(dx:-0.5,dy:-0.5));one.backgroundColor=c;one.layer.cornerRadius=one.bounds.height/2;picture.addSubview(one)
         }
     }
     override init(frame:CGRect){super.init(frame:frame);backgroundColor = .clear;accessibilityElementsHidden=true}
