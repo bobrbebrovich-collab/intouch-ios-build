@@ -3726,9 +3726,11 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         slide(to:target,duration:0.4){[weak self] in self?.paintDate();self?.refreshJump();self?.settleDate()}
     }
     // MARK: message menu
+    private weak var away:UIView?
     func tableView(_ tableView:UITableView,contextMenuConfigurationForRowAt p:IndexPath,point:CGPoint)->UIContextMenuConfiguration? {
         guard tableView===table,recorder==nil,presentedViewController==nil,rows.indices.contains(p.row),let cell=table.cellForRow(at:p) as? NativeBubbleCell else{return nil}
         let m=rows[p.row];guard m.system.isEmpty,cell.bubble.superview===cell.contentView,cell.bubble.bounds.insetBy(dx:-10,dy:-4).contains(cell.bubble.convert(point,from:table)) else{return nil}
+        view.window?.overrideUserInterfaceStyle=darkMode ? .dark:.light
         return UIContextMenuConfiguration(identifier:NSNumber(value:m.index),previewProvider:nil){[weak self] _ in
             var list=[UIAction(title:self?.word("reply","Reply") ?? "",image:UIImage(systemName:"arrowshape.turn.up.left")){_ in self?.reply(m)}]
             if !m.text.isEmpty {list.append(UIAction(title:self?.word("copy","Copy") ?? "",image:UIImage(systemName:"doc.on.doc")){_ in UIPasteboard.general.string=m.text})}
@@ -3736,15 +3738,30 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             return UIMenu(children:list)
         }
     }
-    // Only the bubble with its tail rises, not the whole row.
+    // A picture of the bubble with its tail rises, not the whole row; the bubble itself is away until it is back.
     private func risen(_ c:UIContextMenuConfiguration)->UITargetedPreview? {
         guard let n=(c.identifier as? NSNumber)?.intValue,let row=rows.firstIndex(where:{$0.index==n}),let cell=table.cellForRow(at:IndexPath(row:row,section:0)) as? NativeBubbleCell,
               cell.window != nil,cell.bubble.superview===cell.contentView,let shape=cell.outline else{return nil}
-        let look=UIPreviewParameters();look.backgroundColor = .clear;look.visiblePath=shape;look.shadowPath=UIBezierPath()
-        return UITargetedPreview(view:cell.bubble,parameters:look)
+        let b=cell.bubble,look=UIPreviewParameters();look.backgroundColor = .clear;look.shadowPath=UIBezierPath()
+        if Self.rise==2 {return UITargetedPreview(view:b,parameters:look)}
+        let box=shape.bounds.integral,whole=b.layer.opacity;b.layer.opacity=1
+        let picture=UIGraphicsImageRenderer(bounds:box).image{b.layer.render(in:$0.cgContext)};b.layer.opacity=whole
+        let v=UIImageView(image:picture);v.frame=CGRect(origin:.zero,size:box.size)
+        if Self.rise==1 {let p=UIBezierPath(cgPath:shape.cgPath);p.apply(CGAffineTransform(translationX:-box.minX,y:-box.minY));look.visiblePath=p}
+        return UITargetedPreview(view:v,parameters:look,target:UIPreviewTarget(container:cell.contentView,center:b.convert(CGPoint(x:box.midX,y:box.midY),to:cell.contentView)))
     }
+    static var rise=0
     func tableView(_ tableView:UITableView,previewForHighlightingContextMenuWithConfiguration c:UIContextMenuConfiguration)->UITargetedPreview? {tableView===table ? risen(c):nil}
     func tableView(_ tableView:UITableView,previewForDismissingContextMenuWithConfiguration c:UIContextMenuConfiguration)->UITargetedPreview? {tableView===table ? risen(c):nil}
+    func tableView(_ tableView:UITableView,willDisplayContextMenu c:UIContextMenuConfiguration,animator:UIContextMenuInteractionAnimating?){
+        guard tableView===table,Self.rise<2,let n=(c.identifier as? NSNumber)?.intValue,let row=rows.firstIndex(where:{$0.index==n}),let cell=table.cellForRow(at:IndexPath(row:row,section:0)) as? NativeBubbleCell else{return}
+        away?.layer.opacity=1;away=cell.bubble;cell.bubble.layer.opacity=0
+    }
+    func tableView(_ tableView:UITableView,willEndContextMenuInteraction c:UIContextMenuConfiguration,animator:UIContextMenuInteractionAnimating?){
+        guard tableView===table else{return}
+        let v=away,back={[weak self] in v?.layer.opacity=1;if self?.away===v {self?.away=nil;self?.view.window?.overrideUserInterfaceStyle = .unspecified}}
+        if let a=animator {a.addCompletion(back)} else {back()}
+    }
     private func askDelete(_ m:NativeMessage){
         let a=UIAlertController(title:word("askDelete","Delete this message?"),message:nil,preferredStyle:.alert);a.overrideUserInterfaceStyle=darkMode ? .dark:.light
         a.addAction(UIAlertAction(title:word("cancel","Cancel"),style:.cancel));a.addAction(UIAlertAction(title:word("delete","Delete"),style:.destructive){[weak self] _ in self?.action?("delete",m.index)});present(a,animated:true)
