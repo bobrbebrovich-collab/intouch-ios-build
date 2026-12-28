@@ -64,16 +64,16 @@ extension InTouchViewController {
             step("S media again",1.6){self.nativeChat?.lookPart(0)};step("S roll",1.8){self.nativeChat?.lookRoll()};step("S picture",1.8){self.nativeChat?.lookPicture()};step("S picture off",1.4){self.presentedViewController?.dismiss(animated:false);self.nativeChat?.presentedViewController?.dismiss(animated:false)}
             step("S chat",1.6){self.nativeChat?.lookPart(2)};step("S quote",2.4){self.nativeChat?.lookQuote(1)};step("S down",1.4){self.nativeChat?.jumpToLatest()}
             step("S hold",2){self.nativeChat?.lookHoldLast()};step("S let go",1){self.nativeChat?.lookLetGo()}
-            step("S voices",1.4){self.nativeChat?.lookPart(4)};step("S play",1.6){NativeVoicePlayer.shared.toggle(self.nativeChat?.lookVoice() ?? "")};step("S played",0.3){tell("played")};step("S stop",0.8){NativeVoicePlayer.shared.stop()}
+            step("S voices",1.4){self.nativeChat?.lookPart(4)};step("S pace",1){NativeVoicePlayer.shared.faster()};step("S play",1.6){NativeVoicePlayer.shared.toggle(self.nativeChat?.lookVoice() ?? "")};step("S played",0.3){tell("played")};step("S stop",0.8){NativeVoicePlayer.shared.stop()}
             step("S light",2){js("look('light')")};step("S light media",1.8){self.nativeChat?.lookPart(0)};step("S light files",1.6){self.nativeChat?.lookPart(1)};step("S light links",1.6){self.nativeChat?.lookPart(3)};step("S light voices",1.6){self.nativeChat?.lookPart(4)};step("S light chat",1.4){self.nativeChat?.lookPart(2)}
             step("S away",1.6){js("screenName='list';publish()")};step("S empty",2.2){js("look('saved',{empty:true,words:['Медиафайлы','Документы','Чат','Ссылки','Голосовые сообщения']});screenName='chat';look('light')")};step("S empty media",1.6){self.nativeChat?.lookPart(0)};step("S empty told",0.3){tell("empty")}
             step("S out",1.4){js("screenName='list';publish()")};step("S friend",2){js("extra={};screenName='chat';look('dark');look('days')")};step("S friend told",0.3){tell("friend")}
             func hear(_ n:String){Look.notes += "MENU \(n) \(self.nativeChat?.lookHeld() ?? "")\n"}
-            step("R his",1.2){js("{const m=rows[rows.length-4];m.his='😂';m.re=['😂'];publish()}")}
+            step("R his",1.2){js("{const m=rows[rows.length-4];m.his='😂';m.re=['😂'];publish()}")};step("R his told",0.3){Look.notes += "GAP his \(self.nativeChat?.lookGap() ?? "")\n"}
             step("Q near",2.6){self.nativeChat?.lookQuote(1)};step("Q down",1.4){self.nativeChat?.jumpToLatest()};step("Q far",2.8){self.nativeChat?.lookQuote(2)};step("Q back",1.4){self.nativeChat?.jumpToLatest()}
             for (n,mine) in [("mine",true),("in",false)] {step("R hold \(n)",2){self.nativeChat?.lookHold(mine)};step("R told \(n)",0.3){hear(n)};step("R sign \(n)",2.2){self.nativeChat?.lookSign(mine ? 0:4)}}
             step("R change",1.6){self.nativeChat?.lookHold(true)};step("R changed",2){self.nativeChat?.lookSign(5)}
-            step("R last",2){self.nativeChat?.lookHoldLast()};step("R last told",0.3){hear("last")};step("R last sign",2){self.nativeChat?.lookSign(1)}
+            step("R last",2){self.nativeChat?.lookHoldLast()};step("R last told",0.3){hear("last")};step("R last sign",2){self.nativeChat?.lookSign(1)};step("R last gap",0.3){Look.notes += "GAP last \(self.nativeChat?.lookGap() ?? "")\n"}
         }
         if Look.part=="483" {
             func tool(_ act:String,_ text:String="",_ off:Bool=false)->String {"{act:'\(act)',text:'\(text)',say:'\(act)',off:\(off)}"}
@@ -870,6 +870,7 @@ extension NativeChatController {
     fileprivate func lookChoice(_ n:Int){held?.lookPick(n)}
     fileprivate func lookSign(_ n:Int){held?.lookSign(n)}
     fileprivate func lookQuote(_ back:Int){let to=rows[rows.count-back].to;if let r=rows.firstIndex(where:{$0.key==to}) {leap(to:r,lit:true)};DispatchQueue.main.asyncAfter(deadline:.now()+0.9){Look.notes += "QUOTE \(back) \(self.litBand?.convert(self.litBand!.bounds,to:nil).integral ?? .zero) \(self.litBand?.alpha ?? -1)\n"}}
+    fileprivate func lookGap()->String {"\(Int(bottomOffset()-table.contentOffset.y)) pinned \(bottomPinned) near \(isNearBottom())"}
     fileprivate func lookPart(_ k:Int){parts.selectedSegmentIndex=k;parts.sendActions(for:.valueChanged)}
     fileprivate func lookRoll(){partsShelf?.setContentOffset(CGPoint(x:0,y:60),animated:true)}
     fileprivate func lookPicture(){if let s=partsShelf,let p=s.indexPathsForVisibleItems.sorted().dropFirst(4).first {s.collectionView(s,didSelectItemAt:p)}}

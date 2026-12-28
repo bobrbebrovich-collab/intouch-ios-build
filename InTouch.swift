@@ -2092,13 +2092,20 @@ private final class NativeLinkCell:NativeRowCell {
     }
 }
 private final class NativeSoundCell:NativeRowCell {
-    let voice=NativeVoiceView()
-    override init(frame:CGRect){super.init(frame:frame);contentView.addSubview(voice)}
-    required init?(coder:NSCoder){nil}
-    override func set(_ m:NativeMessage,_ n:Int){
-        when.text=m.when;when.textColor=Self.ink.withAlphaComponent(0.5);voice.set(m,ink:Self.ink,accent:Self.accent,mark:.clear);accessibilityLabel=NativeVoices.clock(m.secs)+", "+m.when;setNeedsLayout()
+    let voice=NativeVoiceView(),pace=UIButton(type:.custom)
+    override init(frame:CGRect){
+        super.init(frame:frame);contentView.addSubview(voice);pace.titleLabel?.font = .monospacedDigitSystemFont(ofSize:12.5,weight:.semibold);pace.layer.cornerRadius=11;pace.backgroundColor=UIColor.gray.withAlphaComponent(0.22);contentView.addSubview(pace)
+        pace.addAction(UIAction{_ in NativeVoicePlayer.shared.faster()},for:.touchUpInside);NotificationCenter.default.addObserver(self,selector:#selector(told),name:NativeVoicePlayer.moved,object:nil)
     }
-    override func layoutSubviews(){super.layoutSubviews();let b=bounds,t=ceil(when.intrinsicContentSize.width);voice.frame=CGRect(x:back ? 16+t+8:6,y:0,width:b.width-6-t-16-8,height:b.height);when.frame=at(b.width-16-t,(b.height-16)/2,t,16);edge(back ? 0:58)}
+    required init?(coder:NSCoder){nil}
+    @objc private func told(){let t=NativeVoicePlayer.shared.paceText;if pace.title(for:.normal) != t {UIView.performWithoutAnimation{pace.setTitle(t,for:.normal);pace.layoutIfNeeded()}}}
+    // a finger is wider than the button
+    override func hitTest(_ point:CGPoint,with event:UIEvent?)->UIView? {isUserInteractionEnabled && !isHidden && pace.frame.insetBy(dx:-14,dy:-9).contains(point) ? pace:super.hitTest(point,with:event)}
+    override func set(_ m:NativeMessage,_ n:Int){
+        told();pace.setTitleColor(Self.ink,for:.normal);when.text=m.when;when.textColor=Self.ink.withAlphaComponent(0.5);voice.set(m,ink:Self.ink,accent:Self.accent,mark:.clear);accessibilityLabel=NativeVoices.clock(m.secs)+", "+m.when;setNeedsLayout()
+    }
+    // The day stands on the line of the length, the speed beside the wave.
+    override func layoutSubviews(){super.layoutSubviews();let b=bounds,t=ceil(when.intrinsicContentSize.width);voice.frame=CGRect(x:6,y:0,width:b.width-6-60,height:b.height);pace.frame=CGRect(x:b.width-16-42,y:13,width:42,height:22);when.frame=CGRect(x:b.width-16-t,y:39,width:t,height:16);line.frame=CGRect(x:58,y:b.height-0.5,width:b.width-58,height:0.5)}
 }
 private final class NativeShelf:UICollectionView,UICollectionViewDataSource,UICollectionViewDelegateFlowLayout {
     struct Item {let m:NativeMessage,n:Int;var key:String {n==0 ? m.key:m.key+"#\(n)"}}
@@ -3925,12 +3932,12 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                     stopIncomingFollow();calmJelly()
                     var far:CGFloat=0;if let first=table.indexPathsForVisibleRows?.first?.row {for i in signed where i<first {if next[i].re.isEmpty {far -= NativeBubbleLayout.chipRoom} else if previousRows[i].re.isEmpty {far += NativeBubbleLayout.chipRoom}}}
                     let settle={
-                        self.table.performBatchUpdates(nil);self.updateBottomInset()
-                        if follow {self.scrollBottom(animated:false)} else if far != 0 {self.table.contentOffset.y += far}
+                        self.table.performBatchUpdates(nil);self.table.layoutIfNeeded();self.updateBottomInset()
+                        if follow {self.scrollBottom(animated:false);self.table.layoutIfNeeded();self.scrollBottom(animated:false)} else if far != 0 {self.table.contentOffset.y += far}
                         self.table.layoutIfNeeded();self.paintWashes()
                     }
                     if view.window==nil || UIAccessibility.isReduceMotionEnabled || !signed.contains(where:{table.cellForRow(at:IndexPath(row:$0,section:0)) != nil}) {UIView.performWithoutAnimation(settle)}
-                    else {UIView.animate(withDuration:0.36,delay:0,usingSpringWithDamping:0.92,initialSpringVelocity:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:settle)}
+                    else {UIView.animate(withDuration:0.36,delay:0,usingSpringWithDamping:0.92,initialSpringVelocity:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:settle){[weak self] _ in if let s=self,follow,s.bottomPinned,!s.table.isDragging,!s.table.isDecelerating {s.updateBottomInset();s.scrollBottom(animated:true)}}}
                 }
             } else {
                 if next.isEmpty && old>0 && hasApplied {let fade=CATransition();fade.type = .fade;fade.duration=0.22;table.layer.add(fade,forKey:"wipe")}
@@ -4701,7 +4708,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var saved=false,part=2,partsRoom:CGFloat=0,wantLeap="",partsGlass:UIVisualEffectView?,partsShelf:NativeShelf?,partsBack:UIView?,partsNone:UIVisualEffectView?
     private let parts=UISegmentedControl(),noneText=UILabel(),noneSign=UIImageView(image:UIImage(systemName:"bookmark.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:32,weight:.black)))
     private func makeParts(){
-        saved=true;partsRoom=46;phone.isHidden=true;status.isHidden=true;crest.isUserInteractionEnabled=false
+        saved=true;partsRoom=46;phone.isHidden=true;status.isHidden=true;crest.isUserInteractionEnabled=false;name.transform=CGAffineTransform(translationX:0,y:8)   // alone, without the line under it
         pairWide?.constant=40;duoWide?.constant=42;NSLayoutConstraint.deactivate(dotsHalf);NSLayoutConstraint.activate([dots.leadingAnchor.constraint(equalTo:(nativeTopBar ? pair:duo).leadingAnchor)])
         let glass=UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterial));glass.translatesAutoresizingMaskIntoConstraints=false;glass.layer.cornerRadius=19;glass.clipsToBounds=true;view.insertSubview(glass,belowSubview:header);partsGlass=glass
         parts.translatesAutoresizingMaskIntoConstraints=false;parts.apportionsSegmentWidthsByContent=true;glass.contentView.addSubview(parts)
@@ -4709,7 +4716,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             guard let s=self else{return};guard s.recorder==nil else{s.parts.selectedSegmentIndex=s.part;return}
             s.draftTimer?.invalidate();s.action?("draft",s.input.text ?? "");s.action?("part",s.parts.selectedSegmentIndex)
         },for:.valueChanged)
-        let shelf=NativeShelf();shelf.isHidden=true;shelf.translatesAutoresizingMaskIntoConstraints=false;view.insertSubview(shelf,aboveSubview:table);partsShelf=shelf
+        let shelf=NativeShelf();shelf.isHidden=true;shelf.translatesAutoresizingMaskIntoConstraints=false;view.insertSubview(shelf,aboveSubview:table);partsShelf=shelf;for (l,t) in [(shelf as UIScrollView,header as UIView),(shelf,glass),(table,glass)] {_=nativeSoftEdges(l,top:t)}
         let back=UIView();back.alpha=0;back.isUserInteractionEnabled=false;back.frame=view.bounds;back.autoresizingMask=[.flexibleWidth,.flexibleHeight];view.insertSubview(back,belowSubview:shelf);partsBack=back
         for g in view.gestureRecognizers ?? [] where g is UIPanGestureRecognizer {shelf.panGestureRecognizer.require(toFail:g)}
         shelf.want={[weak self] i in guard let s=self,let r=s.rows.firstIndex(where:{$0.index==i}) else{return};s.askPhoto(r)}
