@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="474b" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="475" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -87,7 +87,7 @@ extension InTouchViewController {
             press("rtl back",364);tell("end")
             return
         }
-        if Look.part=="474" {
+        if ["474","475"].contains(Look.part) {
             // The buttons of the header are the system's: every change slowly.
             let calm:Float=0.1
             func touch(_ n:String){step("B touch "+n,0.3){var t="";for x in [30,120,201,300,340,372] as [CGFloat] {let h=w.hitTest(CGPoint(x:x,y:w.safeAreaInsets.top+22),with:nil);t += "\(Int(x)):\(h.map{String(describing:type(of:$0))} ?? "-") "};Look.notes += n+" "+t+"\n"}}
@@ -116,6 +116,12 @@ extension InTouchViewController {
                 for p in [0.25,0.5,0.75] {step("B turn \(to) \(p)",0.6){js("look('at',\(p))")}}
                 step("B turn \(to) slow",4,calm){js("look('let',{done:true,ms:300});look('sys','\(to)')")}
             }
+            step("B quick 1",0.25){js("look('pull',{to:'messages',way:1});look('at',0.7);look('let',{done:true,ms:380})")}
+            step("B quick 2",0.12){js("look('pull',{to:'messages',way:1});look('at',0.95);look('let',{done:true,ms:0});screenName='messages';look('pull',{to:'contacts',way:1});look('at',0.2)")}
+            step("B quick 3",1.4){js("look('at',0.7);look('let',{done:true,ms:300});look('sys','contacts')")}
+            step("B thinks",0.5){js("look('pull',{to:'messages',way:-1});look('at',0.7)")}
+            step("B thinks back",1.6){js("look('at',0.2);look('let',{done:false,ms:250})")}
+            step("B home",1.4){js("look('sys','settings')")}
             step("B deeper slow",4,calm){js("look('sys','looks')")}
             step("B deeper",0.8){}
             step("B way back",0.5){js("look('pull',{to:'settings',way:1})")}

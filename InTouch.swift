@@ -542,11 +542,11 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     private func barsSeen(_ v:CGFloat){
         guard let b=bars else{return}
         guard let top=b.top else{b.box.alpha=v;b.box.isUserInteractionEnabled=v>0.5;return}
-        // The words of the list go with the list, the chat's with the chat. The buttons belong to neither: they are the system's bar, and it is told only where one is going.
-        if view.subviews.last !== top {view.bringSubviewToFront(top)};b.ride(v);if v<=0 {b.wear(nativeChat ?? retainedProfileChat ?? goingChat)} else if v>=1 {b.wear(nil)}
+        // The words and the blur stand still and give way to each other, as before. The buttons are the system's bar: it is told only where one is going.
+        if view.subviews.last !== top {view.bringSubviewToFront(top)};b.box.alpha=v;b.box.isUserInteractionEnabled=v>0.5;if v<=0 {b.wear(nativeChat ?? retainedProfileChat ?? goingChat)} else if v>=1 {b.wear(nil)}
     }
-    private func chatOnTop(_ chat:NativeChatController){view.bringSubviewToFront(chat.view);if let b=bars {if let top=b.top {b.under(chat:true);view.bringSubviewToFront(top)} else {view.bringSubviewToFront(b.box)}}}
-    private func webOnTop(){view.bringSubviewToFront(web);if let b=bars {b.dropTabs();view.bringSubviewToFront(b.tabs);view.bringSubviewToFront(b.box);if let top=b.top {b.under(chat:false);view.bringSubviewToFront(top)}}}
+    private func chatOnTop(_ chat:NativeChatController){view.bringSubviewToFront(chat.view);if let b=bars {view.bringSubviewToFront(b.box);if let top=b.top {view.bringSubviewToFront(top)}}}
+    private func webOnTop(){view.bringSubviewToFront(web);if let b=bars {b.dropTabs();view.bringSubviewToFront(b.tabs);view.bringSubviewToFront(b.box);if let top=b.top {view.bringSubviewToFront(top)}}}
     // The old picture of the whole screen melts over the new colours: the page, the buttons and the glass at once.
     private var melting:UIView?
     private func melt(){
@@ -692,7 +692,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             let short = preview.bounds.height < view.bounds.height-1
             preview.frame = short ? CGRect(origin:.zero,size:preview.bounds.size):view.bounds
             preview.autoresizingMask = short ? [.flexibleWidth]:[.flexibleWidth,.flexibleHeight]
-            view.addSubview(preview);if let b=bars {view.bringSubviewToFront(b.tabs);if b.top != nil {view.bringSubviewToFront(b.box)}}
+            view.addSubview(preview);if let b=bars {view.bringSubviewToFront(b.tabs)}
             chatUnderlay = preview
             if short {
                 DispatchQueue.main.asyncAfter(deadline:.now()+0.8) { [weak self,weak preview,weak chat] in
@@ -2042,9 +2042,8 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     // The buttons. One item for the whole app: when what is on it changes, the system melts the old icon into the new one, joins and parts the plates.
     let top:UINavigationBar?=nativeTopBar ? TopBar():nil
     private let item=UINavigationItem()
-    private var wanted:[String:Any]?,marksL="",marksR="",dressing=false,plain=false,overChat=false
+    private var wanted:[String:Any]?,marksL="",marksR="",dressing=false,plain=false
     private weak var guest:NativeChatController?
-    private(set) var seen:CGFloat=1
     private func topMade(_ host:UIView){
         guard let bar=top else{return};let look=UINavigationBarAppearance();look.configureWithTransparentBackground()
         bar.standardAppearance=look;bar.scrollEdgeAppearance=look;bar.compactAppearance=look;bar.compactScrollEdgeAppearance=look
@@ -2052,9 +2051,6 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         bar.translatesAutoresizingMaskIntoConstraints=false;host.addSubview(bar)
         NSLayoutConstraint.activate([bar.leadingAnchor.constraint(equalTo:host.leadingAnchor),bar.trailingAnchor.constraint(equalTo:host.trailingAnchor),bar.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.topAnchor),bar.heightAnchor.constraint(equalToConstant:44)])
     }
-    // The header of the page goes along with the page: under a chat it steps aside with the list, over a chat it comes in with the profile.
-    func ride(_ v:CGFloat){seen=v;let w=box.bounds.width;box.transform=v>=1 ? .identity:CGAffineTransform(translationX:overChat ? w*(1-v):-w*0.24*(1-v),y:0)}
-    func under(chat:Bool){overChat = !chat;UIView.performWithoutAnimation{ride(chat ? seen:0)}}
     func wear(_ chat:NativeChatController?){guard top != nil else{return};if guest !== chat {guest=chat};dress(soft:true)}
     func turned(){dress(soft:true)}
     // Several things are told in one go; only the last of them counts.
@@ -2134,23 +2130,19 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     // The title stands exactly in the middle, whatever the buttons are. The old words leave and the new ones come, by themselves or under the finger.
     private final class SoftTitle:UIView {
         private final class Word:UILabel {var room:CGFloat=0}
-        private var word:Word?,coming:Word?,way:CGFloat=0,row=false
+        private var word:Word?,coming:Word?
         private func make(_ text:String,_ room:CGFloat)->Word {
             let w=Word();w.text=text;w.room=room;w.font = .systemFont(ofSize:17,weight:.semibold);w.textColor = .label;w.textAlignment = .center;w.adjustsFontSizeToFitWidth=true;w.minimumScaleFactor=0.7;w.accessibilityTraits = .header;addSubview(w);put(w);return w
         }
         private func put(_ w:Word){let s=w.intrinsicContentSize;w.bounds=CGRect(x:0,y:0,width:min(ceil(s.width),max(60,w.room)),height:ceil(s.height));w.center=CGPoint(x:bounds.midX,y:bounds.midY)}
         override func layoutSubviews(){super.layoutSubviews();for w in [word,coming] {if let w=w {put(w)}}}
         private func pose(_ p:CGFloat){
-            guard way != 0 else{word?.alpha=max(0,1-p/0.6);coming?.alpha=max(0,(p-0.4)/0.6);return}
-            let w=bounds.width;func part(_ a:CGFloat,_ b:CGFloat)->CGFloat {max(0,min(1,(p-a)/(b-a)))}
-            let (x,y,a,b):(CGFloat,CGFloat,CGFloat,CGFloat)=row ? (way*w*p,-way*w*(1-p),1,1):way>0 ? (w*p,-w*0.28*(1-p),1-part(0.5,0.85),part(0.25,0.7)):(-w*0.28*p,w*(1-p),1-part(0.25,0.7),part(0.1,0.45))
-            word?.transform=CGAffineTransform(translationX:x,y:0);word?.alpha=a;coming?.transform=CGAffineTransform(translationX:y,y:0);coming?.alpha=b
+            word?.alpha=max(0,1-p/0.6);coming?.alpha=max(0,(p-0.4)/0.6)
         }
         func say(_ text:String,_ room:CGFloat){drop();if let w=word,w.text==text {w.room=room;put(w);return};word?.removeFromSuperview();word=make(text,room)}
-        // way: where the pages go. 1: to the right, -1: to the left, 0: they stay. row: side by side, else one over the other.
-        func begin(_ text:String,_ room:CGFloat,_ way:CGFloat,_ row:Bool){drop();self.way=way;self.row=row;if word?.text != text {coming=make(text,room)};move(0)}
+        func begin(_ text:String,_ room:CGFloat){drop();if word?.text != text {coming=make(text,room)};move(0)}
         func move(_ p:CGFloat){if coming != nil {pose(p)}}
-        func finish(_ done:Bool){if done,let c=coming {word?.removeFromSuperview();word=c;coming=nil};drop();word?.transform = .identity}
+        func finish(_ done:Bool){if done,let c=coming {word?.removeFromSuperview();word=c;coming=nil};drop()}
         private func drop(){coming?.removeFromSuperview();coming=nil;word?.alpha=1;word?.transform = .identity}
     }
     // What a button of the header says.
@@ -2212,14 +2204,19 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         private func room(_ v:[String:Any])->CGFloat {let l=Key(v["left"])?.width ?? 0,r=Key(v["right"])?.width ?? 0;return bounds.width-2*(max(l,r)+16+10)}
         func turn(_ rtl:Bool){left.right=rtl;right.right = !rtl;left.fit();right.fit()}
         func set(_ v:[String:Any],_ tint:UIColor){left.set(Key(v["left"]),tint);right.set(Key(v["right"]),tint);words.say(v["title"] as? String ?? "",room(v))}
-        func aim(_ v:[String:Any],_ way:CGFloat=0,_ row:Bool=false){left.aim(Key(v["left"]));right.aim(Key(v["right"]));words.begin(v["title"] as? String ?? "",room(v),nativeTopBar ? way:0,row)}
+        func aim(_ v:[String:Any]){left.aim(Key(v["left"]));right.aim(Key(v["right"]));words.begin(v["title"] as? String ?? "",room(v))}
         func pose(_ p:CGFloat){left.pose(p);right.pose(p);words.move(p)}
         func land(_ done:Bool){left.land(done);right.land(done);words.finish(done)}
     }
     private struct Drag {var from:[String:Any],to:[String:Any],row:Bool,underA:CGFloat,underB:CGFloat,tabsA:CGFloat,tabsB:CGFloat,ending=false,past=false}
     private var pull:Drag?,later:[String:Any]?
+    private var starting=false,beyond=false
+    private func point(_ d:Drag,_ p:CGFloat){
+        guard top != nil else{return};if d.row {if p>0.55 {beyond=true} else if p<0.45 {beyond=false}} else {beyond=false}
+        guard let nav=(beyond ? d.to:d.from)["nav"] as? [String:Any],said(nav) != said(wanted) else{return};wanted=nav;dress(soft:true)
+    }
     private func pose(_ p:CGFloat){
-        guard let d=pull else{return};now.pose(p);haze(d.underA+(d.underB-d.underA)*p)
+        guard let d=pull else{return};if !starting,!d.ending {point(d,p)};now.pose(p);haze(d.underA+(d.underB-d.underA)*p)
         if d.row,!d.ending,(p>0.4) != d.past {pull?.past=p>0.4;light(p>0.4 ? d.to:d.from)}
         if d.tabsA != d.tabsB {let on=d.tabsA+(d.tabsB-d.tabsA)*p;tabs.alpha=on;tabs.transform=CGAffineTransform(translationX:0,y:70*(1-on))}
     }
@@ -2235,16 +2232,16 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             settle(false);endBlend();guard head.alpha>0.5,let from=v["from"] as? [String:Any],let to=v["to"] as? [String:Any],let a=from["nav"] as? [String:Any],let b=to["nav"] as? [String:Any] else{return}
             if said(a) != navKey {now.set(a,tint);navKey=said(a)}
             let row=from["tabs"] as? Bool == true && to["tabs"] as? Bool == true,i=(from["at"] as? NSNumber)?.intValue ?? -1,j=(to["at"] as? NSNumber)?.intValue ?? -1
-            let here=veil.alpha,there=CGFloat((to["under"] as? NSNumber)?.doubleValue ?? Double(here));now.aim(b,CGFloat((v["way"] as? NSNumber)?.doubleValue ?? 0),row)
+            let here=veil.alpha,there=CGFloat((to["under"] as? NSNumber)?.doubleValue ?? Double(here));now.aim(b)
             pull=Drag(from:from,to:to,row:row && i>=0 && j>=0 && i != j,underA:here,underB:there,tabsA:from["tabs"] as? Bool == true ? 1:0,tabsB:to["tabs"] as? Bool == true ? 1:0)
-            plates.isUserInteractionEnabled=false;pose(p);return
+            plates.isUserInteractionEnabled=false;starting=true;pose(p);starting=false;return
         }
         guard pull != nil else{return}
         if phase=="end" {
             let done=v["done"] as? Bool == true,ms=(v["ms"] as? NSNumber)?.doubleValue ?? 0;pull?.ending=true
             if let d=pull,d.row {light(done ? d.to:d.from)}
-            // Let go: from here on the system changes the buttons by itself.
-            if done {wanted=pull?.to["nav"] as? [String:Any];dress(soft:true)}
+            // Let go: it is clear now where one is going.
+            if top != nil,let d=pull,let nav=(done ? d.to:d.from)["nav"] as? [String:Any] {wanted=nav;dress(soft:true)}
             if ms<20 || UIAccessibility.isReduceMotionEnabled {settle(done);return}
             glide(v["curve"] as? [Double] ?? [],ms,done)
         } else if pull?.ending==false {pose(p)}
@@ -2276,30 +2273,24 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     // Without a finger the same change goes by itself.
     private var blending:CADisplayLink?
     private func endBlend(){guard let l=blending else{return};l.invalidate();blending=nil;now.land(true)}
-    // The page's own curve and time, for the words that go with it.
-    private static func pace(_ x:Double)->Double {
-        var a=0.0,b=1.0;func at(_ u:Double,_ p:Double,_ q:Double)->Double {3*(1-u)*(1-u)*u*p+3*(1-u)*u*u*q+u*u*u}
-        for _ in 0..<18 {let u=(a+b)/2;if at(u,0.18,0.22)<x {a=u} else {b=u}};return at((a+b)/2,0.78,1)
-    }
-    private func blend(_ bar:[String:Any],_ way:CGFloat=0){
-        let goes=nativeTopBar && way != 0
-        now.aim(bar,way);var from=0.0
+    private func blend(_ bar:[String:Any]){
+        now.aim(bar);var from=0.0
         let link=CADisplayLink(target:Beat{[weak self] l in
             guard let self=self else{l.invalidate();return}
-            if from==0 {from=l.timestamp};let t=min(1,(l.targetTimestamp-from)/(goes ? 0.27:0.3));if t>=1 {self.endBlend()} else {self.now.pose(CGFloat(goes ? Self.pace(t):t*t*(3-2*t)))}
+            if from==0 {from=l.timestamp};let t=min(1,(l.targetTimestamp-from)/0.3);if t>=1 {self.endBlend()} else {self.now.pose(CGFloat(t*t*(3-2*t)))}
         },selector:#selector(Beat.beat(_:)))
         link.preferredFrameRateRange=CAFrameRateRange(minimum:80,maximum:120,preferred:120);blending=link;link.add(to:.main,forMode:.common)
     }
     func show(_ v:[String:Any],still:Bool){
         if let d=pull {if d.ending {later=v;return};settle(false)}
-        let shade=UIColor(web:v["tint"] as? String ?? ""),calm=still || box.alpha<0.01 || seen<0.01 || UIAccessibility.isReduceMotionEnabled;seenLast=v
+        let shade=UIColor(web:v["tint"] as? String ?? ""),calm=still || box.alpha<0.01 || UIAccessibility.isReduceMotionEnabled;seenLast=v
         let bar=v["nav"] as? [String:Any],key=said(bar),next=v["screen"] as? String ?? "",deep=(v["depth"] as? NSNumber)?.intValue ?? 0
         var again=false
         if let shade=shade,shade != tint {tint=shade;tabs.tintColor=shade;again=true}
         let way=v["rtl"] as? Bool == true
         if way != rtl || depth<0 {rtl=way;tabs.semanticContentAttribute=way ? .forceRightToLeft:.forceLeftToRight;now.turn(way)}
         if let bar=bar,key != navKey || next != screen || again {
-            if key != navKey || again {endBlend();if calm || again || head.alpha<0.5 || depth<0 {now.set(bar,tint)} else {blend(bar,deep==depth || rtl ? 0:deep>depth ? -1:1)}}
+            if key != navKey || again {endBlend();if calm || again || head.alpha<0.5 || depth<0 {now.set(bar,tint)} else {blend(bar)}}
             navKey=key;screen=next;depth=deep
         }
         let first=wanted==nil;if let bar=bar {wanted=bar}
@@ -2345,7 +2336,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         #endif
     }
     // Nothing lies under the header until the list is rolled: then there is nothing to veil, and the search field stays clear.
-    func under(_ v:Double,soft:Bool=false){let a=CGFloat(min(1,max(0,v)));guard pull==nil,veil.alpha != a else{return};if box.alpha<0.01 || seen<0.01 {haze(a);return};UIView.animate(withDuration:soft ? 0.32:0.14,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.veil.alpha=a;self.shade.alpha=a})}
+    func under(_ v:Double,soft:Bool=false){let a=CGFloat(min(1,max(0,v)));guard pull==nil,veil.alpha != a else{return};if box.alpha<0.01 {haze(a);return};UIView.animate(withDuration:soft ? 0.32:0.14,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.veil.alpha=a;self.shade.alpha=a})}
     // Only the blur of the plate, without its grey.
     private func bare(){
         guard Self.ownVeil else{return}
@@ -2617,7 +2608,7 @@ private final class LiveWallpaperView:UIView {
 private final class NativeChatController:UIViewController, UITableViewDataSource,UITableViewDelegate,UITextViewDelegate,UITextFieldDelegate,UIGestureRecognizerDelegate,UIImagePickerControllerDelegate,UINavigationControllerDelegate,UIDocumentPickerDelegate {
     let chatID:Int
     // The chat moves under its bar, the bar stands.
-    func stay(_ x:CGFloat,_ on:CGFloat){guard !nativeTopBar else{return};header.transform=x==0 ? .identity:CGAffineTransform(translationX:-x,y:0);header.alpha=on}
+    func stay(_ x:CGFloat,_ on:CGFloat){header.transform=x==0 ? .identity:CGAffineTransform(translationX:-x,y:0);header.alpha=on}
     func settle(){UIView.performWithoutAnimation{header.setNeedsLayout();header.contentView.setNeedsLayout();view.setNeedsLayout();view.layoutIfNeeded()}}
     func fileGo(_ v:[String:Any]){
         guard let key=v["key"] as? String,!key.isEmpty else{return}
