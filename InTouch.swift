@@ -995,10 +995,10 @@ private struct NativeMessage {
     let voice:String,wave:String,secs:Double,call:String,callSub:String,callMiss:Bool
     let file:String,fileKey:String,fileSub:String,fileSt:String,fileP:Double
     let mine:Bool,read:Bool,quoteOwn:Bool,fresh:Bool
-    let re:[String],reMine:String,can:Bool
+    let re:[String],reMine:String,can:Bool,to:String
     func parted(from before:NativeMessage)->Bool {date != before.date}
     init(_ d:[String:Any]) {
-        re=d["re"] as? [String] ?? [];reMine=d["reMine"] as? String ?? "";can=d["can"] as? Bool ?? false
+        re=d["re"] as? [String] ?? [];reMine=d["reMine"] as? String ?? "";can=d["can"] as? Bool ?? false;to=d["to"] as? String ?? ""
         key=d["key"] as? String ?? "";file=d["file"] as? String ?? "";fileKey=d["fileKey"] as? String ?? "";fileSub=d["fileSub"] as? String ?? "";fileSt=d["fileSt"] as? String ?? "";fileP=(d["fileP"] as? NSNumber)?.doubleValue ?? 0
         call=d["call"] as? String ?? "";callSub=d["callSub"] as? String ?? "";callMiss=d["callMiss"] as? Bool ?? false
         quoteOwn=d["quoteOwn"] as? Bool ?? false;fresh=d["fresh"] as? Bool ?? false;voice=NativeVoices.keep(d["voice"] as? String ?? "");wave=d["wave"] as? String ?? "";secs=(d["secs"] as? NSNumber)?.doubleValue ?? 0
@@ -4046,9 +4046,21 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     }
     private func repaintRows(){for p in table.indexPathsForVisibleRows ?? [] {if let cell=table.cellForRow(at:p) as? NativeBubbleCell {configureCell(cell,p.row)}}}
     // Brings a message to the middle of the free part of the screen.
-    private func leap(to row:Int){
+    private weak var litBand:UIView?
+    private func light(_ key:String){
+        litBand?.removeFromSuperview()
+        guard let row=rows.firstIndex(where:{$0.key==key}),let cell=table.cellForRow(at:IndexPath(row:row,section:0)) as? NativeBubbleCell else{return}
+        let b=cell.bubble.convert(cell.bubble.bounds,to:cell.contentView),full=cell.contentView.bounds,chip=rows[row].re.isEmpty ? 0:NativeBubbleLayout.chipRoom
+        let band=UIView(frame:CGRect(x:0,y:b.minY-3,width:full.width,height:b.height+6+chip));band.backgroundColor=nativeColor("#2F9BFF",.systemBlue).withAlphaComponent(darkMode ? 0.34:0.28);band.isUserInteractionEnabled=false;band.autoresizingMask=[.flexibleWidth];band.alpha=0
+        cell.contentView.addSubview(band);litBand=band
+        UIView.animate(withDuration:0.16,delay:0,options:[.allowUserInteraction,.curveEaseOut],animations:{band.alpha=1}){_ in
+            UIView.animate(withDuration:0.45,delay:0.6,options:[.allowUserInteraction,.curveEaseInOut],animations:{band.alpha=0}){_ in band.removeFromSuperview()}
+        }
+    }
+    private func leap(to row:Int,lit:Bool=false){
         guard rows.indices.contains(row) else{return}
-        NativeBubbleCell.huntedAt=rows[row].index;repaintRows()
+        let aim=rows[row].key
+        if !lit {NativeBubbleCell.huntedAt=rows[row].index;repaintRows()}
         endSlide();leapTurn += 1;let turn=leapTurn
         jumping=false
         stopIncomingFollow();incomingPending.removeAll();calmJelly()
@@ -4058,7 +4070,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         bottomPinned=abs(target-end)<1;dateGeneration += 1;dateActive=true
         let light={[weak self] in
             guard let self=self,self.leapTurn==turn else{return}
-            self.settleDate()
+            self.settleDate();if lit {self.light(aim)}
         }
         if abs(target-from)<1 {light();return}
         if UIAccessibility.isReduceMotionEnabled {table.setContentOffset(CGPoint(x:0,y:target),animated:false);light();return}
@@ -4067,7 +4079,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             DispatchQueue.main.asyncAfter(deadline:.now()+0.3,execute:light);return
         }
         // Far away: the old screen leaves while the place of the message arrives.
-        slide(to:target,duration:0.4){[weak self] in self?.paintDate();self?.refreshJump();self?.settleDate()}
+        slide(to:target,duration:0.4){[weak self] in self?.paintDate();self?.refreshJump();self?.settleDate();if lit {self?.light(aim)}}
     }
     // MARK: message menu
     private weak var away:UIView?
@@ -4646,6 +4658,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 input.resignFirstResponder()
                 action?("mention",nick)
                 return
+            }
+            if !cell.quoteBox.isHidden,rows.indices.contains(p.row),!rows[p.row].to.isEmpty,cell.quoteBox.bounds.insetBy(dx:-6,dy:-5).contains(g.location(in:cell.quoteBox)) {
+                let to=rows[p.row].to;if let row=rows.firstIndex(where:{$0.key==to}) {leap(to:row,lit:true)};return
             }
             if !cell.card.isHidden {ring();return}
             if !cell.paper.isHidden,rows.indices.contains(p.row) {action?("file",rows[p.row].index);return}

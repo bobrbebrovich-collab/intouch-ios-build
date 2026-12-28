@@ -66,6 +66,7 @@ extension InTouchViewController {
             step("E done",2){js("toolBar(null,false)")}
             step("E light",1.8){js("post({type:'theme',dark:false});look('light');look('sys','messages');setTimeout(()=>toolBar([\(tool("del")),\(tool("read","Прочитать")),\(tool("arch"))],true),300)")}
             step("R chat",3){js("document.getElementById('sys')?.remove();post({type:'theme',dark:true});look('dark');look('days')")};step("R his",1.2){js("{const m=rows[rows.length-4];m.his='😂';m.re=['😂'];publish()}")}
+            step("Q near",2.6){self.nativeChat?.lookQuote(1)};step("Q down",1.4){self.nativeChat?.jumpToLatest()};step("Q far",2.8){self.nativeChat?.lookQuote(2)};step("Q back",1.4){self.nativeChat?.jumpToLatest()}
             for (n,mine) in [("mine",true),("in",false)] {
                 step("R hold \(n)",2){self.nativeChat?.lookHold(mine)};step("R told \(n)",0.3){hear(n)}
                 step("R sign \(n)",2.2){self.nativeChat?.lookSign(mine ? 0:4)}
@@ -849,6 +850,7 @@ extension NativeChatController {
     fileprivate func lookHeld()->String {held.map{$0.lookState()} ?? "none, hidden \(away != nil)"}
     fileprivate func lookChoice(_ n:Int){held?.lookPick(n)}
     fileprivate func lookSign(_ n:Int){held?.lookSign(n)}
+    fileprivate func lookQuote(_ back:Int){let to=rows[rows.count-back].to;if let r=rows.firstIndex(where:{$0.key==to}) {leap(to:r,lit:true)};DispatchQueue.main.asyncAfter(deadline:.now()+0.9){Look.notes += "QUOTE \(back) \(self.litBand?.convert(self.litBand!.bounds,to:nil).integral ?? .zero) \(self.litBand?.alpha ?? -1)\n"}}
     fileprivate func lookLetGo(){held?.close()}
     fileprivate func lookHoldVoice(){if held==nil,let p=(table.indexPathsForVisibleRows ?? []).first(where:{!rows[$0.row].voice.isEmpty && rows[$0.row].voice==NativeVoicePlayer.shared.key}),let c=table.cellForRow(at:p) as? NativeBubbleCell {hold(p.row,c)}}
 }
