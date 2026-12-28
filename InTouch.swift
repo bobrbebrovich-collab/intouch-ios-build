@@ -366,7 +366,10 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "rtc" { line(body); return }
         if body["type"] as? String == "sysUnder" { bars?.under((body["v"] as? NSNumber)?.doubleValue ?? 1,soft:body["soft"] as? Bool == true); return }
         if body["type"] as? String == "melt" { melt(body["at"] as? [Double],dark:body["dark"] as? Bool); return }
-        if body["type"] as? String == "switches" { pads.lay(body["list"] as? [[String:Any]] ?? [],over:web,dark:dark); return }
+        if body["type"] as? String == "switches" {
+            if body["go"] as? Bool == true {melting?.removeFromSuperview();melting=nil;pads.leave()}
+            pads.lay(body["list"] as? [[String:Any]] ?? [],over:web,dark:dark); return
+        }
         if body["type"] as? String == "tone" { if nativeChat?.recorder == nil {tones.play(body)}; return }
         if body["type"] as? String == "file" { files.take(body,from:self); return }
         if body["type"] as? String == "fileGo" { nativeChat?.fileGo(body); return }
@@ -573,8 +576,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         p.melts={[weak self] in self?.melting?.superview != nil};p.painted={[weak self] run in self?.whenWebPainted(run)};return p
     }()
     // A switch under the finger first goes over, then the colours follow. It is not in the picture: it lies above and stays alive.
-    private func melt(_ at:[Double]?=nil,dark:Bool?=nil){if pads.live {DispatchQueue.main.asyncAfter(deadline:.now()+0.16){[weak self] in self?.melted(at,dark)}} else {melted(at,dark)}}
-    private func melted(_ at:[Double]?,_ dark:Bool?){
+    private func melt(_ at:[Double]?=nil,dark:Bool?=nil){
         let live=pads.live
         guard let w=view.window,!UIAccessibility.isReduceMotionEnabled,let shot=(live ? view:w).snapshotView(afterScreenUpdates:false) else{if let d=dark {pads.dress(d)};web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil);return}
         let old=UIView(frame:w.bounds);shot.frame=old.bounds;old.addSubview(shot)
@@ -585,7 +587,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         }
         melting?.removeFromSuperview();melting=old;old.isUserInteractionEnabled=false;if pads.superview === w {w.insertSubview(old,belowSubview:pads)} else {w.addSubview(old)}
         web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil)
-        whenWebPainted {[weak self] in if let d=dark {self?.pads.dress(d)};UIView.animate(withDuration:0.25,delay:0,options:[.curveEaseInOut],animations:{old.alpha=0},completion:{_ in old.removeFromSuperview()})}
+        whenWebPainted {[weak self] in if let d=dark {self?.pads.dress(d)};UIView.animate(withDuration:0.18,delay:0,options:[.curveEaseInOut],animations:{old.alpha=0},completion:{_ in old.removeFromSuperview()})}
     }
     // The picture of the list gives way to the living list only when that is really drawn.
     private func dissolve(_ picture:UIView?){
@@ -1458,37 +1460,55 @@ private final class NativeVoicePlayer:NSObject,AVAudioPlayerDelegate {
     @objc private func beat(){if player?.isPlaying != true {rest()};say()}
     func audioPlayerDidFinishPlaying(_ p:AVAudioPlayer,successfully flag:Bool){guard p===player else{return};left[key]=nil;player=nil;last=key;key="";rest();say()}
 }
+// A triangle that parts into two bars and closes again, springing a little like something alive.
+final class NativePlaySign:UIView {
+    private let shape=CAShapeLayer();private(set) var on=false;private var from=0.0,since = -9.0,ink:UIColor?
+    override init(frame:CGRect){super.init(frame:frame);isUserInteractionEnabled=false;shape.lineJoin = .round;layer.addSublayer(shape)}
+    required init?(coder:NSCoder){nil}
+    func tint(_ c:UIColor){
+        guard c != ink else{return};ink=c;CATransaction.begin();CATransaction.setDisableActions(true)
+        shape.fillColor=c.withAlphaComponent(1).cgColor;shape.strokeColor=shape.fillColor;shape.opacity=Float(c.cgColor.alpha);CATransaction.commit()
+    }
+    override func layoutSubviews(){super.layoutSubviews();CATransaction.begin();CATransaction.setDisableActions(true);shape.bounds=bounds;shape.position=CGPoint(x:bounds.midX,y:bounds.midY);shape.lineWidth=4.2*bounds.width/44;shape.path=path(on ? 1:0);CATransaction.commit()}
+    // 0 the triangle, 1 the bars; a little over 1 while springing.
+    private func path(_ t:Double)->CGPath {
+        let k=bounds.width/44,p=UIBezierPath(),m={(a:Double,b:Double) in a+(b-a)*t}
+        let left=[(m(16.5,15.9),m(13.2,13.1)),(m(24.1,17.7),m(17.6,13.1)),(m(24.1,17.7),m(26.4,30.9)),(m(16.5,15.9),m(30.8,30.9))],right=[(m(24.1,26.3),m(17.6,13.1)),(m(31.7,28.1),m(22,13.1)),(m(31.7,28.1),m(22,30.9)),(m(24.1,26.3),m(26.4,30.9))]
+        for q in [left,right] {for (i,c) in q.enumerated() {let at=CGPoint(x:CGFloat(c.0)*k,y:CGFloat(c.1)*k);if i==0 {p.move(to:at)} else {p.addLine(to:at)}};p.close()}
+        return p.cgPath
+    }
+    private static let long=0.5
+    private static func way(_ t:Double)->Double {t<=0 ? 0:t>=long ? 1:1-exp(-9.6*t)*(cos(12.8*t)+0.75*sin(12.8*t))}
+    private func place(_ t:Double)->Double {let to=on ? 1.0:0;return max(0,from+(to-from)*Self.way(t))}
+    func show(_ now:Bool,_ soft:Bool){
+        guard now != on else{return}
+        let clock=CACurrentMediaTime(),at=place(clock-since);on=now;from=at;since=clock;CATransaction.begin();CATransaction.setDisableActions(true);shape.path=path(now ? 1:0);CATransaction.commit();shape.removeAllAnimations()
+        guard soft,window != nil,bounds.width>0,!UIAccessibility.isReduceMotionEnabled else{since = -9;return}
+        let n=30,go=CAKeyframeAnimation(keyPath:"path");go.values=(0...n).map{path(place(Self.long*Double($0)/Double(n)))};go.duration=Self.long;shape.add(go,forKey:"go")
+        let jump=CAKeyframeAnimation(keyPath:"transform.scale");jump.values=(0...n).map{(i:Int)->Double in let t=Self.long*Double(i)/Double(n);return i==n ? 1:1-0.34*exp(-7.5*t)*sin(13.5*t)};jump.duration=Self.long;shape.add(jump,forKey:"jump")
+    }
+}
 private final class NativeVoiceView:UIView {
-    private let sign=UIImageView(),quiet=CAShapeLayer(),loud=CAShapeLayer(),cut=CALayer(),length=UILabel()
+    private let sign=NativePlaySign(),quiet=CAShapeLayer(),loud=CAShapeLayer(),cut=CALayer(),length=UILabel()
     private var key="",wave="",secs=0.0,drawn="",on=false,levels:[CGFloat]=[]
     private let lines=CGRect(x:52,y:15,width:0,height:19),right:CGFloat=13
     override init(frame:CGRect){
         super.init(frame:frame);isUserInteractionEnabled=false
-        sign.contentMode = .center;sign.frame=CGRect(x:1,y:11,width:44,height:44);addSubview(sign)
+        sign.frame=CGRect(x:1,y:11,width:44,height:44);addSubview(sign)
         length.font = .monospacedDigitSystemFont(ofSize:12,weight:.medium);addSubview(length);dot.layer.cornerRadius=3;dot.alpha=0;addSubview(dot)
         cut.backgroundColor=UIColor.black.cgColor;cut.anchorPoint = .zero;loud.mask=cut;layer.addSublayer(quiet);layer.addSublayer(loud);isAccessibilityElement=true;accessibilityTraits = .button
         NotificationCenter.default.addObserver(self,selector:#selector(moved),name:NativeVoicePlayer.moved,object:nil)
     }
     required init?(coder:NSCoder){nil}
-    // A large sign and nothing around it.
-    private static func big(_ draw:@escaping()->Void)->UIImage {UIGraphicsImageRenderer(size:CGSize(width:44,height:44)).image{_ in UIColor.black.set();draw()}.withRenderingMode(.alwaysTemplate)}
-    private static let goBig=big{let p=UIBezierPath();p.move(to:CGPoint(x:16.5,y:13.2));p.addLine(to:CGPoint(x:31.7,y:22));p.addLine(to:CGPoint(x:16.5,y:30.8));p.close();p.lineWidth=4.2;p.lineJoinStyle = .round;p.stroke();p.fill()}
-    private static let pauseBig=big{for x in [13.8,24.2] as [CGFloat] {UIBezierPath(roundedRect:CGRect(x:x,y:11,width:6,height:22),cornerRadius:2).fill()}}
     private let dot=UIView()
     func set(_ m:NativeMessage,ink:UIColor,accent:UIColor,mark:UIColor){
         if m.wave != wave {levels=m.wave.unicodeScalars.map{CGFloat(Int(String($0),radix:32) ?? 0)/31}}
         let known=key==m.voice && m.voice != "wait:";dot.backgroundColor=mark;if known && !m.fresh && dot.alpha==1 {UIView.animate(withDuration:0.3){self.dot.alpha=0}} else {dot.alpha=m.fresh ? 1:0}
-        key=m.voice;wave=m.wave;secs=m.secs;sign.tintColor=accent;length.textColor=ink.withAlphaComponent(m.mine ? 0.92:0.78)
+        key=m.voice;wave=m.wave;secs=m.secs;sign.tint(accent);length.textColor=ink.withAlphaComponent(m.mine ? 0.92:0.78)
         CATransaction.begin();CATransaction.setDisableActions(true);loud.fillColor=accent.cgColor;self.quiet.fillColor=(m.mine ? accent.withAlphaComponent(0.56):ink.withAlphaComponent(0.42)).cgColor;CATransaction.commit()
-        turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,false);draw();show()
+        turn(NativeVoicePlayer.shared.key==key && NativeVoicePlayer.shared.going,known);draw();show()
     }
-    // A triangle with soft corners, of our own.
-    static let go:UIImage={UIGraphicsImageRenderer(size:CGSize(width:26,height:26)).image{_ in let p=UIBezierPath();p.move(to:CGPoint(x:8.5,y:6));p.addLine(to:CGPoint(x:20.5,y:13));p.addLine(to:CGPoint(x:8.5,y:20));p.close();p.lineWidth=3.4;p.lineJoinStyle = .round;UIColor.black.set();p.stroke();p.fill()}.withRenderingMode(.alwaysTemplate)}()
-    static let pause=UIImage(systemName:"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:22,weight:.semibold))
-    private func turn(_ now:Bool,_ soft:Bool){
-        guard now != on || sign.image==nil else{return};on=now;let next=now ? Self.pauseBig:Self.goBig
-        if soft && !UIAccessibility.isReduceMotionEnabled {UIView.transition(with:sign,duration:0.2,options:[.transitionCrossDissolve,.allowUserInteraction],animations:{self.sign.image=next})} else {sign.image=next}
-    }
+    private func turn(_ now:Bool,_ soft:Bool){on=now;sign.show(now,soft)}
     override func layoutSubviews(){super.layoutSubviews();length.frame=CGRect(x:lines.minX,y:39,width:90,height:16);draw();show()}
     // Thin strokes standing on one line, as high as the voice was loud.
     private func draw(){
@@ -1892,19 +1912,19 @@ extension CallLine:RTCPeerConnectionDelegate {
 // The voice one is listening to, under the header: stop and go on, whose it is, how fast, and enough.
 private final class NativeVoiceStrip:UIView {
     let glass=UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterial)),go=UIButton(type:.custom),pace=UIButton(type:.custom),off=UIButton(type:.custom)
-    private let name=UILabel(),under=UILabel(),line=CALayer()
+    private let name=UILabel(),under=UILabel(),line=CALayer(),sign=NativePlaySign(frame:CGRect(x:0,y:0,width:35,height:35))
     override init(frame:CGRect){
         super.init(frame:frame);glass.frame=bounds;glass.layer.cornerRadius=20;glass.clipsToBounds=true;glass.contentView.clipsToBounds=true;addSubview(glass)
         name.font = .systemFont(ofSize:13.5,weight:.semibold);under.font = .systemFont(ofSize:11.5);for l in [name,under] {l.textAlignment = .center;glass.contentView.addSubview(l)}
         pace.titleLabel?.font = .monospacedDigitSystemFont(ofSize:14,weight:.semibold)
         off.setImage(UIImage(systemName:"xmark",withConfiguration:UIImage.SymbolConfiguration(pointSize:15,weight:.medium)),for:.normal)
-        for b in [go,pace,off] {glass.contentView.addSubview(b)};line.cornerRadius=1;glass.contentView.layer.addSublayer(line)
+        for b in [go,pace,off] {glass.contentView.addSubview(b)};go.addSubview(sign);line.cornerRadius=1;glass.contentView.layer.addSublayer(line)
         go.addAction(UIAction{_ in let p=NativeVoicePlayer.shared;if !p.key.isEmpty {p.toggle(p.key)}},for:.touchUpInside)
         pace.addAction(UIAction{_ in NativeVoicePlayer.shared.faster()},for:.touchUpInside);off.addAction(UIAction{_ in NativeVoicePlayer.shared.stop()},for:.touchUpInside)
     }
     required init?(coder:NSCoder){nil}
     func paint(_ who:String,_ what:String,ink:UIColor,tint:UIColor){
-        name.text=who;under.text=what;name.textColor=ink;under.textColor=ink.withAlphaComponent(0.72);pace.setTitleColor(ink,for:.normal);go.tintColor=ink;off.tintColor=ink
+        name.text=who;under.text=what;name.textColor=ink;under.textColor=ink.withAlphaComponent(0.72);pace.setTitleColor(ink,for:.normal);sign.tint(ink);off.tintColor=ink
         CATransaction.begin();CATransaction.setDisableActions(true);line.backgroundColor=ink.withAlphaComponent(0.85).cgColor;CATransaction.commit()
         if !nativeLiquid(glass,radius:20) {glass.contentView.backgroundColor=tint}
     }
@@ -1923,19 +1943,19 @@ private final class NativeVoiceStrip:UIView {
     }
     private var going:Bool?
     func beat(){
-        let p=NativeVoicePlayer.shared;if going != p.going {going=p.going;go.setImage(p.going ? UIImage(systemName:"pause.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:18,weight:.semibold)):NativeVoiceView.go,for:.normal)}
+        let p=NativeVoicePlayer.shared;if going != p.going {sign.show(p.going,going != nil);going=p.going}
         if pace.title(for:.normal) != p.paceText {pace.setTitle(p.paceText,for:.normal);setNeedsLayout()}
         CATransaction.begin();CATransaction.setDisableActions(true);line.frame=CGRect(x:18,y:bounds.height-2.5,width:max(0,bounds.width-36)*CGFloat(p.place(p.key)),height:2);CATransaction.commit()
     }
     override func layoutSubviews(){
-        super.layoutSubviews();if !still && room==1 && glass.layer.animationKeys()?.isEmpty != false {roll()};let w=bounds.width,h=bounds.height;go.frame=CGRect(x:2,y:0,width:46,height:h);off.frame=CGRect(x:w-46,y:0,width:44,height:h)
+        super.layoutSubviews();if !still && room==1 && glass.layer.animationKeys()?.isEmpty != false {roll()};let w=bounds.width,h=bounds.height;go.frame=CGRect(x:2,y:0,width:46,height:h);sign.center=CGPoint(x:22,y:h/2);off.frame=CGRect(x:w-46,y:0,width:44,height:h)
         pace.frame=CGRect(x:w-88,y:0,width:42,height:h)
         name.frame=CGRect(x:96,y:4,width:max(0,w-192),height:17);under.frame=CGRect(x:96,y:20,width:max(0,w-192),height:15);beat()
     }
 }
 private final class NativeVoiceRecorder:NSObject {
     static var pretend=false
-    private var tape:AVAudioRecorder?,url:URL?,levels:[Float]=[],since=0.0,before=0.0;private(set) var held=false
+    private var tape:AVAudioRecorder?,url:URL?,levels:[Double]=[],hush:Double?,since=0.0,before=0.0;private(set) var held=false
     var secs:Double {before+(held ? 0:CACurrentMediaTime()-since)}
     func start()->Bool {
         since=CACurrentMediaTime();if Self.pretend {return true}
@@ -1951,16 +1971,27 @@ private final class NativeVoiceRecorder:NSObject {
     // 0…1, asked for twenty times a second.
     func level()->CGFloat {
         if held {return 0}
-        var v:Float
-        if Self.pretend {v=Float(0.45+0.4*sin(CACurrentMediaTime()*9)*sin(CACurrentMediaTime()*2.3))} else {tape?.updateMeters();let db=tape?.averagePower(forChannel:0) ?? -60;v=pow(max(0,min(1,(db+50)/45)),1.4)}
-        v=max(0,min(1,v));levels.append(v);return CGFloat(v)
+        var d = -160.0
+        if Self.pretend {d = -52+44*max(0,sin(CACurrentMediaTime()*9)*sin(CACurrentMediaTime()*2.3))} else if let t=tape {t.updateMeters();d=Double(t.averagePower(forChannel:0))}
+        levels.append(d);guard d > -85 else{return 0}
+        let h=hush.map{d<$0 ? $0+(d-$0)*0.5:$0+min(0.12,(d-$0)*0.01)} ?? min(d,-38);hush=h
+        return CGFloat(pow(min(1,max(0,(d-min(-33,max(-47,h+7)))/24)),0.8))
+    }
+    // Decibels to 56 heights: below the hush of the room the line is flat, above it every sound is seen.
+    static func waves(_ l:[Double],_ n:Int=56)->String {
+        let v=l.filter{$0 > -85}.sorted();guard !v.isEmpty else{return String(repeating:"0",count:n)}
+        let at={(p:Double) in v[min(v.count-1,Int(p*Double(v.count)))]},gate=min(-33,max(-47,at(0.12)+7)),top=max(gate+15,at(0.97));var out=""
+        for i in 0..<n {
+            let a=min(l.count-1,i*l.count/n),b=min(l.count,max(a+1,(i+1)*l.count/n)),part=l[a..<b].map{min(1,max(0,($0-gate)/(top-gate)))}
+            let h=0.6*(part.max() ?? 0)+0.4*part.reduce(0,+)/Double(max(1,part.count));out+=String(Int(((h<0.06 ? 0:pow(h,1.15))*31).rounded()),radix:32)
+        }
+        return out
     }
     func hold(_ on:Bool){guard on != held else{return};if on {before=secs;held=true;tape?.pause()} else {since=CACurrentMediaTime();held=false;tape?.record()}}
     func finish(_ keep:Bool)->(Data,Double,String)? {
         let time=secs,file=url;tape?.stop();tape=nil;url=nil;if !Self.pretend {off()};defer {if let f=file {try? FileManager.default.removeItem(at:f)}}
         guard keep,time>=0.7 else{return nil}
-        let n=56,top=max(0.12,levels.max() ?? 1);var wave=""
-        for i in 0..<n {let a=i*levels.count/n,b=max(a+1,(i+1)*levels.count/n),v=levels.isEmpty ? 0:levels[a..<min(b,levels.count)].max() ?? 0;wave+=String(Int((v/top*31).rounded()),radix:32)}
+        let wave=Self.waves(levels)
         if Self.pretend {return (Data(),time,wave)}
         guard let f=file,let data=try? Data(contentsOf:f),data.count>200 else{return nil}
         return (NativeVoices.boxed(data,wave),time,wave)
@@ -3926,18 +3957,30 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         refreshSend()
         draftTimer?.invalidate();draftTimer=Timer.scheduledTimer(withTimeInterval:0.15,repeats:false){[weak self] _ in guard let self=self else{return};self.action?("draft",self.input.text ?? "")}
     }
-    // The wallpaper leans with the hand, as if it lay behind the glass; the system itself reads the hand and keeps still for those who asked for less motion.
+    // The wallpaper leans with the hand, as if it lay behind the glass: the same count as in the preview.
+    private var hand:CMMotionManager?,handRest:(Double,Double)?,handSoft=(0.0,0.0),handAt=0.0,handFrom=0.0
+    private static let wallZoom:CGFloat=1/(1-0.078)
     private func lean(_ on:Bool){
         guard on != wallLeans else{return}
-        wallLeans=on;wallpaper.motionEffects.forEach(wallpaper.removeMotionEffect)
-        let move={self.wallpaper.transform=on ? CGAffineTransform(scaleX:1.1,y:1.1):.identity}
-        if hasApplied {UIView.animate(withDuration:0.35,delay:0,options:[.allowUserInteraction,.curveEaseInOut],animations:move)} else {move()}
-        guard on else{return}
-        let both=UIMotionEffectGroup()
-        let across=UIInterpolatingMotionEffect(keyPath:"center.x",type:.tiltAlongHorizontalAxis),along=UIInterpolatingMotionEffect(keyPath:"center.y",type:.tiltAlongVerticalAxis)
-        across.minimumRelativeValue=18.0;across.maximumRelativeValue = -18.0;along.minimumRelativeValue=20.0;along.maximumRelativeValue = -20.0
-        both.motionEffects=[across,along]
-        wallpaper.addMotionEffect(both)
+        wallLeans=on;handRest=nil;handSoft=(0,0);handFrom=CACurrentMediaTime()+0.34
+        let move={self.wallpaper.transform=on ? CGAffineTransform(scaleX:Self.wallZoom,y:Self.wallZoom):.identity}
+        if hasApplied {UIView.animate(withDuration:0.32,delay:0,options:[.allowUserInteraction,.curveEaseInOut],animations:move)} else {move();handFrom=0}
+        hand?.stopDeviceMotionUpdates();hand=nil
+        guard on,!UIAccessibility.isReduceMotionEnabled else{return}
+        let sense=CMMotionManager();guard sense.isDeviceMotionAvailable else{return}
+        hand=sense;sense.deviceMotionUpdateInterval=1/60
+        sense.startDeviceMotionUpdates(to:.main){[weak self] now,_ in if let g=now?.gravity {self?.leaned(asin(max(-1,min(1,g.x))),asin(max(-1,min(1,-g.z))))}}
+    }
+    private func leaned(_ x:Double,_ y:Double){
+        guard wallLeans,!wallpaperRests,view.window != nil,UIApplication.shared.applicationState == .active else{return}
+        let now=CACurrentMediaTime(),dt=min(0.1,now-handAt);handAt=now;guard var rest=handRest,now>=handFrom else{handRest=(x,y);return}
+        let k=min(1,dt*0.35),e=min(1,dt*9);rest.0+=(x-rest.0)*k;rest.1+=(y-rest.1)*k;handRest=rest
+        let was=handSoft;handSoft.0+=(tanh((x-rest.0)/0.34)*0.034-was.0)*e;handSoft.1+=(tanh((y-rest.1)/0.34)*0.022-was.1)*e
+        guard abs(handSoft.0-was.0)+abs(handSoft.1-was.1)>0.00004 else{return}
+        let b=wallpaper.bounds.size,p=wallpaper.image?.size ?? b,cover=max(b.width/max(1,p.width),b.height/max(1,p.height)),z=Self.wallZoom
+        let farX=b.width*(z-1)/2,farY=b.height*(z-1)/2
+        let dx=max(-farX,min(farX,-CGFloat(handSoft.0)*p.width*cover*z)),dy=max(-farY,min(farY,-CGFloat(handSoft.1)*p.height*cover*z))
+        wallpaper.transform=CGAffineTransform(a:z,b:0,c:0,d:z,tx:dx,ty:dy)
     }
     private var glassTint:UIColor {nativeGlassTint(dark:darkMode,wall:wallNumber)}
     private var sendLit=false,sendTheme="",sendMic=false
@@ -3991,7 +4034,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             bar.alpha=1;bar.transform = .identity;self.field.alpha=0;self.attach.alpha=0;self.recLock?.alpha=1;self.recLock?.transform = .identity;glow.transform=CGAffineTransform(scaleX:1.4,y:1.4);self.sendButton.transform=CGAffineTransform(scaleX:Self.recBig,y:Self.recBig)})
         recTimer=Timer(timeInterval:0.05,repeats:true){[weak self] _ in
             guard let self=self,let r=self.recorder else{return};let v=r.level();self.recBar?.time(r.secs)
-            UIView.animate(withDuration:0.12,delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.curveLinear],animations:{self.recGlow?.transform=self.sendButton.transform.scaledBy(x:1.35+v*0.5,y:1.35+v*0.5)})
+            UIView.animate(withDuration:0.12,delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.curveLinear],animations:{self.recGlow?.transform=self.sendButton.transform.scaledBy(x:1.12+v*0.85,y:1.12+v*0.85)})
             if r.secs>900 {self.endVoice(send:true)}
         }
         if let t=recTimer {RunLoop.main.add(t,forMode:.common)}
@@ -4581,7 +4624,7 @@ private final class NativeReplyMark:UIView {
 // with everything the system does to it: the glass, the pull, the knock.
 final class SwitchPads:UIView,UIGestureRecognizerDelegate {
     var say:((String,String,Bool)->Void)?,painted:((@escaping()->Void)->Void)?,melts:(()->Bool)?
-    final class Pad:UISwitch {let plate=UIView();var key="",held=false,gone=false,off=false,was=false,turn=0;weak var press:UIGestureRecognizer?;weak var pull:UIGestureRecognizer?}
+    final class Pad:UISwitch {let plate=UIView();var key="",later:(CGPoint,Bool,Bool)?,held=false,gone=false,off=false,was=false,turn=0;weak var press:UIGestureRecognizer?;weak var pull:UIGestureRecognizer?}
     private(set) var pads:[String:Pad]=[:];private weak var list:UIScrollView?;private var from:CGFloat=0;private weak var web:UIView?
     static let rest:CGFloat=0.011
     var live:Bool {pads.values.contains{$0.held && !$0.off}}
@@ -4589,7 +4632,7 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
     func dress(_ dark:Bool){
         for s in pads.values {
             let style:UIUserInterfaceStyle=dark ? .dark:.light;guard s.overrideUserInterfaceStyle != style else{continue}
-            if s.held,!UIAccessibility.isReduceMotionEnabled {let t=CATransition();t.type = .fade;t.duration=0.25;t.timingFunction=CAMediaTimingFunction(name:.easeInEaseOut);s.layer.add(t,forKey:"dress")}
+            if s.held,!UIAccessibility.isReduceMotionEnabled {let t=CATransition();t.type = .fade;t.duration=0.18;t.timingFunction=CAMediaTimingFunction(name:.easeInEaseOut);s.layer.add(t,forKey:"dress")}
             s.overrideUserInterfaceStyle=style
         }
     }
@@ -4605,14 +4648,16 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
             left.remove(k);let on=one["on"] as? Bool == true
             let s=pads[k] ?? make(k);s.gone=false;s.isUserInteractionEnabled=true
             s.plate.backgroundColor=(one["bg"] as? [Double]).flatMap{$0.count==3 ? UIColor(red:$0[0]/255,green:$0[1]/255,blue:$0[2]/255,alpha:1):nil}
-            if !s.held {
-                s.isHidden=false;let style:UIUserInterfaceStyle=dark ? .dark:.light;if s.overrideUserInterfaceStyle != style {s.overrideUserInterfaceStyle=style}
-                let c=web.convert(CGPoint(x:a[0]+a[2]/2,y:a[1]+a[3]/2),to:self);if s.center != c {s.center=c};s.plate.frame=s.frame
-                if s.isOn != on {s.setOn(on,animated:false)}
-            }
+            s.later=(web.convert(CGPoint(x:a[0]+a[2]/2,y:a[1]+a[3]/2),to:self),on,dark);if !s.held {stand(s)}
         }
         for k in left {guard let s=pads[k] else{continue};if s.held && busy(s) {s.gone=true;s.isUserInteractionEnabled = !quiet(s)} else {drop(s)}}
     }
+    private func stand(_ s:Pad){
+        guard let (c,on,dark)=s.later else{return}
+        s.later=nil;s.isHidden=false;let style:UIUserInterfaceStyle=dark ? .dark:.light;if s.overrideUserInterfaceStyle != style {s.overrideUserInterfaceStyle=style}
+        if s.center != c {s.center=c};s.plate.frame=s.frame;if s.isOn != on {s.setOn(on,animated:false)}
+    }
+    func leave(){for s in pads.values where !busy(s) {drop(s)}}
     private func quiet(_ s:Pad)->Bool {s.press?.state != .began && s.press?.state != .changed}
     private func busy(_ s:Pad)->Bool {!quiet(s) || s.pull?.state == .began || s.pull?.state == .changed}
     private func drop(_ s:Pad){if s.held {s.held=false;say?("it478Hold",s.key,false)};s.plate.removeFromSuperview();s.removeFromSuperview();pads[s.key]=nil}
@@ -4642,7 +4687,7 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
             guard let self=self,let s=s,s.turn==turn,s.held else{return}
             if self.melts?()==true {self.settle(s,0.1);return}
             s.plate.isHidden=false;self.say?("it478Hold",s.key,false)
-            (self.painted ?? {$0()}){[weak self,weak s] in guard let s=s,s.turn==turn else{return};s.held=false;s.off=false;s.alpha=Self.rest;s.plate.isHidden=true;s.isHidden=false;if s.gone {self?.drop(s)}}
+            (self.painted ?? {$0()}){[weak self,weak s] in guard let s=s,s.turn==turn else{return};s.held=false;s.off=false;s.alpha=Self.rest;s.plate.isHidden=true;s.isHidden=false;if s.gone {self?.drop(s)} else {self?.stand(s)}}
         }
     }
     @objc private func turned(_ s:Pad){if s.off {s.setOn(s.was,animated:false);return};say?("it478Set",s.key,s.isOn);settle(s)}

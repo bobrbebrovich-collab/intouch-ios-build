@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="478" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="479" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -88,13 +88,31 @@ extension InTouchViewController {
             press("rtl back",364);tell("end")
             return
         }
-        if Look.part=="478" {
+        if Look.part=="478" || Look.part=="479" {
             // The switch under a real finger: at rest the page's drawing is seen, during the touch the system's own.
             let css="<style>#sw input{appearance:none;-webkit-appearance:none;position:absolute;left:319px;width:63px;height:28px;margin:0;border:0;border-radius:14px;background:rgba(235,235,245,.3);transition:background .25s}#sw input:checked{background:#2386cf}#sw input::before{content:'';position:absolute;left:2px;top:2px;width:37px;height:24px;border-radius:12px;background:#fff;transition:transform .3s cubic-bezier(.3,1.2,.4,1)}#sw input:checked::before{transform:translateX(22px)}#sw input.held{opacity:0;transition:none}#sw p{position:absolute;left:20px;margin:0;color:#888;font:17px -apple-system}#sw.lit{background:#f2f2f7!important}#sw.lit input:not(:checked){background:rgba(60,60,67,.3)}</style>"
             let page="look('sys','settings');const s=document.getElementById('sys');s.innerHTML=`\(css)<div id=sw style='position:relative;height:1500px;background:#1c1c1e'><p style='top:203px'>one</p><input type=checkbox id=a style='top:200px'><p style='top:263px'>two</p><input type=checkbox id=b checked style='top:260px'></div>`;s.style.overflowY='auto';window.it478Hold=(k,v)=>{document.getElementById(k).classList.toggle('held',v)};window.it478Set=(k,v)=>{document.getElementById(k).checked=v;window.sets=(window.sets||'')+k+v+' ';if(k=='a'&&window.flip){const r=document.getElementById('a').getBoundingClientRect();window.it472Melt=()=>{document.getElementById('sw').classList.toggle('lit');lay()};post({type:'melt',dark:document.getElementById('sw').classList.contains('lit'),at:[r.x,r.y,r.width,r.height]})}else lay()};window.lay=()=>post({type:'switches',list:['a','b'].map(k=>{const e=document.getElementById(k),r=e.getBoundingClientRect();return {k,at:[r.x,r.y,r.width,r.height],on:e.checked,bg:document.getElementById('sw').classList.contains('lit')?[242,242,247]:[28,28,30]}})});s.addEventListener('scroll',()=>{post({type:'switches',list:[]});clearTimeout(window.lt);window.lt=setTimeout(lay,300)});setTimeout(lay,400)"
             func at(_ k:String)->CGPoint {self.lookPads.pads[k].map{self.lookPads.convert($0.center,to:nil)} ?? .zero}
             func tell(_ n:String){Look.notes += "PAD \(n) \(self.lookPads.pads.map{"\($0.key) \($0.value.frame) on \($0.value.isOn) held \($0.value.held) alpha \($0.value.alpha)"}.sorted())\n";self.web.evaluateJavaScript("JSON.stringify([window.sets,document.getElementById('sys').scrollTop,document.getElementById('a').checked,document.getElementById('b').checked])"){v,_ in Look.notes += "PAGE \(n) \(v ?? "-")\n"}}
             step("S list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();"+page)}
+            if Look.part=="479" {
+                step("T rest",1){tell("rest")}
+                step("T theme",1.6){js("window.flip=1");Finger.tap(at("a"),0.09)};step("T themed",0.4){tell("themed")}
+                step("T theme dark",1.6){Finger.tap(at("a"),0.09)};step("T themed dark",0.4){tell("dark")}
+                // the finger pulls the page away right after a touch
+                step("T leave",0.45){Finger.tap(at("a"),0.09)};step("T left",1){js("webkit.messageHandlers.intouch.postMessage({type:'switches',list:[],go:true})");DispatchQueue.main.asyncAfter(deadline:.now()+0.1){tell("left");Look.notes += "OVER \(w.subviews.map{String(describing:type(of:$0))})\n"}}
+                step("V chat",2){js("document.getElementById('sys').remove();look('dark');look('voices')")}
+                let big=NativePlaySign(frame:CGRect(x:90,y:300,width:220,height:220)),small=NativePlaySign(frame:CGRect(x:40,y:340,width:44,height:44))
+                step("V sign",0.8){w.addSubview(big);w.addSubview(small);for v in [big,small] {v.backgroundColor = .black;v.tint(.systemBlue)}}
+                step("V play",3.6,0.15){for v in [big,small] {v.show(true,true)}}
+                step("V pause",3.6,0.15){for v in [big,small] {v.show(false,true)}}
+                step("V play real",0.12){for v in [big,small] {v.show(true,true)}};step("V broken off",0.8){for v in [big,small] {v.show(false,true)}}
+                step("V waves",0.5){big.removeFromSuperview();small.removeFromSuperview()
+                    let l=(0..<120).map{(i:Int)->Double in i>40 && i<90 ? -24+14*sin(Double(i)*1.1)*sin(Double(i)*0.37):-54+3*sin(Double(i)*2.7)};Look.notes += "WAVES \(NativeVoiceRecorder.waves(l)) \(NativeVoiceRecorder.waves(l.map{min($0,-50)})) \(NativeVoiceRecorder.waves([]))\n"}
+                step("V lean",0.6){self.nativeChat?.lookLean(0,0)};for i in 1...5 {step("V lean \(i)",0.4){self.nativeChat?.lookLean(i<4 ? 0.3:0,i<4 ? -0.3:0)}}
+                step("V end",0.5){self.nativeChat?.lookLean(nil,nil)}
+                return
+            }
             step("S rest",1){tell("rest")}
             step("S real look",1){for s in self.lookPads.pads.values {s.alpha=1};js("for(const k of ['a','b'])it478Hold(k,true)")}
             step("S rest again",1){for s in self.lookPads.pads.values {s.alpha=SwitchPads.rest};js("for(const k of ['a','b'])it478Hold(k,false)")}
@@ -748,4 +766,10 @@ enum Finger {
         DispatchQueue.main.asyncAfter(deadline:.now()+time+0.03){send(t,path.last!,.ended)}
     }
     static func tap(_ p:CGPoint,_ time:Double){draw([p,p],time)}
+}
+extension NativeChatController {
+    fileprivate func lookLean(_ x:Double?,_ y:Double?){
+        guard let x=x,let y=y else{lean(false);return}
+        lean(true);for i in 0..<20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)/60){self.leaned(x,y);if i==19 {let t=self.wallpaper.transform;Look.notes += String(format:"LEAN %.1f zoom %.4f at %.2f %.2f of %.0f x %.0f\n",x,t.a,t.tx,t.ty,self.wallpaper.bounds.width,self.wallpaper.bounds.height)}}}
+    }
 }
