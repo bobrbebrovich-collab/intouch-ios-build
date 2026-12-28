@@ -2644,7 +2644,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     var action:((String,Any)->Void)?
     var onPanProgress:((CGFloat)->Void)?
     // What the system's header shows while this chat is open: the way back, and the call with the three dots in one plate.
-    var barTurned:(()->Void)?,barHunts:Bool {hunting},barWords:(String,String) {(word("back","Back"),word("close","Close"))}
+    var barTurned:(()->Void)?
+    var barHunts:Bool {hunting}
+    var barWords:(String,String) {(word("back","Back"),word("close","Close"))}
     private let pair=UIView();private(set) lazy var barPair=UIBarButtonItem(customView:pair)
     func barBack(){goBack()}
     // The keyboard and the safe area must not resize a chat that is being swiped away.
