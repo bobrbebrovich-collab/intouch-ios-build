@@ -3865,7 +3865,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         }
     }
     private func hold(_ row:Int,_ cell:NativeBubbleCell){
-        let m=rows[row],b=cell.bubble,box=outlineBox(cell),full=b.convert(b.bounds,to:view)
+        guard let over=view.window else{return}
+        // over the whole screen: the buttons of the bar lie above the chat and grow soft with it
+        let m=rows[row],b=cell.bubble,box=outlineBox(cell),full=b.convert(b.bounds,to:over)
         // a bubble that still sways is taken as it stands
         let whole=b.layer.opacity;b.layer.opacity=1
         let picture=UIGraphicsImageRenderer(bounds:box).image{b.layer.render(in:$0.cgContext)};b.layer.opacity=whole
@@ -3874,13 +3876,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         list.append(NativeHeld.Choice(title:word("delete","Delete"),sign:"trash",red:true,quick:false){[weak self] in self?.askDelete(m)})
         let top=view.safeAreaInsets.top+8,floor=min(view.bounds.height-view.safeAreaInsets.bottom,dock.frame.maxY)-8
         let room=CGRect(x:0,y:top,width:view.bounds.width,height:max(100,floor-top))
-        let h=NativeHeld(frame:view.bounds,picture:picture,from:b.convert(box,to:view),edge:(full.minX,full.maxX),low:full.maxY,room:room,dark:darkMode,mine:m.mine,ink:darkMode ? .white:UIColor(white:0.08,alpha:1),choices:list)
-        h.home={[weak self] in guard let s=self,let c=s.bubbleCell(m) else{return nil};return c.bubble.convert(s.outlineBox(c),to:s.view)}
+        let h=NativeHeld(frame:over.bounds,picture:picture,from:b.convert(box,to:over),edge:(full.minX,full.maxX),low:full.maxY,room:room,dark:darkMode,mine:m.mine,ink:darkMode ? .white:UIColor(white:0.08,alpha:1),choices:list)
+        h.home={[weak self] in guard let s=self,let c=s.bubbleCell(m) else{return nil};return c.bubble.convert(s.outlineBox(c),to:s.view.window)}
         h.gone={[weak self] in self?.away?.layer.opacity=1;self?.away=nil;self?.heldRow=nil}
         heldRow=m;held=h;stopIncomingFollow();table.setContentOffset(table.contentOffset,animated:false)
-        view.addSubview(h);away=b;b.layer.opacity=0;swipeHaptic.impactOccurred(intensity:0.8);h.open()
+        over.addSubview(h);away=b;b.layer.opacity=0;swipeHaptic.impactOccurred(intensity:0.8);h.open()
         UIAccessibility.post(notification:.screenChanged,argument:h)
     }
+    override func viewWillDisappear(_ animated:Bool){super.viewWillDisappear(animated);if let h=held {h.gone?();h.removeFromSuperview()}}
     // The list has changed behind the held message: another cell may carry it now, or it is gone.
     private func heldStays(){
         guard let h=held,let m=heldRow else{return}
