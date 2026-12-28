@@ -589,7 +589,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     private let tones=Tones()
     private lazy var pads:SwitchPads={
         let p=SwitchPads();p.say={[weak self] name,k,on in let t=(try? JSONSerialization.data(withJSONObject:[k])).flatMap{String(data:$0,encoding:.utf8)} ?? "[\"\"]";self?.web.evaluateJavaScript("window.\(name)&&\(name)(\(t)[0],\(on));0",completionHandler:nil)}
-        p.melts={[weak self] in self?.melting?.superview != nil};p.painted={[weak self] run in self?.whenWebPainted(run)};return p
+        p.melts={[weak self] in self?.melting?.superview != nil};p.painted={[weak self] run in self?.whenWebPainted(0.7,run)};return p
     }()
     // A switch under the finger first goes over, then the colours follow. It is not in the picture: it lies above and stays alive.
     // Under a finger the glass first goes over, the colours follow a moment later: taking the picture of the screen would hold the glass up on its way.
