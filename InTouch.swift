@@ -4673,14 +4673,15 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
     var live:Bool {pads.values.contains{$0.held && !$0.off}}
     // The one that is still glass is left alone: a glass that is changed on its way loses its shape. A moment later it is a plate again and its track takes the new colours softly.
     func dress(_ dark:Bool){
-        let style:UIUserInterfaceStyle=dark ? .dark:.light
+        let style:UIUserInterfaceStyle=dark ? .dark:.light;tone=style
         for s in pads.values where s.overrideUserInterfaceStyle != style {
             if s.held {let c=s.later?.0 ?? s.center;s.later=(c,s.isOn,dark);recolour(s,style)} else {s.overrideUserInterfaceStyle=style}
         }
     }
+    private var tone=UIUserInterfaceStyle.unspecified
     private func recolour(_ s:Pad,_ style:UIUserInterfaceStyle,_ tries:Int=0){
         DispatchQueue.main.asyncAfter(deadline:.now()+0.14){[weak self,weak s] in
-            guard let self=self,let s=s,s.held,let want=s.later?.2,(want ? UIUserInterfaceStyle.dark:.light)==style,s.overrideUserInterfaceStyle != style else{return}
+            guard let self=self,let s=s,s.held,self.tone==style,s.overrideUserInterfaceStyle != style else{return}
             if !self.quiet(s) {if tries<20 {self.recolour(s,style,tries+1)};return}
             if !UIAccessibility.isReduceMotionEnabled {let t=CATransition();t.type = .fade;t.duration=0.16;t.timingFunction=CAMediaTimingFunction(name:.easeInEaseOut);s.layer.add(t,forKey:"dress")}
             s.overrideUserInterfaceStyle=style
