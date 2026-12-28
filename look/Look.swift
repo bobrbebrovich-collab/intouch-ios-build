@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="482" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="483" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -34,6 +34,7 @@ final class Look {
 }
 extension InTouchViewController {
     fileprivate func lookSoften(){bars?.soften()}
+    fileprivate func lookPals()->NativePals? {var v:UIViewController?=self;while let n=v?.presentedViewController {if let p=n as? NativePals {return p};v=n};return nil}
     // A real press: whatever stands at this place of the screen gets it.
     fileprivate func lookPress(_ w:UIWindow,_ x:CGFloat){
         let hit=w.hitTest(CGPoint(x:x,y:w.safeAreaInsets.top+22),with:nil);guard let c=hit as? UIControl else{Look.notes += "PRESS \(Int(x)): no button, \(hit.map{String(describing:type(of:$0))} ?? "nothing")\n";return}
@@ -54,6 +55,29 @@ extension InTouchViewController {
             step("W dim",2.5){js("look('dark');look('days');look('draw',{wall:79,ground:'',art:-1,ink:'',alpha:1,way:'dim'})")}
             step("W cut",2.5){js("look('draw',{wall:79,ground:'',art:4,ink:'',alpha:1,way:'cut'})")}
             step("W off",1.5){js("look('draw',null);wall=0;publish()")}
+        }
+        if Look.part=="483" {
+            func tool(_ act:String,_ text:String="",_ off:Bool=false)->String {"{act:'\(act)',text:'\(text)',say:'\(act)',off:\(off)}"}
+            func hear(_ n:String){Look.notes += "MENU \(n) \(self.nativeChat?.lookHeld() ?? "")\n"}
+            step("E list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');setTimeout(()=>toolBar(null,false),500)")}
+            step("E edit",2){js("toolBar([\(tool("read","Прочитать все"))],true)")}
+            step("E chosen",2){js("toolBar([\(tool("del")),\(tool("read","Прочитать")),\(tool("arch"))],true)")}
+            step("E read off",1.4){js("toolBar([\(tool("del")),\(tool("read","Прочитать",true)),\(tool("back"))],true)")}
+            step("E done",2){js("toolBar(null,false)")}
+            step("E light",1.8){js("post({type:'theme',dark:false});look('light');look('sys','messages');setTimeout(()=>toolBar([\(tool("del")),\(tool("read","Прочитать")),\(tool("arch"))],true),300)")}
+            step("R chat",3){js("document.getElementById('sys')?.remove();post({type:'theme',dark:true});look('dark');look('days')")};step("R his",1.2){js("{const m=rows[rows.length-4];m.his='😂';m.re=['😂'];publish()}")}
+            for (n,mine) in [("mine",true),("in",false)] {
+                step("R hold \(n)",2){self.nativeChat?.lookHold(mine)};step("R told \(n)",0.3){hear(n)}
+                step("R sign \(n)",2.2){self.nativeChat?.lookSign(mine ? 0:4)}
+            }
+            step("R change",1.6){self.nativeChat?.lookHold(true)};step("R changed",2){self.nativeChat?.lookSign(5)}
+            step("R last",2){self.nativeChat?.lookHoldLast()};step("R last told",0.3){hear("last")};step("R last sign",2){self.nativeChat?.lookSign(1)}
+            step("V voices",3){js("look('voices')")};step("V play",1.2){NativeVoicePlayer.shared.toggle(self.nativeChat?.lookVoice() ?? "")}
+            step("V hold",3){self.nativeChat?.lookHoldVoice()};step("V held",0.3){hear("voice")};step("V off",1.4){self.nativeChat?.lookLetGo()};step("V stop",0.6){NativeVoicePlayer.shared.stop()}
+            step("P days",1.6){js("look('days')")};step("P hold",1.6){self.nativeChat?.lookHold(false)};step("P sheet",2.6){self.nativeChat?.lookChoice(2)}
+            step("P pick",1.4){self.lookPals()?.lookPick(1);self.lookPals()?.lookPick(2)};step("P sent",1.2){self.lookPals()?.lookGo()};step("P said",1.6){self.web.evaluateJavaScript("window.palsSent||''"){v,_ in Look.notes += "PALS \(v ?? "-")\n"}}
+            step("P light",1.4){js("look('light')")};step("P light hold",2){self.nativeChat?.lookHold(true)};step("P light sheet",2.4){self.nativeChat?.lookChoice(2)};step("P light away",1.4){self.dismiss(animated:true)}
+            return
         }
         if Look.part=="474b" {
             // The buttons do what they say.
@@ -824,6 +848,9 @@ extension NativeChatController {
     fileprivate func lookHoldLast(){let n=rows.count-1;if held==nil,let c=table.cellForRow(at:IndexPath(row:n,section:0)) as? NativeBubbleCell {hold(n,c)}}
     fileprivate func lookHeld()->String {held.map{$0.lookState()} ?? "none, hidden \(away != nil)"}
     fileprivate func lookChoice(_ n:Int){held?.lookPick(n)}
+    fileprivate func lookSign(_ n:Int){held?.lookSign(n)}
+    fileprivate func lookLetGo(){held?.close()}
+    fileprivate func lookHoldVoice(){if held==nil,let p=(table.indexPathsForVisibleRows ?? []).first(where:{!rows[$0.row].voice.isEmpty && rows[$0.row].voice==NativeVoicePlayer.shared.key}),let c=table.cellForRow(at:p) as? NativeBubbleCell {hold(p.row,c)}}
 }
 
 extension LiveWallpaperView {
@@ -831,6 +858,12 @@ extension LiveWallpaperView {
 }
 
 extension NativeHeld {
-    fileprivate func lookState()->String {"picture \(picture.frame.integral) choices \(plate.frame.integral) of \(bounds.size) \(lines.map{$0.choice.title})"}
+    fileprivate func lookState()->String {"picture \(picture.frame.integral) choices \(plate.frame.integral) signs \(bar.superview==nil ? .zero:bar.frame.integral) of \(bounds.size) \(lines.map{$0.choice.title})"}
     fileprivate func lookPick(_ n:Int){choose(n<0 ? lines.last!:lines[n])}
+    fileprivate func lookSign(_ n:Int){heat(n,false);DispatchQueue.main.asyncAfter(deadline:.now()+0.3){self.pick(n)}}
+}
+extension NativePals {
+    fileprivate func lookPick(_ n:Int){collectionView(lookGrid,didSelectItemAt:IndexPath(item:n,section:0))}
+    fileprivate func lookGo(){go()}
+    private var lookGrid:UICollectionView {view.subviews.compactMap{$0 as? UICollectionView}.first!}
 }
