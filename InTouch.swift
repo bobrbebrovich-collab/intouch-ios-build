@@ -1472,20 +1472,33 @@ final class NativePlaySign:UIView {
     override func layoutSubviews(){super.layoutSubviews();CATransaction.begin();CATransaction.setDisableActions(true);shape.bounds=bounds;shape.position=CGPoint(x:bounds.midX,y:bounds.midY);shape.lineWidth=4.2*bounds.width/44;shape.path=path(on ? 1:0);CATransaction.commit()}
     // 0 the triangle, 1 the bars; a little over 1 while springing.
     private func path(_ t:Double)->CGPath {
-        let k=bounds.width/44,p=UIBezierPath(),m={(a:Double,b:Double) in a+(b-a)*t}
-        let left=[(m(16.5,15.9),m(13.2,13.1)),(m(24.1,17.7),m(17.6,13.1)),(m(24.1,17.7),m(26.4,30.9)),(m(16.5,15.9),m(30.8,30.9))],right=[(m(24.1,26.3),m(17.6,13.1)),(m(31.7,28.1),m(22,13.1)),(m(31.7,28.1),m(22,30.9)),(m(24.1,26.3),m(26.4,30.9))]
-        for q in [left,right] {for (i,c) in q.enumerated() {let at=CGPoint(x:CGFloat(c.0)*k,y:CGFloat(c.1)*k);if i==0 {p.move(to:at)} else {p.addLine(to:at)}};p.close()}
+        let k=Double(bounds.width)/44,p=UIBezierPath()
+        // where each corner stands in the triangle and in the bars
+        let left:[[Double]]=[[16.5,13.2,15.9,13.1],[24.1,17.6,17.7,13.1],[24.1,26.4,17.7,30.9],[16.5,30.8,15.9,30.9]]
+        let right:[[Double]]=[[24.1,17.6,26.3,13.1],[31.7,22,28.1,13.1],[31.7,22,28.1,30.9],[24.1,26.4,26.3,30.9]]
+        for q in [left,right] {
+            for (i,c) in q.enumerated() {
+                let x:Double=c[0]+(c[2]-c[0])*t,y:Double=c[1]+(c[3]-c[1])*t,at=CGPoint(x:x*k,y:y*k)
+                if i==0 {p.move(to:at)} else {p.addLine(to:at)}
+            }
+            p.close()
+        }
         return p.cgPath
     }
     private static let long=0.5
-    private static func way(_ t:Double)->Double {t<=0 ? 0:t>=long ? 1:1-exp(-9.6*t)*(cos(12.8*t)+0.75*sin(12.8*t))}
+    private static func way(_ t:Double)->Double {
+        if t<=0 {return 0};if t>=long {return 1}
+        let swing:Double=cos(12.8*t)+0.75*sin(12.8*t);return 1-exp(-9.6*t)*swing
+    }
     private func place(_ t:Double)->Double {let to=on ? 1.0:0;return max(0,from+(to-from)*Self.way(t))}
     func show(_ now:Bool,_ soft:Bool){
         guard now != on else{return}
         let clock=CACurrentMediaTime(),at=place(clock-since);on=now;from=at;since=clock;CATransaction.begin();CATransaction.setDisableActions(true);shape.path=path(now ? 1:0);CATransaction.commit();shape.removeAllAnimations()
         guard soft,window != nil,bounds.width>0,!UIAccessibility.isReduceMotionEnabled else{since = -9;return}
-        let n=30,go=CAKeyframeAnimation(keyPath:"path");go.values=(0...n).map{path(place(Self.long*Double($0)/Double(n)))};go.duration=Self.long;shape.add(go,forKey:"go")
-        let jump=CAKeyframeAnimation(keyPath:"transform.scale");jump.values=(0...n).map{(i:Int)->Double in let t=Self.long*Double(i)/Double(n);return i==n ? 1:1-0.34*exp(-7.5*t)*sin(13.5*t)};jump.duration=Self.long;shape.add(jump,forKey:"jump")
+        let n=30,go=CAKeyframeAnimation(keyPath:"path");go.values=(0...n).map{(i:Int)->CGPath in path(place(Self.long*Double(i)/Double(n)))};go.duration=Self.long;shape.add(go,forKey:"go")
+        let jump=CAKeyframeAnimation(keyPath:"transform.scale");jump.values=(0...n).map{(i:Int)->Double in
+            if i==n {return 1};let t:Double=Self.long*Double(i)/Double(n),dip:Double=0.34*exp(-7.5*t);return 1-dip*sin(13.5*t)
+        };jump.duration=Self.long;shape.add(jump,forKey:"jump")
     }
 }
 private final class NativeVoiceView:UIView {
@@ -1974,16 +1987,19 @@ private final class NativeVoiceRecorder:NSObject {
         var d = -160.0
         if Self.pretend {d = -52+44*max(0,sin(CACurrentMediaTime()*9)*sin(CACurrentMediaTime()*2.3))} else if let t=tape {t.updateMeters();d=Double(t.averagePower(forChannel:0))}
         levels.append(d);guard d > -85 else{return 0}
-        let h=hush.map{d<$0 ? $0+(d-$0)*0.5:$0+min(0.12,(d-$0)*0.01)} ?? min(d,-38);hush=h
-        return CGFloat(pow(min(1,max(0,(d-min(-33,max(-47,h+7)))/24)),0.8))
+        var h:Double=min(d,-38)
+        if let was=hush {let step:Double=d-was;h=step<0 ? was+step*0.5:was+min(0.12,step*0.01)}
+        hush=h;let gate:Double=min(-33,max(-47,h+7)),loud:Double=min(1,max(0,(d-gate)/24));return CGFloat(pow(loud,0.8))
     }
     // Decibels to 56 heights: below the hush of the room the line is flat, above it every sound is seen.
     static func waves(_ l:[Double],_ n:Int=56)->String {
-        let v=l.filter{$0 > -85}.sorted();guard !v.isEmpty else{return String(repeating:"0",count:n)}
-        let at={(p:Double) in v[min(v.count-1,Int(p*Double(v.count)))]},gate=min(-33,max(-47,at(0.12)+7)),top=max(gate+15,at(0.97));var out=""
+        let v:[Double]=l.filter{$0 > -85}.sorted();guard !v.isEmpty else{return String(repeating:"0",count:n)}
+        func at(_ p:Double)->Double {let i=Int(p*Double(v.count));return v[min(v.count-1,i)]}
+        let gate:Double=min(-33,max(-47,at(0.12)+7)),top:Double=max(gate+15,at(0.97));var out=""
         for i in 0..<n {
-            let a=min(l.count-1,i*l.count/n),b=min(l.count,max(a+1,(i+1)*l.count/n)),part=l[a..<b].map{min(1,max(0,($0-gate)/(top-gate)))}
-            let h=0.6*(part.max() ?? 0)+0.4*part.reduce(0,+)/Double(max(1,part.count));out+=String(Int(((h<0.06 ? 0:pow(h,1.15))*31).rounded()),radix:32)
+            let a=min(l.count-1,i*l.count/n),b=min(l.count,max(a+1,(i+1)*l.count/n));var most=0.0,sum=0.0
+            for k in a..<b {let x:Double=min(1,max(0,(l[k]-gate)/(top-gate)));most=max(most,x);sum+=x}
+            let h:Double=0.6*most+0.4*sum/Double(b-a),tall:Double=h<0.06 ? 0:pow(h,1.15);out+=String(Int((tall*31).rounded()),radix:32)
         }
         return out
     }
@@ -3975,11 +3991,13 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         guard wallLeans,!wallpaperRests,view.window != nil,UIApplication.shared.applicationState == .active else{return}
         let now=CACurrentMediaTime(),dt=min(0.1,now-handAt);handAt=now;guard var rest=handRest,now>=handFrom else{handRest=(x,y);return}
         let k=min(1,dt*0.35),e=min(1,dt*9);rest.0+=(x-rest.0)*k;rest.1+=(y-rest.1)*k;handRest=rest
-        let was=handSoft;handSoft.0+=(tanh((x-rest.0)/0.34)*0.034-was.0)*e;handSoft.1+=(tanh((y-rest.1)/0.34)*0.022-was.1)*e
+        let was=handSoft,wantX:Double=tanh((x-rest.0)/0.34)*0.034,wantY:Double=tanh((y-rest.1)/0.34)*0.022
+        handSoft.0+=(wantX-was.0)*e;handSoft.1+=(wantY-was.1)*e
         guard abs(handSoft.0-was.0)+abs(handSoft.1-was.1)>0.00004 else{return}
         let b=wallpaper.bounds.size,p=wallpaper.image?.size ?? b,cover=max(b.width/max(1,p.width),b.height/max(1,p.height)),z=Self.wallZoom
         let farX=b.width*(z-1)/2,farY=b.height*(z-1)/2
-        let dx=max(-farX,min(farX,-CGFloat(handSoft.0)*p.width*cover*z)),dy=max(-farY,min(farY,-CGFloat(handSoft.1)*p.height*cover*z))
+        let wide:CGFloat=p.width*cover*z,high:CGFloat=p.height*cover*z,goX:CGFloat = -CGFloat(handSoft.0)*wide,goY:CGFloat = -CGFloat(handSoft.1)*high
+        let dx:CGFloat=max(-farX,min(farX,goX)),dy:CGFloat=max(-farY,min(farY,goY))
         wallpaper.transform=CGAffineTransform(a:z,b:0,c:0,d:z,tx:dx,ty:dy)
     }
     private var glassTint:UIColor {nativeGlassTint(dark:darkMode,wall:wallNumber)}

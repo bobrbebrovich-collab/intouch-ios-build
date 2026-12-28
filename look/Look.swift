@@ -108,7 +108,7 @@ extension InTouchViewController {
                 step("V pause",3.6,0.15){for v in [big,small] {v.show(false,true)}}
                 step("V play real",0.12){for v in [big,small] {v.show(true,true)}};step("V broken off",0.8){for v in [big,small] {v.show(false,true)}}
                 step("V waves",0.5){big.removeFromSuperview();small.removeFromSuperview()
-                    let l=(0..<120).map{(i:Int)->Double in i>40 && i<90 ? -24+14*sin(Double(i)*1.1)*sin(Double(i)*0.37):-54+3*sin(Double(i)*2.7)};Look.notes += "WAVES \(NativeVoiceRecorder.waves(l)) \(NativeVoiceRecorder.waves(l.map{min($0,-50)})) \(NativeVoiceRecorder.waves([]))\n"}
+                    var l:[Double]=[];for i in 0..<120 {let q=Double(i),a:Double=sin(q*1.1)*sin(q*0.37),b:Double=sin(q*2.7);l.append(i>40 && i<90 ? -24+14*a:-54+3*b)};Look.notes += "WAVES \(NativeVoiceRecorder.waves(l)) \(NativeVoiceRecorder.waves(l.map{min($0,-50)})) \(NativeVoiceRecorder.waves([]))\n"}
                 step("V lean",0.6){self.nativeChat?.lookLean(0,0)};for i in 1...5 {step("V lean \(i)",0.4){self.nativeChat?.lookLean(i<4 ? 0.3:0,i<4 ? -0.3:0)}}
                 step("V end",0.5){self.nativeChat?.lookLean(nil,nil)}
                 return
