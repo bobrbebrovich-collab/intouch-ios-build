@@ -2092,7 +2092,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         if #available(iOS 26.0,*) {
             var c:UIButton.Configuration=k.done ? .prominentGlass():.glass();c.cornerStyle = .capsule;c.contentInsets=NSDirectionalEdgeInsets(top:0,leading:13,bottom:0,trailing:13);c.titleLineBreakMode = .byTruncatingTail
             c.attributedTitle=AttributedString(k.text,attributes:AttributeContainer([.font:UIFont.systemFont(ofSize:15,weight:k.done ? .semibold:.medium)]))
-            if k.done {c.baseBackgroundColor=tint;c.baseForegroundColor = .white} else {c.baseForegroundColor=k.red ? .systemRed:.label}
+            if k.done {c.baseBackgroundColor=tint;c.baseForegroundColor = .white;c.attributedTitle?.foregroundColor = .white} else {c.baseForegroundColor=k.red ? .systemRed:.label}
             let w=WordButton(configuration:c,primaryAction:UIAction{[weak self] _ in self?.hit(side)}),room=UIView();w.translatesAutoresizingMaskIntoConstraints=false;room.addSubview(w)
             NSLayoutConstraint.activate([w.heightAnchor.constraint(equalToConstant:34),w.centerYAnchor.constraint(equalTo:room.centerYAnchor),w.leadingAnchor.constraint(equalTo:room.leadingAnchor),w.trailingAnchor.constraint(equalTo:room.trailingAnchor),room.heightAnchor.constraint(equalToConstant:44)])
             let b=UIBarButtonItem(customView:room);b.hidesSharedBackground=true;return b
@@ -2147,18 +2147,18 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     private func said(_ v:Any?)->String {guard let v=v as? [String:Any],let data=try? JSONSerialization.data(withJSONObject:v,options:.sortedKeys) else{return ""};return String(data:data,encoding:.utf8) ?? ""}
     // The title stands exactly in the middle, whatever the buttons are. The old words leave and the new ones come, by themselves or under the finger.
     private final class SoftTitle:UIView {
-        private final class Word:UILabel {var room:CGFloat=0}
+        private final class Word:UILabel {var room=(left:CGFloat(0),right:CGFloat(0))}
         private var word:Word?,coming:Word?
-        private func make(_ text:String,_ room:CGFloat)->Word {
-            let w=Word();w.text=text;w.room=room;w.font = .systemFont(ofSize:17,weight:.semibold);w.textColor = .label;w.textAlignment = .center;w.adjustsFontSizeToFitWidth=true;w.minimumScaleFactor=0.7;w.accessibilityTraits = .header;addSubview(w);put(w);return w
+        private func make(_ text:String,_ room:(left:CGFloat,right:CGFloat))->Word {
+            let w=Word();w.text=text;w.room=room;w.font = .systemFont(ofSize:17,weight:.semibold);w.textColor = .label;w.textAlignment = .center;w.lineBreakMode = .byTruncatingTail;w.accessibilityTraits = .header;addSubview(w);put(w);return w
         }
-        private func put(_ w:Word){let s=w.intrinsicContentSize;w.bounds=CGRect(x:0,y:0,width:min(ceil(s.width),max(60,w.room)),height:ceil(s.height));w.center=CGPoint(x:bounds.midX,y:bounds.midY)}
+        private func put(_ w:Word){let s=w.intrinsicContentSize,free=max(60,bounds.width-w.room.left-w.room.right),wide=min(ceil(s.width),free),x=min(max(bounds.midX,w.room.left+wide/2),bounds.width-w.room.right-wide/2);w.bounds=CGRect(x:0,y:0,width:wide,height:ceil(s.height));w.center=CGPoint(x:x,y:bounds.midY)}
         override func layoutSubviews(){super.layoutSubviews();for w in [word,coming] {if let w=w {put(w)}}}
         private func pose(_ p:CGFloat){
             word?.alpha=max(0,1-p/0.6);coming?.alpha=max(0,(p-0.4)/0.6)
         }
-        func say(_ text:String,_ room:CGFloat){drop();if let w=word,w.text==text {w.room=room;put(w);return};word?.removeFromSuperview();word=make(text,room)}
-        func begin(_ text:String,_ room:CGFloat){drop();if word?.text != text {coming=make(text,room)};move(0)}
+        func say(_ text:String,_ room:(left:CGFloat,right:CGFloat)){drop();if let w=word,w.text==text {w.room=room;put(w);return};word?.removeFromSuperview();word=make(text,room)}
+        func begin(_ text:String,_ room:(left:CGFloat,right:CGFloat)){drop();if word?.text != text {coming=make(text,room)};move(0)}
         func move(_ p:CGFloat){if coming != nil {pose(p)}}
         func finish(_ done:Bool){if done,let c=coming {word?.removeFromSuperview();word=c;coming=nil};drop()}
         private func drop(){coming?.removeFromSuperview();coming=nil;word?.alpha=1;word?.transform = .identity}
@@ -2168,7 +2168,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         var text="",sign:String?,badge="",done=false,off=false,red=false,say=""
         init?(_ v:Any?){guard let v=v as? [String:Any] else{return nil};text=v["text"] as? String ?? "";sign=SystemBars.sign(v);badge=v["badge"] as? String ?? "";done=v["done"] as? Bool == true;off=v["off"] as? Bool == true;red=(v["act"] as? String ?? "").hasPrefix("drop");say=v["say"] as? String ?? ""}
         func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done ? "\(tint)":"")|\(red)"}
-        var width:CGFloat {sign != nil ? 44:max(44,ceil((text as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:17,weight:.medium)]).width)+32)}
+        var width:CGFloat {sign != nil ? 44:max(44,ceil((text as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:15,weight:.semibold)]).width)+28)}
     }
     private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark"][v["act"] as? String ?? ""]}
     // One place for a button: its glass always stays, only what is written on it changes. Nothing on it grows or shrinks.
@@ -2219,7 +2219,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         init(){super.init(frame:CGRect(x:0,y:0,width:390,height:44));words.isUserInteractionEnabled=false;right.right=true;for v in [words,left,right] as [UIView] {addSubview(v)};if nativeTopBar {left.isHidden=true;right.isHidden=true}}
         required init?(coder:NSCoder){nil}
         override func layoutSubviews(){super.layoutSubviews();words.frame=bounds;left.fit();right.fit()}
-        private func room(_ v:[String:Any])->CGFloat {let l=Key(v["left"])?.width ?? 0,r=Key(v["right"])?.width ?? 0;return bounds.width-2*(max(l,r)+16+10)}
+        private func room(_ v:[String:Any])->(left:CGFloat,right:CGFloat) {func side(_ k:String)->CGFloat {16+(Key(v[k]).map{$0.width+10} ?? 0)};let l=side("left"),r=side("right");return effectiveUserInterfaceLayoutDirection == .rightToLeft ? (r,l):(l,r)}
         func turn(_ rtl:Bool){left.right=rtl;right.right = !rtl;left.fit();right.fit()}
         func set(_ v:[String:Any],_ tint:UIColor){left.set(Key(v["left"]),tint);right.set(Key(v["right"]),tint);words.say(v["title"] as? String ?? "",room(v))}
         func aim(_ v:[String:Any]){left.aim(Key(v["left"]));right.aim(Key(v["right"]));words.begin(v["title"] as? String ?? "",room(v))}
@@ -2496,13 +2496,13 @@ private func nativeWarmWall(){
 
 // Photo wallpapers that are not shown as they lie in the package: blurred, or put together from two pictures of the day ("a-b-percent": 0 morning, 1 day, 2 evening, 3 night).
 private let nativePhotoWalls:NSCache<NSString,UIImage>={let c=NSCache<NSString,UIImage>();c.countLimit=5;return c}()
-private func nativePhotoWall(_ key:String,hour:String,soft:Bool)->UIImage? {
-    let name="\(key)|\(hour)|\(soft)" as NSString
+private func nativePhotoWall(_ key:String,hour:String,soft:Bool,small:Bool=false)->UIImage? {
+    let name="\(key)|\(hour)|\(soft)|\(small)" as NSString
     if let done=nativePhotoWalls.object(forKey:name) {return done}
     func read(_ url:URL?)->CGImage? {
         guard let url=url,let source=CGImageSourceCreateWithURL(url as CFURL,nil) else{return nil}
         // A blurred picture has no fine points, so a small one is read.
-        if soft {return CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:660] as CFDictionary)}
+        if soft || small {return CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:660] as CFDictionary)}
         return CGImageSourceCreateImageAtIndex(source,0,[kCGImageSourceShouldCacheImmediately:true] as CFDictionary)
     }
     var picture:CGImage?
@@ -2535,6 +2535,40 @@ private final class LiveWallpaperView:UIView {
     private static let desk=DispatchQueue(label:"intouch.live.draw",qos:.userInitiated)
     private static var quality:CGFloat=1
     private var drawing=false,ease=0.0,slow=0
+    // A blurred wallpaper: everything that moves on it is blurred too, so the finished frame is.
+    private final class Veil {
+        private static let pipe:MTLRenderPipelineState?={
+            let text="""
+            #include <metal_stdlib>
+            using namespace metal;
+            struct Spot {float4 at [[position]];};
+            vertex Spot corner(uint i [[vertex_id]]) {return Spot{float4(i==1 ? 3.0:-1.0,i==2 ? 3.0:-1.0,0.0,1.0)};}
+            fragment float4 veil(Spot s [[stage_in]],constant float4 &d [[buffer(0)]],texture2d<float> t [[texture(0)]]) {
+                constexpr sampler k(filter::linear,address::clamp_to_edge);
+                float2 u=s.at.xy*d.zw;float3 c=t.sample(k,u).rgb;float n=1.0;
+                for(int i=1;i<15;i++) {float x=float(i)*0.2,w=exp(-0.5*x*x);c+=(t.sample(k,u+d.xy*x).rgb+t.sample(k,u-d.xy*x).rgb)*w;n+=2.0*w;}
+                return float4(c/n,1.0);
+            }
+            """
+            guard let device=LiveWallpaperView.device,let library=try? device.makeLibrary(source:text,options:nil) else{return nil}
+            let about=MTLRenderPipelineDescriptor();about.vertexFunction=library.makeFunction(name:"corner");about.fragmentFunction=library.makeFunction(name:"veil");about.colorAttachments[0].pixelFormat = .bgra8Unorm
+            return try? device.makeRenderPipelineState(descriptor:about)
+        }()
+        private var papers:[MTLTexture]=[]
+        func ready(_ w:Int,_ h:Int)->[MTLTexture]? {
+            guard Self.pipe != nil else{return nil}
+            if papers.count==2,papers[0].width==w,papers[0].height==h {return papers}
+            let about=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.bgra8Unorm,width:w,height:h,mipmapped:false);about.usage=[.renderTarget,.shaderRead];about.storageMode = .private
+            papers=(0..<2).compactMap{_ in LiveWallpaperView.device?.makeTexture(descriptor:about)};return papers.count==2 ? papers:nil
+        }
+        func draw(_ from:MTLTexture,_ to:MTLTexture,_ way:SIMD2<Float>,_ order:MTLCommandBuffer){
+            let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=to;pass.colorAttachments[0].loadAction = .dontCare;pass.colorAttachments[0].storeAction = .store
+            guard let pipe=Self.pipe,let pen=order.makeRenderCommandEncoder(descriptor:pass) else{return}
+            var d=SIMD4<Float>(way.x/Float(to.width),way.y/Float(to.height),1/Float(to.width),1/Float(to.height))
+            pen.setRenderPipelineState(pipe);pen.setFragmentBytes(&d,length:MemoryLayout<SIMD4<Float>>.stride,index:0);pen.setFragmentTexture(from,index:0);pen.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);pen.endEncoding()
+        }
+    }
+    private let veil=Veil()
     private final class Link:NSObject {weak var view:LiveWallpaperView?;@objc func tick(_ l:CADisplayLink){if let view=view {view.tick(l)} else {l.invalidate()}}}
     let wall:Int
     private(set) var look:String
@@ -2584,7 +2618,7 @@ private final class LiveWallpaperView:UIView {
     override func didMoveToWindow(){super.didMoveToWindow();refresh()}
     override func layoutSubviews(){
         super.layoutSubviews()
-        let metal=layer as! CAMetalLayer,scale=min(window?.screen.scale ?? 3,(soft ? 300:900)/max(bounds.width,1))*(soft ? 1:Self.quality),size=CGSize(width:(bounds.width*scale).rounded(),height:(bounds.height*scale).rounded())
+        let metal=layer as! CAMetalLayer,scale=min(window?.screen.scale ?? 3,(soft ? 200:900)/max(bounds.width,1))*(soft ? 1:Self.quality),size=CGSize(width:(bounds.width*scale).rounded(),height:(bounds.height*scale).rounded())
         if size.width>0,size.height>0,metal.drawableSize != size {metal.contentsScale=scale;metal.drawableSize=size}
     }
     private func refresh(){
@@ -2601,15 +2635,19 @@ private final class LiveWallpaperView:UIView {
         guard let kit=kit,UIApplication.shared.applicationState != .background,metal.drawableSize.width>1 else{return}
         guard !drawing else{return}
         if last>0 {let step=min(l.timestamp-last,0.06);ease=min(1,ease+step/0.3);Self.clock += step*ease};last=l.timestamp
-        drawing=true;let time=Float(Self.clock)
+        drawing=true;let time=Float(Self.clock),veil=self.veil
         Self.desk.async{[weak self] in
             let free:(Double)->Void={spent in DispatchQueue.main.async{withExtendedLifetime(metal){self?.drawn(spent)}}}
             guard let paper=metal.nextDrawable(),let order=Self.queue?.makeCommandBuffer() else{free(0);return}
-            let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=paper.texture;pass.colorAttachments[0].loadAction = .dontCare;pass.colorAttachments[0].storeAction = .store
+            let two=kit.look.hasSuffix("~") ? veil.ready(paper.texture.width,paper.texture.height):nil
+            let pass=MTLRenderPassDescriptor();pass.colorAttachments[0].texture=two?[0] ?? paper.texture;pass.colorAttachments[0].loadAction = .dontCare;pass.colorAttachments[0].storeAction = .store
             guard let pen=order.makeRenderCommandEncoder(descriptor:pass) else{free(0);return}
             var room=Room(res:SIMD2(Float(paper.texture.width),Float(paper.texture.height)),img:SIMD2(Float(kit.picture.width)*(kit.look.hasSuffix("~") ? 2.6:1),Float(kit.picture.height)*(kit.look.hasSuffix("~") ? 2.6:1)),t:time,amt:1)
             pen.setRenderPipelineState(kit.pipe);pen.setFragmentBytes(&room,length:MemoryLayout<Room>.stride,index:0);pen.setFragmentTexture(kit.picture,index:0);pen.setFragmentTexture(kit.map,index:1)
-            pen.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);pen.endEncoding();order.addCompletedHandler{done in free(done.gpuEndTime-done.gpuStartTime)};order.present(paper);order.commit()
+            pen.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3);pen.endEncoding()
+            // As strong as the blur of the still picture, which is a part of the picture's own width.
+            if let two=two {let wide=0.0298*max(Float(paper.texture.width),Float(paper.texture.height)*Float(kit.picture.width)/Float(kit.picture.height));veil.draw(two[0],two[1],SIMD2(wide,0),order);veil.draw(two[1],paper.texture,SIMD2(0,wide),order)}
+            order.addCompletedHandler{done in free(done.gpuEndTime-done.gpuStartTime)};order.present(paper);order.commit()
         }
     }
     // Should a picture ever cost the phone more than a third of a frame, the next ones are drawn smaller.
@@ -2998,10 +3036,11 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let living=(data["liveWall"] as? Bool ?? false) && LiveWallpaperView.program(wall) != nil ? wall:0
         let look=hour+(softWall ? "~":"")
         lean(data["wallMove"] as? Bool == true && drawn.isEmpty && (wall>=94 || (31...63).contains(wall) || (82...88).contains(wall)))
-        if living>0,living==liveWallpaper?.wall,let picture=wallpaper.image?.cgImage {liveWallpaper?.dress(look,picture)}
+        func paper()->CGImage? {softWall ? nativePhotoWall(plainWall,hour:hour,soft:false,small:true)?.cgImage:wallpaper.image?.cgImage}
+        if living>0,living==liveWallpaper?.wall,look != liveWallpaper?.look,let picture=paper() {liveWallpaper?.dress(look,picture)}
         if living != (liveWallpaper?.wall ?? 0) {
             liveWallpaper?.removeFromSuperview();liveWallpaper=nil
-            if living>0,let picture=wallpaper.image?.cgImage {
+            if living>0,let picture=paper() {
                 let moving=LiveWallpaperView(wall:living,look:look,picture:picture);moving.paused=wallpaperRests
                 moving.frame=wallpaper.bounds;moving.autoresizingMask=[.flexibleWidth,.flexibleHeight];wallpaper.addSubview(moving);liveWallpaper=moving
             }
