@@ -65,6 +65,7 @@ extension InTouchViewController {
             press("edit",60);press("compose",372);tell("list")
             step("C open",1.6){js("window.keepSys=true;look('files')")}
             step("C hunt",1.6){chat472()?.startHunt()}
+            step("C hunt rests",3){}
             press("cross",372);tell("hunt off")
             press("call",316,2);step("C call off",1.4){js("look('call',null)")}
             press("back",38,1.8);tell("back")

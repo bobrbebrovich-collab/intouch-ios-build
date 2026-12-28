@@ -2069,12 +2069,13 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     private func put(_ soft:Bool){
         guard let bar=top else{return}
         let chat=guest,on=chat != nil || head.isUserInteractionEnabled,move=soft && bar.alpha>0.5 && on && !UIAccessibility.isReduceMotionEnabled
-        let way:UISemanticContentAttribute=rtl && chat==nil ? .forceRightToLeft:.forceLeftToRight;if bar.semanticContentAttribute != way {bar.semanticContentAttribute=way}
+        // In a language that is read from the right the two sides change places.
+        let turned=rtl && chat==nil,sideL=turned ? "right":"left",sideR=turned ? "left":"right"
         if on {
-            let l=chat==nil ? Key(wanted?["left"]):nil,r=chat==nil ? Key(wanted?["right"]):nil
+            let l=chat==nil ? Key(wanted?[sideL]):nil,r=chat==nil ? Key(wanted?[sideR]):nil
             let nameL=chat.map{$0.barHunts ? "":"back"} ?? l?.mark(tint) ?? "",nameR=chat.map{$0.barHunts ? "close":"pair\(ObjectIdentifier($0).hashValue)"} ?? r?.mark(tint) ?? ""
-            if nameL != marksL {marksL=nameL;item.setLeftBarButtonItems(nameL.isEmpty ? []:[l.map{made($0,"left")} ?? sign("chevron.backward","left")],animated:move)}
-            if nameR != marksR {marksR=nameR;item.setRightBarButtonItems(nameR.isEmpty ? []:[r.map{made($0,"right")} ?? (chat?.barHunts == true ? sign("xmark","right"):chat?.barPair ?? sign("ellipsis","right"))],animated:move)}
+            if nameL != marksL {marksL=nameL;item.setLeftBarButtonItems(nameL.isEmpty ? []:[l.map{made($0,sideL)} ?? sign("chevron.backward","left")],animated:move)}
+            if nameR != marksR {marksR=nameR;item.setRightBarButtonItems(nameR.isEmpty ? []:[r.map{made($0,sideR)} ?? (chat?.barHunts == true ? sign("xmark","right"):chat?.barPair ?? sign("ellipsis","right"))],animated:move)}
             if let c=chat {item.leftBarButtonItem?.accessibilityLabel=c.barWords.0;item.leftBarButtonItem?.isEnabled=true;if c.barHunts {item.rightBarButtonItem?.accessibilityLabel=c.barWords.1}}
             for (k,b) in [(l,item.leftBarButtonItem),(r,item.rightBarButtonItem)] {if let k=k,let b=b {b.accessibilityLabel=k.say;if b.isEnabled==k.off {b.isEnabled = !k.off};badge(b,k.badge)}}
         }
@@ -2082,7 +2083,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     }
     private func sign(_ name:String,_ side:String)->UIBarButtonItem {UIBarButtonItem(primaryAction:UIAction(image:UIImage(systemName:name)){[weak self] _ in self?.hit(side)})}
     private func made(_ k:Key,_ side:String)->UIBarButtonItem {
-        if let s=k.sign {return sign(s,side)}
+        if let s=k.sign {return sign(s=="chevron.backward" && rtl ? "chevron.right":s,side)}
         let b=UIBarButtonItem(primaryAction:UIAction(title:k.text){[weak self] _ in self?.hit(side)})
         if k.red {b.tintColor = .systemRed}
         if k.done {
