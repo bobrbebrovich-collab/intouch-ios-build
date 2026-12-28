@@ -4677,7 +4677,7 @@ private final class NativeReplyMark:UIView {
 // with everything the system does to it: the glass, the pull, the knock.
 final class SwitchPads:UIView,UIGestureRecognizerDelegate {
     var say:((String,String,Bool)->Void)?,painted:((@escaping()->Void)->Void)?,melts:(()->Bool)?
-    final class Pad:UISwitch {let plate=UIView();var key="",later:(CGPoint,Bool,Bool)?,held=false,gone=false,off=false,was=false,turn=0;weak var press:UIGestureRecognizer?;weak var pull:UIGestureRecognizer?}
+    final class Pad:UISwitch {let plate=UIView();var ground:UIColor?,key="",later:(CGPoint,Bool,Bool)?,held=false,gone=false,off=false,was=false,turn=0;weak var press:UIGestureRecognizer?;weak var pull:UIGestureRecognizer?}
     private(set) var pads:[String:Pad]=[:];private weak var list:UIScrollView?;private var from:CGFloat=0;private weak var web:UIView?
     static let rest:CGFloat=0.011
     var live:Bool {pads.values.contains{$0.held && !$0.off}}
@@ -4715,8 +4715,8 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
             guard let k=one["k"] as? String,let a=one["at"] as? [Double],a.count==4 else{continue}
             left.remove(k);let on=one["on"] as? Bool == true
             let s=pads[k] ?? make(k);s.gone=false;s.isUserInteractionEnabled=true
-            s.plate.backgroundColor=(one["bg"] as? [Double]).flatMap{$0.count==3 ? UIColor(red:$0[0]/255,green:$0[1]/255,blue:$0[2]/255,alpha:1):nil}
-            s.later=(web.convert(CGPoint(x:a[0]+a[2]/2,y:a[1]+a[3]/2),to:self),on,dark);if !s.held {stand(s)}
+            s.ground=(one["bg"] as? [Double]).flatMap{$0.count==3 ? UIColor(red:$0[0]/255,green:$0[1]/255,blue:$0[2]/255,alpha:1):nil}
+            s.later=(web.convert(CGPoint(x:a[0]+a[2]/2,y:a[1]+a[3]/2),to:self),on,dark);if !s.held {s.plate.backgroundColor=s.ground;stand(s)}
         }
         for k in left {guard let s=pads[k] else{continue};if s.held && busy(s) {s.gone=true;s.isUserInteractionEnabled = !quiet(s)} else {drop(s)}}
     }
@@ -4754,7 +4754,7 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
         DispatchQueue.main.asyncAfter(deadline:.now()+wait){[weak self,weak s] in
             guard let self=self,let s=s,s.turn==turn,s.held else{return}
             if self.melts?()==true {self.settle(s,0.1);return}
-            s.plate.isHidden=false;self.say?("it478Hold",s.key,false)
+            s.plate.backgroundColor=s.ground;s.plate.isHidden=false;self.say?("it478Hold",s.key,false)
             (self.painted ?? {$0()}){[weak self,weak s] in guard let s=s,s.turn==turn else{return};s.held=false;s.off=false;s.alpha=Self.rest;s.plate.isHidden=true;s.isHidden=false;if s.gone {self?.drop(s)} else {self?.stand(s)}}
         }
     }

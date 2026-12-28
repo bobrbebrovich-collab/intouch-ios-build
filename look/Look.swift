@@ -104,7 +104,7 @@ extension InTouchViewController {
                     func bar(_ n:String,_ t:String,_ left:String,_ right:String){step(n,1.4){js("post({type:'sysBars',screen:'x\(n)',depth:1,rtl:false,tint:'#43a4eb',nav:{title:'\(t)',left:\(left),right:\(right)},tabs:null})")}}
                     func key(_ t:String,_ done:Bool,_ act:String="x")->String {"{text:'\(t)',back:false,done:\(done),act:'\(act)',say:'\(t)',badge:'',off:false}"}
                     bar("B one","Сообщения",key("Изм.",false),"{text:'',back:false,done:false,act:'compose',say:'',badge:'',off:false}");bar("B two","Новая группа",key("Отмена",false),key("Созд.",true));bar("B three","Предпросмотр","{text:'',back:true,done:false,act:'b',say:'',badge:'',off:false}",key("",false,"dropwall460"))
-                    step("H chat",3){js("document.getElementById('sys').remove();look('dark');look('days')")}
+                    step("H chat",3){js("document.getElementById('sys').remove();look('dark');look('voices')")};step("H days",2){js("look('days')");Look.notes += "CHAT \(self.nativeChat != nil)\n"}
                     for (n,mine) in [("mine",true),("in",false)] {
                         step("H hold \(n)",2.2){Finger.tap(self.nativeChat?.lookBubble(mine) ?? .zero,1.4)}
                         step("H seen \(n)",2){Look.notes += "MENU \(n) finger \(Look.menu())\n";if !Look.menu() {self.nativeChat?.lookHold(mine)}}
@@ -115,9 +115,9 @@ extension InTouchViewController {
                     step("H light",1.4){js("look('light')")};step("H light hold",2.4){self.nativeChat?.lookHold(true)};step("H light off",1.4){self.nativeChat?.lookLet()}
                     step("H back",1){js("look('dark')")}
                 }
-                step("W chat",3){js("document.getElementById('sys')?.remove();look('dark');look('voices')")}
-                step("W ready",3){js("post({type:'wall480',wall:61,dark:true,soft:false,hour:''})")}
-                step("W warm wall",3){js("look('wall',61)");self.nativeChat?.lookLive("warm")};step("W cold wall",3){js("look('wall',35)");self.nativeChat?.lookLive("cold")};step("W again",3){js("look('wall',61)");self.nativeChat?.lookLive("again")}
+                step("W chat",2){js("look('dark')")}
+                step("W wall",7){js("look('wall',35)");self.nativeChat?.lookLive("first")};step("W none",1.5){js("look('wall',0)")}
+                step("W again",5){js("look('wall',35)");self.nativeChat?.lookLive("again")}
                 step("W end",0.5){}
                 return
             }
@@ -797,7 +797,7 @@ extension NativeChatController {
     fileprivate func lookLive(_ n:String,_ from:Double=CACurrentMediaTime(),_ was:Int = -1){
         let old=was<0 ? (liveWallpaper?.wall ?? 0):was,now=liveWallpaper?.wall ?? 0,seen=Double(liveWallpaper?.layer.presentation()?.opacity ?? 0),gone=CACurrentMediaTime()-from
         if now != 0,now != old,seen>0.97 {Look.notes += String(format:"LIVE %@ wall %d after %.2f s\n",n,now,gone);return}
-        if gone>2.8 {Look.notes += "LIVE \(n) never: wall \(now) \(seen)\n";return}
+        if gone>(n=="first" ? 6.5:4.5) {Look.notes += "LIVE \(n) never: wall \(now) \(seen) \(liveWallpaper?.lookState() ?? "")\n";return}
         DispatchQueue.main.asyncAfter(deadline:.now()+0.02){self.lookLive(n,from,old)}
     }
     fileprivate func lookLean(_ x:Double?,_ y:Double?){
@@ -825,4 +825,8 @@ extension NativeChatController {
         unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,CGPoint)->Void).self)(i,s,p)
     }
     fileprivate func lookLet(){table.contextMenuInteraction?.dismissMenu()}
+}
+
+extension LiveWallpaperView {
+    fileprivate func lookState()->String {"kit \(kit != nil) link \(link != nil) shown \(shown) drawing \(drawing) size \((layer as! CAMetalLayer).drawableSize) rests \(paused) slow \(slow)"}
 }
