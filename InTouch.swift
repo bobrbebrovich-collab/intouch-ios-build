@@ -1079,14 +1079,14 @@ private struct NativeBubbleLayout {
     // How far the signs under a message reach below it.
     static let chipRoom:CGFloat=20
     static let font=UIFont.systemFont(ofSize:17)
-    static let timeFont=UIFont.systemFont(ofSize:11),fwdFont=UIFont.systemFont(ofSize:13)
+    static let timeFont=UIFont.systemFont(ofSize:11),fwdFont=UIFont.systemFont(ofSize:12.5)
     // On a picture the time is larger and its plate sits closer around it.
     static let photoTimeFont=UIFont.systemFont(ofSize:13)
     static func tickRoom(_ over:Bool)->CGFloat {over ? 19:22}
     static let dayFont=UIFont.systemFont(ofSize:14,weight:.semibold)
     static let dayRow:CGFloat=36,dayPill:CGFloat=24
     static func calculate(_ m:NativeMessage,width:CGFloat,showDay:Bool,start:Bool)->NativeBubbleLayout {
-        let w=max(100,width), maxBubble=min(w-28,w*0.83), maxText=maxBubble-20
+        let w=max(100,width), maxBubble=min(w-28,w*0.83), side:CGFloat=m.fwd.isEmpty ? 10:15, maxText=maxBubble-side*2
         let photo=NativePhotoCache.size(m.photo)
         let system = !m.system.isEmpty
         let value=m.text
@@ -1094,8 +1094,8 @@ private struct NativeBubbleLayout {
         let over=photo != nil && value.isEmpty
         let timeW=ceil((m.time as NSString).size(withAttributes:[.font:over ? photoTimeFont:timeFont]).width)+(over ? 1:4)+(m.mine ? tickRoom(over):0)
         // A forwarded message has no quote; its mark is as tall as one line of small words.
-        let quoteH:CGFloat = !m.fwd.isEmpty ? 21:m.quote.isEmpty ? 0:48
-        let least:CGFloat=m.fwd.isEmpty ? 205:min(maxBubble,ceil((m.fwd as NSString).size(withAttributes:[.font:fwdFont]).width)+39)
+        let quoteH:CGFloat = !m.fwd.isEmpty ? 24:m.quote.isEmpty ? 0:48
+        let least:CGFloat=m.fwd.isEmpty ? 205:min(maxBubble,ceil((m.fwd as NSString).size(withAttributes:[.font:fwdFont]).width)+48)
         let dayH:CGFloat=showDay ? dayRow:0
         let inline=photo == nil && !value.contains("\n") && textNatural+6+timeW<=maxText
         var bw:CGFloat=0,bh:CGFloat=0,tr=CGRect.zero,mr=CGRect.zero,qr=CGRect.zero,pr=CGRect.zero
@@ -1121,7 +1121,7 @@ private struct NativeBubbleLayout {
             if quoteH>0 {bw=max(bw,min(limit,least))}
             if !value.isEmpty {bw=max(bw,min(limit,max(textNatural,timeW)+20))}
             if quoteH>0 {qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
-            pr=CGRect(x:((bw-pw)/2).rounded(),y:quoteH+edge,width:pw,height:ph)
+            pr=CGRect(x:((bw-pw)/2).rounded(),y:quoteH+edge+(m.fwd.isEmpty ? 0:4),width:pw,height:ph)
             bh=max(pr.maxY+edge,quoteH+30)
             if !value.isEmpty {
                 let tw=bw-20
@@ -1132,10 +1132,10 @@ private struct NativeBubbleLayout {
         } else {
             let tw=inline ? textNatural:min(maxText,max(1,textNatural))
             let h=inline ? 22:max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
-            bw=min(maxBubble,max(42,inline ? tw+6+timeW+20:max(tw,timeW)+20))
+            bw=min(maxBubble,max(42,inline ? tw+6+timeW+side*2:max(tw,timeW)+side*2))
             if quoteH>0 {bw=max(bw,min(maxBubble,least));qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
-            tr=CGRect(x:10,y:6+quoteH,width:min(tw,bw-20),height:h)
-            mr=CGRect(x:bw-10-timeW,y:inline ? tr.maxY-16:tr.maxY+3,width:timeW,height:16)
+            tr=CGRect(x:side,y:(m.fwd.isEmpty ? 6:8)+quoteH,width:min(tw,bw-side*2),height:h)
+            mr=CGRect(x:bw-(m.fwd.isEmpty ? 10:13)-timeW,y:inline ? tr.maxY-16:tr.maxY+3,width:timeW,height:16)
             bh=max(tr.maxY,mr.maxY)+6
         }
         // Tight inside a run, a wider step between authors.
@@ -1250,7 +1250,7 @@ private final class NativeBubbleCell:UITableViewCell {
         super.init(style:style,reuseIdentifier:reuseIdentifier)
         backgroundColor = .clear;selectionStyle = .none;contentView.backgroundColor = .clear;clipsToBounds=false;contentView.clipsToBounds=false
         contentView.addSubview(bubble);contentView.addSubview(dayLabel);bubble.layer.insertSublayer(tail,at:0);bubble.layer.insertSublayer(outgoingGradient,above:tail);outgoingGradient.mask=gradientMask;plate.isHidden=true;bubble.layer.insertSublayer(plate,at:0);bubble.clipsToBounds=false
-        bubble.addSubview(imageBox);bubble.addSubview(quoteBox);bubble.addSubview(fwdSign);bubble.addSubview(fwdWord);fwdWord.font=NativeBubbleLayout.fwdFont;fwdWord.lineBreakMode = .byTruncatingTail;fwdSign.contentMode = .center;fwdSign.image=UIImage(systemName:"arrowshape.turn.up.right.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:11,weight:.regular));quoteBox.addSubview(quoteRail);quoteBox.addSubview(quoteThumbnail);quoteBox.addSubview(quoteName);quoteBox.addSubview(quoteLabel);bubble.addSubview(bodyLabel);bubble.addSubview(voice);bubble.addSubview(card);bubble.addSubview(paper);bubble.addSubview(metaPill);bubble.addSubview(timeLabel);bubble.addSubview(tick);bubble.addSubview(chip)
+        bubble.addSubview(imageBox);bubble.addSubview(quoteBox);bubble.addSubview(fwdSign);bubble.addSubview(fwdWord);fwdWord.font=NativeBubbleLayout.fwdFont;fwdWord.lineBreakMode = .byTruncatingTail;fwdSign.contentMode = .center;fwdSign.image=UIImage(systemName:"arrowshape.turn.up.right.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:10.5,weight:.regular));quoteBox.addSubview(quoteRail);quoteBox.addSubview(quoteThumbnail);quoteBox.addSubview(quoteName);quoteBox.addSubview(quoteLabel);bubble.addSubview(bodyLabel);bubble.addSubview(voice);bubble.addSubview(card);bubble.addSubview(paper);bubble.addSubview(metaPill);bubble.addSubview(timeLabel);bubble.addSubview(tick);bubble.addSubview(chip)
         bubble.backgroundColor = .clear
         bodyLabel.font=NativeBubbleLayout.font;bodyLabel.numberOfLines=0;bodyLabel.lineBreakMode = .byWordWrapping
         quoteBox.layer.cornerRadius=6;quoteBox.clipsToBounds=true;quoteThumbnail.contentMode = .scaleAspectFill;quoteThumbnail.clipsToBounds=true;quoteThumbnail.layer.cornerRadius=5;quoteThumbnail.isUserInteractionEnabled=false;quoteRail.isUserInteractionEnabled=false;quoteName.font = .systemFont(ofSize:14,weight:.semibold);quoteName.lineBreakMode = .byTruncatingTail;quoteLabel.font = .systemFont(ofSize:14);quoteLabel.numberOfLines=1;quoteLabel.lineBreakMode = .byTruncatingTail
@@ -1478,7 +1478,7 @@ private final class NativeBubbleCell:UITableViewCell {
         // A live bubble may be temporarily hosted above the table during its send transition.
         // Leave its already-laid-out geometry alone until it returns to this cell.
         guard bubble.superview === contentView else{return}
-        bubble.bounds=CGRect(origin:.zero,size:l.bubble.size);bubble.center=CGPoint(x:l.bubble.midX,y:l.bubble.midY);bodyLabel.frame=l.text;voice.frame=l.voice;card.frame=l.call;paper.frame=l.file;if l.chip.width>0 {chip.bounds=CGRect(origin:.zero,size:l.chip.size);chip.center=CGPoint(x:l.chip.midX,y:l.chip.midY)};quoteBox.frame=l.quote;quoteRail.frame=CGRect(x:0,y:0,width:4,height:l.quote.height);quoteBox.bringSubviewToFront(quoteRail);if !m.fwd.isEmpty {fwdSign.frame=CGRect(x:10,y:6,width:15,height:15);fwdWord.frame=CGRect(x:29,y:5,width:max(0,l.bubble.width-39),height:17)};let quoteX:CGFloat=quoteThumbnail.isHidden ? 12:52;quoteThumbnail.frame=CGRect(x:10,y:4,width:35,height:35);quoteName.frame=CGRect(x:quoteX,y:4,width:max(0,l.quote.width-quoteX-7),height:17);quoteLabel.frame=CGRect(x:quoteX,y:22,width:max(0,l.quote.width-quoteX-7),height:17);imageBox.frame=l.photo
+        bubble.bounds=CGRect(origin:.zero,size:l.bubble.size);bubble.center=CGPoint(x:l.bubble.midX,y:l.bubble.midY);bodyLabel.frame=l.text;voice.frame=l.voice;card.frame=l.call;paper.frame=l.file;if l.chip.width>0 {chip.bounds=CGRect(origin:.zero,size:l.chip.size);chip.center=CGPoint(x:l.chip.midX,y:l.chip.midY)};quoteBox.frame=l.quote;quoteRail.frame=CGRect(x:0,y:0,width:4,height:l.quote.height);quoteBox.bringSubviewToFront(quoteRail);if !m.fwd.isEmpty {fwdSign.frame=CGRect(x:15,y:9,width:14,height:15);fwdWord.frame=CGRect(x:33,y:8,width:max(0,l.bubble.width-47),height:17)};let quoteX:CGFloat=quoteThumbnail.isHidden ? 12:52;quoteThumbnail.frame=CGRect(x:10,y:4,width:35,height:35);quoteName.frame=CGRect(x:quoteX,y:4,width:max(0,l.quote.width-quoteX-7),height:17);quoteLabel.frame=CGRect(x:quoteX,y:22,width:max(0,l.quote.width-quoteX-7),height:17);imageBox.frame=l.photo
         let photo = !imageBox.isHidden
         let mw=l.meta.width-(m.mine ? NativeBubbleLayout.tickRoom(!metaPill.isHidden):0)
         timeLabel.frame=CGRect(x:l.meta.minX,y:l.meta.minY,width:mw,height:l.meta.height)
