@@ -2094,18 +2094,18 @@ private final class NativeLinkCell:NativeRowCell {
 private final class NativeSoundCell:NativeRowCell {
     let voice=NativeVoiceView(),pace=UIButton(type:.custom)
     override init(frame:CGRect){
-        super.init(frame:frame);contentView.addSubview(voice);pace.titleLabel?.font = .monospacedDigitSystemFont(ofSize:12.5,weight:.semibold);pace.layer.cornerRadius=11;pace.backgroundColor=UIColor.gray.withAlphaComponent(0.22);contentView.addSubview(pace)
+        super.init(frame:frame);contentView.addSubview(voice);pace.titleLabel?.font = .monospacedDigitSystemFont(ofSize:13,weight:.semibold);pace.layer.cornerRadius=13;pace.backgroundColor=UIColor.gray.withAlphaComponent(0.22);contentView.addSubview(pace)
         pace.addAction(UIAction{_ in NativeVoicePlayer.shared.faster()},for:.touchUpInside);NotificationCenter.default.addObserver(self,selector:#selector(told),name:NativeVoicePlayer.moved,object:nil)
     }
     required init?(coder:NSCoder){nil}
     @objc private func told(){let t=NativeVoicePlayer.shared.paceText;if pace.title(for:.normal) != t {UIView.performWithoutAnimation{pace.setTitle(t,for:.normal);pace.layoutIfNeeded()}}}
     // a finger is wider than the button
-    override func hitTest(_ point:CGPoint,with event:UIEvent?)->UIView? {isUserInteractionEnabled && !isHidden && pace.frame.insetBy(dx:-14,dy:-9).contains(point) ? pace:super.hitTest(point,with:event)}
+    override func hitTest(_ point:CGPoint,with event:UIEvent?)->UIView? {isUserInteractionEnabled && !isHidden && pace.frame.insetBy(dx:-12,dy:-18).contains(point) ? pace:super.hitTest(point,with:event)}
     override func set(_ m:NativeMessage,_ n:Int){
         told();pace.setTitleColor(Self.ink,for:.normal);when.text=m.when;when.textColor=Self.ink.withAlphaComponent(0.5);voice.set(m,ink:Self.ink,accent:Self.accent,mark:.clear);accessibilityLabel=NativeVoices.clock(m.secs)+", "+m.when;setNeedsLayout()
     }
-    // The day stands on the line of the length, the speed beside the wave.
-    override func layoutSubviews(){super.layoutSubviews();let b=bounds,t=ceil(when.intrinsicContentSize.width);voice.frame=CGRect(x:6,y:0,width:b.width-6-60,height:b.height);pace.frame=CGRect(x:b.width-16-42,y:13,width:42,height:22);when.frame=CGRect(x:b.width-16-t,y:39,width:t,height:16);line.frame=CGRect(x:58,y:b.height-0.5,width:b.width-58,height:0.5)}
+    // The day stands under the wave on the line of the length, the speed in the middle at the side.
+    override func layoutSubviews(){super.layoutSubviews();let b=bounds,t=ceil(when.intrinsicContentSize.width);voice.frame=CGRect(x:6,y:0,width:b.width-6-63,height:b.height);pace.frame=CGRect(x:b.width-16-46,y:((b.height-26)/2).rounded(),width:46,height:26);when.frame=CGRect(x:b.width-76-t,y:39,width:t,height:16);line.frame=CGRect(x:58,y:b.height-0.5,width:b.width-58,height:0.5)}
 }
 private final class NativeShelf:UICollectionView,UICollectionViewDataSource,UICollectionViewDelegateFlowLayout {
     struct Item {let m:NativeMessage,n:Int;var key:String {n==0 ? m.key:m.key+"#\(n)"}}
