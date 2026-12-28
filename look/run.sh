@@ -12,13 +12,14 @@ xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -O -module
 cp look/index.html $B/Web/; cp -R look/w $B/Web/w; mkdir -p $B/Web/NativeWalls; cp look/walls/* look/live/*.txt $B/Web/NativeWalls/
 for f in look/live/*.txt; do n=$(basename $f .txt); m=map; case $n in live-31|live-34|live-35|live-36|live-38|live-41|live-42|live-43|live-44|live-45|live-49|live-50|live-51|live-52|live-53|live-54|live-55|live-60|live-61|live-62|live-63|live-82|live-83|live-84|live-87|live-88|live-94) m=map2;; esac; cp look/live/$m.webp $B/Web/NativeWalls/$n.webp; done
 cat > $B/Info.plist <<'P'
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>ITSystem</key><true/><key>NSMicrophoneUsageDescription</key><string>Voice</string><key>CFBundleExecutable</key><string>InTouch</string><key>CFBundleIdentifier</key><string>com.intouch.look</string><key>CFBundleName</key><string>InTouch</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>MinimumOSVersion</key><string>15.0</string><key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>ITSystem</key><true/><key>NSMicrophoneUsageDescription</key><string>Voice</string><key>NSPhotoLibraryAddUsageDescription</key><string>Photo</string><key>CFBundleExecutable</key><string>InTouch</string><key>CFBundleIdentifier</key><string>com.intouch.look</string><key>CFBundleName</key><string>InTouch</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>MinimumOSVersion</key><string>15.0</string><key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>
 P
 codesign -s - $B
 xcrun simctl bootstatus $D | tail -2
 xcrun simctl uninstall $D com.intouch.look || true
 xcrun simctl install $D $B
 xcrun simctl privacy $D grant microphone com.intouch.look || true
+xcrun simctl privacy $D grant photos-add com.intouch.look || true
 xcrun simctl io $D recordVideo --codec h264 --force /tmp/$2.mov & R=$!
 trap 'kill -INT $R 2>/dev/null; cp ~/Library/Logs/DiagnosticReports/InTouch*.ips look/out/ 2>/dev/null' EXIT
 sleep 3; ok=; for i in 1 2 3; do date +%T; if xcrun simctl launch $D com.intouch.look; then ok=1; break; fi; sleep 12; ls ~/Library/Logs/DiagnosticReports | tail -5; done

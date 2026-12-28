@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="486" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="487" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -33,6 +33,7 @@ final class Look {
     }
 }
 extension InTouchViewController {
+    fileprivate func lookViewer(_ k:String){let w=view.window!;let x:CGFloat=k=="back" ? 38:w.bounds.width-38;Look.notes += "KEY \(k) \(String(describing:type(of:w.hitTest(CGPoint(x:x,y:w.safeAreaInsets.top+22),with:nil) ?? w)))\n";Finger.tap(CGPoint(x:x,y:w.safeAreaInsets.top+22),0.09)}
     fileprivate func lookSoften(){bars?.soften()}
     fileprivate func lookPals()->NativePals? {var v:UIViewController?=self;while let n=v?.presentedViewController {if let p=n as? NativePals {return p};v=n};return nil}
     // A real press: whatever stands at this place of the screen gets it.
@@ -134,6 +135,25 @@ extension InTouchViewController {
             press("nothing",38,0.5)
             step("C rtl",1.6){js("{const q=specOf('looks');post({type:'sysBars',screen:'looks',depth:1,rtl:true,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
             press("rtl back",364);tell("end")
+            return
+        }
+        if Look.part=="487" {
+            // Forwarded messages of every kind, the buttons over a photo.
+            let mark="for(const m of rows){m.fwd='Пересланное сообщение';m.quote=''};publish()"
+            for (n,mode) in [("dark","look('dark')"),("light","look('light')")] {
+                step("F \(n) words",2.4){js("\(mode);rows.length=0;add('Ок',true,{read:true});add('Ок',false);add('Смотри какая погода сегодня, надо выбраться куда-нибудь вечером',false);add('Уже вышел, буду через пять минут на остановке',true,{read:true});screenName='chat';\(mark);add('Своё, не пересланное',true,{read:true});add('Ответ',false,{quote:'Me: Своё, не пересланное'});publish()")}
+                step("F \(n) voices",2.4){js("look('voices');\(mark)")}
+                step("F \(n) files",2.4){js("look('files');\(mark)")}
+                step("F \(n) photos",2.6){js("rows.length=0;add('',false,{photo:photo(900,600)});add('Подпись к фото',true,{photo:photo(700,900),read:true});\(mark)")}
+            }
+            step("F grows",1.4){js("rows.length=0;add('Новое',true);publish()")};step("F grown",1.6){js("add('Прилетело',false,{fwd:'Пересланное сообщение'});publish()")};step("F mine",1.6){js("add('Улетело',true,{fwd:'Пересланное сообщение'});publish()")}
+            step("F tall",2){js("add('',false,{photo:photo(200,900)});publish()")}
+            step("V open",2.2){self.nativeChat?.lookOpen()}
+            step("V save",2.6){self.nativeChat?.lookKey("save")};step("V back",1.8){self.nativeChat?.lookKey("back")}
+            step("V page",1.4){js("screenName='profile';publish();post({type:'profileState',active:true});const q=document.createElement('img');q.id='big';q.src=photo(900,900);q.style.cssText='position:fixed;inset:0;z-index:99;width:100%;height:100%;object-fit:contain;background:#000';document.body.append(q);window.it487View=k=>{(window.said=window.said||[]).push(k);if(k==='back'){post({type:'viewer',on:false});document.getElementById('big').remove()}if(k==='save')post({type:'savePhoto',data:photo(300,300)})}")}
+            step("V page keys",1.6){js("post({type:'viewer',on:true,save:true,erase:true,words:['Назад','Сохранить фото','Удалить']})")}
+            step("V page save",2.4){self.lookViewer("save")};step("V page back",1.6){self.lookViewer("back")}
+            step("V said",0.5){self.web.evaluateJavaScript("String(window.said)"){v,_ in Look.notes += "VIEWER \(v ?? "-")\n"}}
             return
         }
         if ["478","479","480","481","482","486"].contains(Look.part) {
@@ -778,9 +798,10 @@ extension NativeChatController {
     fileprivate func lookAt()->Int {Int(table.contentOffset.y+table.contentInset.top)}
     fileprivate func lookFar(){bottomPinned=false;table.setContentOffset(CGPoint(x:0,y:max(0,table.contentOffset.y-2600)),animated:false);table.layoutIfNeeded()}
     fileprivate func lookUp(){attachmentBar.isHidden=true;attachmentHeight.constant=0;attachmentThumbnail.image=nil;view.layoutIfNeeded();bottomPinned=false;table.setContentOffset(CGPoint(x:0,y:table.contentOffset.y-420),animated:false)}
+    fileprivate func lookKey(_ k:String){guard let w=view.window else{return};Finger.tap(CGPoint(x:k=="back" ? 38:w.bounds.width-38,y:w.safeAreaInsets.top+22),0.09)}
     fileprivate func lookOpen(){
         for case let cell as NativeBubbleCell in table.visibleCells {if let image=cell.imageBox.image,image.size.height>image.size.width*3 {
-            let viewer=NativeMediaViewer(image:image,source:cell.imageBox,sourceRect:cell.imageBox.convert(cell.imageBox.bounds,to:nil),closeLabel:"x")
+            let viewer=NativeMediaViewer(image:image,source:cell.imageBox,sourceRect:cell.imageBox.convert(cell.imageBox.bounds,to:nil),closeLabel:"x",saveLabel:"y")
             viewer.modalPresentationStyle = .overFullScreen;present(viewer,animated:false);return}}
     }
     fileprivate func lookChoose(){
