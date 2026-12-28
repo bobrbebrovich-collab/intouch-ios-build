@@ -1,2 +1,77 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+12:45:35
+com.intouch.look: 25017
+Recording started
+S list: 2.63 s, main thread 1.17 s
+PAD rest ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE rest [null,0,false,true]
+T rest: 1.03 s, main thread 0.18 s
+T theme: 2.81 s, main thread 0.26 s
+PAD themed ["a (319.0, 312.0, 63.0, 28.0) on true held true alpha 1.0", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE themed ["atrue ",0,true,true]
+T themed: 0.44 s, main thread 0.07 s
+T again 1: 2.28 s, main thread 0.30 s
+PAD again 1 ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE again 1 ["atrue afalse ",0,false,true]
+T told 1: 0.42 s, main thread 0.00 s
+T again 2: 3.06 s, main thread 0.14 s
+PAD again 2 ["a (319.0, 312.0, 63.0, 28.0) on true held true alpha 1.0", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE again 2 ["atrue afalse atrue ",0,true,true]
+T told 2: 0.44 s, main thread 0.12 s
+T quick: 1.22 s, main thread 0.19 s
+T quick back: 2.82 s, main thread 0.39 s
+PAD quick ["a (319.0, 312.0, 63.0, 28.0) on true held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE quick ["atrue afalse atrue afalse atrue ",0,true,true]
+T quick told: 0.41 s, main thread 0.00 s
+B one: 1.46 s, main thread 0.30 s
+B two: 1.47 s, main thread 0.21 s
+B three: 1.44 s, main thread 0.24 s
+H chat: 3.18 s, main thread 0.05 s
+H hold mine: 2.31 s, main thread 0.01 s
+MENU mine finger false
+H seen mine: 2.04 s, main thread 0.02 s
+MENU mine false
+H open mine: 0.62 s, main thread 0.01 s
+H close mine: 1.45 s, main thread 0.00 s
+MENU mine closed true
+H closed mine: 0.42 s, main thread 0.00 s
+H hold in: 2.32 s, main thread 0.02 s
+MENU in finger false
+H seen in: 2.06 s, main thread 0.01 s
+MENU in false
+H open in: 0.62 s, main thread 0.01 s
+H close in: 1.45 s, main thread 0.01 s
+MENU in closed true
+H closed in: 0.42 s, main thread 0.01 s
+H light: 1.45 s, main thread 0.00 s
+H light hold: 2.51 s, main thread 0.00 s
+H light off: 1.46 s, main thread 0.00 s
+H back: 1.11 s, main thread 0.06 s
+W chat: 3.14 s, main thread 0.44 s
+W ready: 3.05 s, main thread 0.01 s
+LIVE warm never: wall 0 0.0
+W warm wall: 3.13 s, main thread 0.09 s
+LIVE cold never: wall 35 0.0
+W cold wall: 3.13 s, main thread 0.36 s
+LIVE again never: wall 0 0.0
+W again: 3.15 s, main thread 0.20 s
+W end: 0.52 s, main thread 0.00 s
+DONE
+25017	0	UIKitApplication:com.intouch.look[81d8][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 2272
+drwxr-xr-x  6 runner  staff     192 Dec 28 12:47 .
+drwxr-xr-x  9 runner  staff     288 Dec 28 12:27 ..
+-rw-r--r--  1 runner  staff    9864 Dec 28 12:27 devices.txt
+-rw-r--r--  1 runner  staff  835710 Dec 28 12:47 final.mov
+-rw-r--r--@ 1 runner  staff  307130 Dec 28 12:47 final.png
+-rw-r--r--  1 runner  staff    2969 Dec 28 12:47 log.txt
