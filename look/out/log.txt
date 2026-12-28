@@ -3,29 +3,72 @@
 Device already booted, nothing to do.
 
 Recording started
-15:18:49
-com.intouch.look: 24892
-H chat: 3.12 s, main thread 0.44 s
-H days: 2.11 s, main thread 0.82 s
-H wall: 9.42 s, main thread 0.63 s
-H 0 hold mine: 4.14 s, main thread 1.32 s
-MENU 0 mine true
-H 0 open mine: 0.36 s, main thread 0.06 s
-H 0 close mine: 2.57 s, main thread 0.44 s
-MENU 0 mine closed true
-H 0 closed mine: 0.35 s, main thread 0.02 s
-H 0 hold in: 3.40 s, main thread 0.51 s
-MENU 0 in true
-H 0 open in: 0.32 s, main thread 0.02 s
-H 0 close in: 2.41 s, main thread 0.23 s
-MENU 0 in closed true
-H 0 closed in: 0.34 s, main thread 0.02 s
-H light: 2.05 s, main thread 0.52 s
-H light hold: 3.33 s, main thread 0.61 s
-H light off: 2.40 s, main thread 0.30 s
-H end: 1.05 s, main thread 0.08 s
+17:40:40
+com.intouch.look: 18677
+S list: 2.90 s, main thread 1.01 s
+PAD rest ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE rest [null,0,false,true]
+T rest: 1.20 s, main thread 0.27 s
+T theme: 2.70 s, main thread 0.28 s
+PAD themed ["a (319.0, 312.0, 63.0, 28.0) on true held true alpha 1.0", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE themed ["atrue ",0,true,true]
+T themed: 0.48 s, main thread 0.03 s
+T again 1: 2.31 s, main thread 0.29 s
+PAD again 1 ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE again 1 ["atrue afalse ",0,false,true]
+T told 1: 0.42 s, main thread 0.02 s
+T again 2: 2.31 s, main thread 0.21 s
+PAD again 2 ["a (319.0, 312.0, 63.0, 28.0) on true held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE again 2 ["atrue afalse atrue ",0,true,true]
+T told 2: 0.42 s, main thread 0.01 s
+T quick: 0.59 s, main thread 0.17 s
+T quick back: 2.73 s, main thread 0.26 s
+PAD quick ["a (319.0, 312.0, 63.0, 28.0) on true held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE quick ["atrue afalse atrue afalse atrue ",0,true,true]
+T quick told: 0.42 s, main thread 0.01 s
+H chat: 3.11 s, main thread 0.44 s
+CHAT true
+H days: 2.10 s, main thread 0.40 s
+H hold mine: 2.30 s, main thread 0.09 s
+MENU mine finger picture (206.0, 164.0, 192.0, 35.0) choices (176.0, 206.0, 214.0, 150.0) of (402.0, 874.0) ["Reply", "Copy", "Delete"]
+H seen mine: 2.09 s, main thread 0.01 s
+MENU mine picture (206.0, 164.0, 192.0, 35.0) choices (176.0, 206.0, 214.0, 150.0) of (402.0, 874.0) ["Reply", "Copy", "Delete"]
+H open mine: 0.61 s, main thread 0.00 s
+H close mine: 1.44 s, main thread 0.03 s
+MENU mine after: none, hidden false
+H closed mine: 0.42 s, main thread 0.00 s
+H hold in: 2.25 s, main thread 0.05 s
+MENU in finger picture (10.0, 204.0, 199.0, 34.0) choices (12.0, 246.0, 214.0, 150.0) of (402.0, 874.0) ["Reply", "Copy", "Delete"]
+H seen in: 2.07 s, main thread 0.00 s
+MENU in picture (10.0, 204.0, 199.0, 34.0) choices (12.0, 246.0, 214.0, 150.0) of (402.0, 874.0) ["Reply", "Copy", "Delete"]
+H open in: 0.62 s, main thread 0.00 s
+H close in: 1.47 s, main thread 0.05 s
+MENU in after: none, hidden false
+H closed in: 0.40 s, main thread 0.00 s
+H last: 2.11 s, main thread 0.05 s
+MENU last picture (144.0, 640.0, 254.0, 35.0) choices (176.0, 682.0, 214.0, 150.0) of (402.0, 874.0) ["Reply", "Copy", "Delete"]
+H last told: 0.30 s, main thread 0.00 s
+H delete: 2.10 s, main thread 0.53 s
+ASK ["Delete for Everyone", "Delete for Me", "Отмена"]
+H asked: 0.31 s, main thread 0.01 s
+H ask off: 1.04 s, main thread 0.13 s
+H light: 1.47 s, main thread 0.40 s
+H light hold: 2.52 s, main thread 0.07 s
+H light reply: 2.49 s, main thread 0.88 s
+H keys hold: 2.54 s, main thread 0.13 s
+MENU keys picture (4.0, 180.0, 168.0, 35.0) choices (12.0, 222.0, 214.0, 150.0) of (402.0, 874.0) ["Reply", "Copy", "Delete"]
+H keys told: 0.32 s, main thread 0.01 s
+H keys off: 1.65 s, main thread 0.05 s
+H back: 1.03 s, main thread 0.34 s
+W chat: 2.10 s, main thread 0.04 s
+LIVE first never: wall 35 0.0 kit false link false shown false drawing false size (900.0, 1957.0) rests false slow 0
+W wall: 7.35 s, main thread 0.35 s
+W none: 1.56 s, main thread 0.13 s
+LIVE again wall 35 after 0.57 s
+W again: 5.22 s, main thread 0.27 s
+W end: 0.52 s, main thread 0.02 s
 DONE
-24892	0	UIKitApplication:com.intouch.look[a334][rb-legacy]
+18677	0	UIKitApplication:com.intouch.look[9224][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -33,10 +76,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 46080
-drwxr-xr-x  6 runner  staff       192 Dec 28 15:26 .
-drwxr-xr-x  9 runner  staff       288 Dec 28 15:02 ..
--rw-r--r--  1 runner  staff      9864 Dec 28 15:02 devices.txt
--rw-r--r--  1 runner  staff  21888451 Dec 28 15:26 final.mov
--rw-r--r--@ 1 runner  staff   1684667 Dec 28 15:26 final.png
--rw-r--r--  1 runner  staff      1093 Dec 28 15:26 log.txt
+total 37672
+drwxr-xr-x  6 runner  staff       192 Dec 28 17:47 .
+drwxr-xr-x  9 runner  staff       288 Dec 28 17:26 ..
+-rw-r--r--  1 runner  staff      9864 Dec 28 17:26 devices.txt
+-rw-r--r--  1 runner  staff  17608434 Dec 28 17:47 final.mov
+-rw-r--r--@ 1 runner  staff   1660889 Dec 28 17:47 final.png
+-rw-r--r--  1 runner  staff      4044 Dec 28 17:47 log.txt
