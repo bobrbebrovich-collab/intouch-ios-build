@@ -134,7 +134,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             web.topAnchor.constraint(equalTo: view.topAnchor),
             webBottom
         ])
-        if nativeSystemBars {bars=SystemBars(web:web,host:view);bars?.tap={[weak self] what,at in self?.web.evaluateJavaScript("window.it461&&it461('\(what)',\(at));0",completionHandler:nil)}}
+        if nativeSystemBars {bars=SystemBars(web:web,host:view);bars?.tap={[weak self] what,at in self?.meltAway();self?.web.evaluateJavaScript("window.it461&&it461('\(what)',\(at));0",completionHandler:nil)}}
         removeFormAccessory(in: web)
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(refreshLanguages), name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -373,7 +373,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "call" { desk.show(body,in:view.window); return }
         if body["type"] as? String == "rtc" { line(body); return }
         if body["type"] as? String == "sysUnder" { bars?.under((body["v"] as? NSNumber)?.doubleValue ?? 1,soft:body["soft"] as? Bool == true); return }
-        if body["type"] as? String == "melt",body["off"] as? Bool == true { meltTurn += 1;melting?.removeFromSuperview();melting=nil;return }
+        if body["type"] as? String == "melt",body["off"] as? Bool == true { meltAway();return }
         if body["type"] as? String == "melt" { melt(body["at"] as? [Double],dark:body["dark"] as? Bool); return }
         if body["type"] as? String == "switches" {
             if body["go"] as? Bool == true {melting?.removeFromSuperview();melting=nil;pads.leave()}
@@ -593,6 +593,8 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     // A switch under the finger first goes over, then the colours follow. It is not in the picture: it lies above and stays alive.
     // Under a finger the glass first goes over, the colours follow a moment later: taking the picture of the screen would hold the glass up on its way.
     private var meltTurn=0
+    // Whoever goes on takes the old picture away at once.
+    private func meltAway(){meltTurn += 1;melting?.layer.removeAllAnimations();melting?.removeFromSuperview();melting=nil}
     private func melt(_ at:[Double]?=nil,dark:Bool?=nil){let turn=meltTurn;if pads.live {DispatchQueue.main.asyncAfter(deadline:.now()+0.12){[weak self] in guard let self=self else{return};if self.meltTurn==turn {self.melted(at,dark)} else if let d=dark {self.pads.dress(d)}}} else {melted(at,dark)}}
     private func melted(_ at:[Double]?,_ dark:Bool?){
         let live=pads.live
@@ -5387,7 +5389,7 @@ private final class NativeReplyMark:UIView {
 // with everything the system does to it: the glass, the pull, the knock.
 final class SwitchPads:UIView,UIGestureRecognizerDelegate {
     var say:((String,String,Bool)->Void)?,painted:((@escaping()->Void)->Void)?,melts:(()->Bool)?
-    final class Pad:UISwitch {let plate=UIView();var ground:UIColor?,key="",later:(CGPoint,Bool,Bool)?,held=false,gone=false,off=false,was=false,turn=0;weak var press:UIGestureRecognizer?;weak var pull:UIGestureRecognizer?}
+    final class Pad:UISwitch {let plate=UIView();var ground:UIColor?,shade:UIColor?,key="",later:(CGPoint,Bool,Bool)?,held=false,gone=false,off=false,was=false,turn=0;weak var press:UIGestureRecognizer?;weak var pull:UIGestureRecognizer?}
     private(set) var pads:[String:Pad]=[:];private weak var list:UIScrollView?;private var from:CGFloat=0;private weak var web:UIView?
     static let rest:CGFloat=0.011
     var live:Bool {pads.values.contains{$0.held && !$0.off}}
@@ -5425,12 +5427,25 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
             guard let k=one["k"] as? String,let a=one["at"] as? [Double],a.count==4 else{continue}
             left.remove(k);let on=one["on"] as? Bool == true
             let s=pads[k] ?? make(k);s.gone=false;s.isUserInteractionEnabled=true
+            s.shade=(one["c"] as? [Double]).flatMap{$0.count==3 ? UIColor(red:$0[0]/255,green:$0[1]/255,blue:$0[2]/255,alpha:1):nil}
+            if s.held {tinge(s)} else {tint(s)}
             s.ground=(one["bg"] as? [Double]).flatMap{$0.count==3 ? UIColor(red:$0[0]/255,green:$0[1]/255,blue:$0[2]/255,alpha:1):nil}
             s.later=(web.convert(CGPoint(x:a[0]+a[2]/2,y:a[1]+a[3]/2),to:self),on,dark);if !s.held {s.plate.backgroundColor=s.ground;stand(s)}
         }
         for k in left {guard let s=pads[k] else{continue};if s.held && busy(s) {s.gone=true;s.isUserInteractionEnabled = !quiet(s)} else {drop(s)}}
     }
-    private func stand(_ s:Pad){
+    private func tint(_ s:Pad){if let c=s.shade,s.onTintColor != c {s.onTintColor=c}}
+    // Under the finger or while it is still glass it keeps the colour it has; the new one comes softly when it is a plate again.
+    private func tinge(_ s:Pad,_ tries:Int=0){
+        guard let c=s.shade,s.onTintColor != c else{return}
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.16){[weak self,weak s] in
+            guard let self=self,let s=s,let now=s.shade,s.onTintColor != now else{return}
+            if s.held,!self.quiet(s) {if tries<20 {self.tinge(s,tries+1)};return}
+            if s.held,!UIAccessibility.isReduceMotionEnabled {let t=CATransition();t.type = .fade;t.duration=0.16;s.layer.add(t,forKey:"tinge")}
+            s.onTintColor=now
+        }
+    }
+    private func stand(_ s:Pad){tint(s)
         guard let (c,on,dark)=s.later else{return}
         s.later=nil;s.isHidden=false;let style:UIUserInterfaceStyle=dark ? .dark:.light;if s.overrideUserInterfaceStyle != style {s.overrideUserInterfaceStyle=style}
         if s.center != c {s.center=c};s.plate.frame=s.frame;if s.isOn != on {s.setOn(on,animated:false)}
