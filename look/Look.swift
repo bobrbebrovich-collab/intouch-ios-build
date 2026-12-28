@@ -97,21 +97,13 @@ extension InTouchViewController {
             step("S list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();"+page)}
             if Look.part=="480" {
                 step("T rest",1){tell("rest")}
-                step("T theme",1.6){js("window.flip=1");Finger.tap(at("a"),0.09)};step("T themed",0.4){tell("themed")}
-                step("T theme dark",1.6){Finger.tap(at("a"),0.09)};step("T themed dark",0.4){tell("dark")}
-                step("T theme slow",5,0.3){Finger.tap(at("a"),0.09)};step("T theme slow dark",5,0.3){Finger.tap(at("a"),0.09)};step("T done",0.6){tell("done")}
-                func bar(_ n:String,_ t:String,_ left:String,_ right:String){step(n,1.6){js("post({type:'sysBars',screen:'x\(n)',depth:1,rtl:false,tint:'#43a4eb',nav:{title:'\(t)',left:\(left),right:\(right)},tabs:null})")}}
-                func key(_ t:String,_ done:Bool,_ act:String="x")->String {"{text:'\(t)',back:false,done:\(done),act:'\(act)',say:'\(t)',badge:'',off:false}"}
-                let back="{text:'',back:true,done:false,act:'b',say:'',badge:'',off:false}"
-                bar("B one","Сообщения",key("Изм.",false),"{text:'',back:false,done:false,act:'compose',say:'',badge:'',off:false}");bar("B two","Новая группа",key("Отмена",false),key("Создать",true));bar("B three","Предпросмотр",back,key("Удалить",false,"dropwall460"));bar("B four","Профиль",back,key("Сохр.",true))
-                step("W chat",2){js("document.getElementById('sys').remove();look('dark');look('days')")}
+                step("T theme",2.6){js("window.flip=1");Finger.tap(at("a"),0.09)};step("T themed",0.4){tell("themed")}
+                for i in 1...4 {step("T again \(i)",2.2){Finger.tap(at("a"),0.09)};step("T told \(i)",0.4){tell("again \(i)")}}
+                step("T quick",0.55){Finger.tap(at("a"),0.09)};step("T quick back",2.6){Finger.tap(at("a"),0.09)};step("T quick told",0.4){tell("quick")}
+                step("W chat",3){js("document.getElementById('sys').remove();look('dark');look('voices')")}
                 step("W ready",3){js("post({type:'wall480',wall:61,dark:true,soft:false,hour:''})")}
-                step("W warm wall",3){js("look('wall',61)")};step("W cold wall",3){js("look('wall',35)")};step("W again",3){js("look('wall',61)")}
-                step("V chat",2){js("look('wall',1);look('voices')")}
-                let big=NativePlaySign(frame:CGRect(x:90,y:300,width:220,height:220))
-                step("V sign",0.8){w.addSubview(big);big.backgroundColor = .black;big.tint(.systemBlue)}
-                step("V play",1){big.show(true,true)};step("V pause",1){big.show(false,true)};step("V play slow",2.4,0.15){big.show(true,true)};step("V pause slow",2.4,0.15){big.show(false,true)}
-                step("V end",0.5){big.removeFromSuperview()}
+                step("W warm wall",3){js("look('wall',61)");self.nativeChat?.lookLive("warm")};step("W cold wall",3){js("look('wall',35)");self.nativeChat?.lookLive("cold")};step("W again",3){js("look('wall',61)");self.nativeChat?.lookLive("again")}
+                step("W end",0.5){}
                 return
             }
             if Look.part=="479" {
@@ -787,6 +779,12 @@ enum Finger {
     static func tap(_ p:CGPoint,_ time:Double){draw([p,p],time)}
 }
 extension NativeChatController {
+    fileprivate func lookLive(_ n:String,_ from:Double=CACurrentMediaTime(),_ was:Int = -1){
+        let old=was<0 ? (liveWallpaper?.wall ?? 0):was,now=liveWallpaper?.wall ?? 0,seen=Double(liveWallpaper?.layer.presentation()?.opacity ?? 0),gone=CACurrentMediaTime()-from
+        if now != 0,now != old,seen>0.97 {Look.notes += String(format:"LIVE %@ wall %d after %.2f s\n",n,now,gone);return}
+        if gone>2.8 {Look.notes += "LIVE \(n) never: wall \(now) \(seen)\n";return}
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.02){self.lookLive(n,from,old)}
+    }
     fileprivate func lookLean(_ x:Double?,_ y:Double?){
         guard let x=x,let y=y else{lean(false);return}
         lean(true);for i in 0..<20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)/60){self.leaned(x,y);if i==19 {let t=self.wallpaper.transform;Look.notes += String(format:"LEAN %.1f zoom %.4f at %.2f %.2f of %.0f x %.0f\n",x,t.a,t.tx,t.ty,self.wallpaper.bounds.width,self.wallpaper.bounds.height)}}}
