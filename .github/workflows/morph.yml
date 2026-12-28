@@ -23,7 +23,7 @@ jobs:
           xcrun simctl bootstatus $D -b | tail -1
           codesign -s - $B; xcrun simctl install $D $B
           for i in 1 2 3; do xcrun simctl launch $D com.intouch.morph && break; sleep 8; done
-          sleep 12; xcrun simctl io $D screenshot probe/out/morph.png; cat "$(xcrun simctl get_app_container $D com.intouch.morph data)/Documents/s.txt" >> probe/out/log.txt
+          sleep 9; xcrun simctl io $D screenshot probe/out/morph.png; (xcrun simctl io $D recordVideo --codec h264 --force probe/out/morph.mov & P=$!; sleep 17; kill -INT $P; wait $P || true); cat "$(xcrun simctl get_app_container $D com.intouch.morph data)/Documents/s.txt" >> probe/out/log.txt
       - name: Hand the result back
         if: always()
         run: |
