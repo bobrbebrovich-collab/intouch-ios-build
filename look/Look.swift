@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="480" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="481" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -88,19 +88,34 @@ extension InTouchViewController {
             press("rtl back",364);tell("end")
             return
         }
-        if ["478","479","480"].contains(Look.part) {
+        if ["478","479","480","481"].contains(Look.part) {
             // The switch under a real finger: at rest the page's drawing is seen, during the touch the system's own.
             let css="<style>#sw input{appearance:none;-webkit-appearance:none;position:absolute;left:319px;width:63px;height:28px;margin:0;border:0;border-radius:14px;background:rgba(235,235,245,.3);transition:background .25s}#sw input:checked{background:#2386cf}#sw input::before{content:'';position:absolute;left:2px;top:2px;width:37px;height:24px;border-radius:12px;background:#fff;transition:transform .3s cubic-bezier(.3,1.2,.4,1)}#sw input:checked::before{transform:translateX(22px)}#sw input.held{opacity:0;transition:none}#sw p{position:absolute;left:20px;margin:0;color:#888;font:17px -apple-system}#sw.lit{background:#f2f2f7!important}#sw.lit input:not(:checked){background:rgba(60,60,67,.3)}</style>"
             let page="look('sys','settings');const s=document.getElementById('sys');s.innerHTML=`\(css)<div id=sw style='position:relative;height:1500px;background:#1c1c1e'><p style='top:203px'>one</p><input type=checkbox id=a style='top:200px'><p style='top:263px'>two</p><input type=checkbox id=b checked style='top:260px'></div>`;s.style.overflowY='auto';window.it478Hold=(k,v)=>{document.getElementById(k).classList.toggle('held',v)};window.it478Set=(k,v)=>{document.getElementById(k).checked=v;window.sets=(window.sets||'')+k+v+' ';if(k=='a'&&window.flip){const r=document.getElementById('a').getBoundingClientRect();window.it472Melt=()=>{document.getElementById('sw').classList.toggle('lit');lay()};post({type:'melt',dark:document.getElementById('sw').classList.contains('lit'),at:[r.x,r.y,r.width,r.height]})}else lay()};window.lay=()=>post({type:'switches',list:['a','b'].map(k=>{const e=document.getElementById(k),r=e.getBoundingClientRect();return {k,at:[r.x,r.y,r.width,r.height],on:e.checked,bg:document.getElementById('sw').classList.contains('lit')?[242,242,247]:[28,28,30]}})});s.addEventListener('scroll',()=>{post({type:'switches',list:[]});clearTimeout(window.lt);window.lt=setTimeout(lay,300)});setTimeout(lay,400)"
             func at(_ k:String)->CGPoint {self.lookPads.pads[k].map{self.lookPads.convert($0.center,to:nil)} ?? .zero}
             func tell(_ n:String){Look.notes += "PAD \(n) \(self.lookPads.pads.map{"\($0.key) \($0.value.frame) on \($0.value.isOn) held \($0.value.held) alpha \($0.value.alpha)"}.sorted())\n";self.web.evaluateJavaScript("JSON.stringify([window.sets,document.getElementById('sys').scrollTop,document.getElementById('a').checked,document.getElementById('b').checked])"){v,_ in Look.notes += "PAGE \(n) \(v ?? "-")\n"}}
             step("S list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();"+page)}
-            if Look.part=="480" {
+            if Look.part=="480" || Look.part=="481" {
                 step("T rest",1){tell("rest")}
                 step("T theme",2.6){js("window.flip=1");Finger.tap(at("a"),0.09)};step("T themed",0.4){tell("themed")}
-                for i in 1...4 {step("T again \(i)",2.2){Finger.tap(at("a"),0.09)};step("T told \(i)",0.4){tell("again \(i)")}}
+                for i in 1...2 {step("T again \(i)",2.2){Finger.tap(at("a"),0.09)};step("T told \(i)",0.4){tell("again \(i)")}}
                 step("T quick",0.55){Finger.tap(at("a"),0.09)};step("T quick back",2.6){Finger.tap(at("a"),0.09)};step("T quick told",0.4){tell("quick")}
-                step("W chat",3){js("document.getElementById('sys').remove();look('dark');look('voices')")}
+                if Look.part=="481" {
+                    func bar(_ n:String,_ t:String,_ left:String,_ right:String){step(n,1.4){js("post({type:'sysBars',screen:'x\(n)',depth:1,rtl:false,tint:'#43a4eb',nav:{title:'\(t)',left:\(left),right:\(right)},tabs:null})")}}
+                    func key(_ t:String,_ done:Bool,_ act:String="x")->String {"{text:'\(t)',back:false,done:\(done),act:'\(act)',say:'\(t)',badge:'',off:false}"}
+                    bar("B one","Сообщения",key("Изм.",false),"{text:'',back:false,done:false,act:'compose',say:'',badge:'',off:false}");bar("B two","Новая группа",key("Отмена",false),key("Созд.",true));bar("B three","Предпросмотр","{text:'',back:true,done:false,act:'b',say:'',badge:'',off:false}",key("",false,"dropwall460"))
+                    step("H chat",3){js("document.getElementById('sys').remove();look('dark');look('days')")}
+                    for (n,mine) in [("mine",true),("in",false)] {
+                        step("H hold \(n)",2.2){Finger.tap(self.nativeChat?.lookBubble(mine) ?? .zero,1.4)}
+                        step("H seen \(n)",2){Look.notes += "MENU \(n) finger \(Look.menu())\n";if !Look.menu() {self.nativeChat?.lookHold(mine)}}
+                        step("H open \(n)",0.6){Look.notes += "MENU \(n) \(Look.menu())\n"}
+                        step("H close \(n)",1.4){self.nativeChat?.lookLet()}
+                        step("H closed \(n)",0.4){Look.notes += "MENU \(n) closed \(!Look.menu())\n"}
+                    }
+                    step("H light",1.4){js("look('light')")};step("H light hold",2.4){self.nativeChat?.lookHold(true)};step("H light off",1.4){self.nativeChat?.lookLet()}
+                    step("H back",1){js("look('dark')")}
+                }
+                step("W chat",3){js("document.getElementById('sys')?.remove();look('dark');look('voices')")}
                 step("W ready",3){js("post({type:'wall480',wall:61,dark:true,soft:false,hour:''})")}
                 step("W warm wall",3){js("look('wall',61)");self.nativeChat?.lookLive("warm")};step("W cold wall",3){js("look('wall',35)");self.nativeChat?.lookLive("cold")};step("W again",3){js("look('wall',61)");self.nativeChat?.lookLive("again")}
                 step("W end",0.5){}
@@ -789,4 +804,25 @@ extension NativeChatController {
         guard let x=x,let y=y else{lean(false);return}
         lean(true);for i in 0..<20 {DispatchQueue.main.asyncAfter(deadline:.now()+Double(i)/60){self.leaned(x,y);if i==19 {let t=self.wallpaper.transform;Look.notes += String(format:"LEAN %.1f zoom %.4f at %.2f %.2f of %.0f x %.0f\n",x,t.a,t.tx,t.ty,self.wallpaper.bounds.width,self.wallpaper.bounds.height)}}}
     }
+}
+
+extension Look {
+    static func menu()->Bool {
+        func has(_ v:UIView)->Bool {String(describing:type(of:v)).contains("ContextMenuList") || String(describing:type(of:v)).contains("ContextMenuContainer") || v.subviews.contains(where:has)}
+        return UIApplication.shared.connectedScenes.compactMap{$0 as? UIWindowScene}.flatMap{$0.windows}.contains(where:has)
+    }
+}
+extension NativeChatController {
+    private func lookCell(_ mine:Bool)->NativeBubbleCell? {
+        let l=(table.indexPathsForVisibleRows ?? []).filter{rows[$0.row].mine==mine && !rows[$0.row].text.isEmpty}.compactMap{table.cellForRow(at:$0) as? NativeBubbleCell}
+        return l.first{let r=$0.bubble.convert($0.bubble.bounds,to:nil);return r.minY>160 && r.maxY<700}
+    }
+    fileprivate func lookBubble(_ mine:Bool)->CGPoint {lookCell(mine).map{$0.bubble.convert(CGPoint(x:$0.bubble.bounds.midX,y:$0.bubble.bounds.midY),to:nil)} ?? .zero}
+    fileprivate func lookHold(_ mine:Bool){
+        guard let c=lookCell(mine),let i=table.contextMenuInteraction else{Look.notes += "MENU no bubble\n";return}
+        let p=c.bubble.convert(CGPoint(x:c.bubble.bounds.midX,y:c.bubble.bounds.midY),to:table),s=NSSelectorFromString("_presentMenuAtLocation:")
+        guard i.responds(to:s),let m=i.method(for:s) else{Look.notes += "MENU no way\n";return}
+        unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,CGPoint)->Void).self)(i,s,p)
+    }
+    fileprivate func lookLet(){table.contextMenuInteraction?.dismissMenu()}
 }

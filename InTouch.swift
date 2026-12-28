@@ -2174,6 +2174,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             let b=sign(s=="chevron.backward" && rtl ? "chevron.right":s,side)
             #if compiler(>=6.2)
             if k.done,#available(iOS 26.0,*) {b.tintColor=tint;b.style = .prominent}
+            if k.red {b.tintColor = .systemRed}
             #endif
             return b
         }
@@ -2253,14 +2254,14 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         private func drop(){if let o=over {over=nil;if let w=word {w.room=o.from;put(w)}};coming?.removeFromSuperview();coming=nil;word?.alpha=1;word?.transform = .identity}
     }
     // What a button of the header says. All buttons with words are of one size; the page sends a long word already shortened.
-    private static let wordSize=CGSize(width:78,height:34)
+    private static let wordSize=CGSize(width:70,height:44)
     private struct Key:Equatable {
         var text="",sign:String?,badge="",done=false,off=false,red=false,say=""
         init?(_ v:Any?){guard let v=v as? [String:Any] else{return nil};text=v["text"] as? String ?? "";sign=SystemBars.sign(v);badge=v["badge"] as? String ?? "";done=v["done"] as? Bool == true;off=v["off"] as? Bool == true;red=(v["act"] as? String ?? "").hasPrefix("drop");say=v["say"] as? String ?? ""}
         func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done ? "\(tint)":"")|\(red)"}
         var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
     }
-    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark"][v["act"] as? String ?? ""]}
+    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash"][v["act"] as? String ?? ""]}
     // One place for a button: its glass always stays, only what is written on it changes. Nothing on it grows or shrinks.
     private final class Slot:UIControl {
         private let glass=UIVisualEffectView()
@@ -2893,7 +2894,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var outgoingMeta=UIColor.secondaryLabel
     private var inColor=UIColor.white,outColor=UIColor(red:0.83,green:0.91,blue:0.98,alpha:1),ink=UIColor.label,accent=UIColor.systemBlue
     private var lastRowsKey="", lastTableHeight:CGFloat=0, adjusting=false, draftTimer:Timer?
-    private let sendHaptic=UIImpactFeedbackGenerator(style:.soft),swipeHaptic=UIImpactFeedbackGenerator(style:.medium),menuHaptic=UIImpactFeedbackGenerator(style:.light)
+    private let sendHaptic=UIImpactFeedbackGenerator(style:.soft),swipeHaptic=UIImpactFeedbackGenerator(style:.medium)
     private let attachmentBar=UIView(),attachmentThumbnail=UIImageView(),attachmentClose=UIButton(type:.system)
     private var attachmentHeight:NSLayoutConstraint!
     private var pendingPhoto="",photoTint=""
@@ -3012,7 +3013,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         attachmentThumbnail.addGestureRecognizer(UITapGestureRecognizer(target:self,action:#selector(openPendingPhoto)))
         attachmentClose.accessibilityLabel="Remove photo";attachmentClose.addTarget(self,action:#selector(removePendingPhoto),for:.touchUpInside);attachmentBar.addSubview(attachmentClose)
         attachmentHeight=attachmentBar.heightAnchor.constraint(equalToConstant:0);attachmentHeight.isActive=true
-        sendHaptic.prepare();menuHaptic.prepare()
+        sendHaptic.prepare()
         inputHeight=input.heightAnchor.constraint(equalToConstant:40);inputHeight.isActive=true
         view.keyboardLayoutGuide.followsUndockedKeyboard=false
         let guide=floorGuide;view.addLayoutGuide(guide)
@@ -3054,7 +3055,6 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if nativeSoftEdges(table,top:header) {topGlass.isHidden=true}
         let swipe=UIPanGestureRecognizer(target:self,action:#selector(panBack(_:)));swipe.delegate=self;view.addGestureRecognizer(swipe)
         let replySwipe=UIPanGestureRecognizer(target:self,action:#selector(swipeReply(_:)));replySwipe.maximumNumberOfTouches=1;replySwipe.delegate=self;table.addGestureRecognizer(replySwipe);table.panGestureRecognizer.require(toFail:replySwipe);table.panGestureRecognizer.require(toFail:swipe)
-        let hold=UILongPressGestureRecognizer(target:self,action:#selector(holdMessage(_:)));table.addGestureRecognizer(hold)
         let emptyTap=UITapGestureRecognizer(target:self,action:#selector(dismissKeyboardOnTap(_:)));emptyTap.cancelsTouchesInView=false;emptyTap.delegate=self;table.addGestureRecognizer(emptyTap)
         for surface in surfaces {
             let glass=UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterial))
@@ -3726,15 +3726,25 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         slide(to:target,duration:0.4){[weak self] in self?.paintDate();self?.refreshJump();self?.settleDate()}
     }
     // MARK: message menu
-    @objc private func holdMessage(_ g:UILongPressGestureRecognizer){
-        guard g.state == .began, presentedViewController==nil,let p=table.indexPathForRow(at:g.location(in:table)) else{return}
-        menuHaptic.impactOccurred(intensity:0.65);menuHaptic.prepare()
-        let m=rows[p.row];let a=UIAlertController(title:nil,message:nil,preferredStyle:.actionSheet);a.overrideUserInterfaceStyle=darkMode ? .dark:.light
-        a.addAction(UIAlertAction(title:word("reply","Reply"),style:.default){[weak self] _ in self?.reply(m)})
-        if !m.text.isEmpty {a.addAction(UIAlertAction(title:word("copy","Copy"),style:.default){_ in UIPasteboard.general.string=m.text})}
-        a.addAction(UIAlertAction(title:word("delete","Delete"),style:.destructive){[weak self] _ in self?.askDelete(m)})
-        a.addAction(UIAlertAction(title:word("cancel","Cancel"),style:.cancel));a.popoverPresentationController?.sourceView=table;a.popoverPresentationController?.sourceRect=table.rectForRow(at:p);present(a,animated:true)
+    func tableView(_ tableView:UITableView,contextMenuConfigurationForRowAt p:IndexPath,point:CGPoint)->UIContextMenuConfiguration? {
+        guard tableView===table,recorder==nil,presentedViewController==nil,rows.indices.contains(p.row),let cell=table.cellForRow(at:p) as? NativeBubbleCell else{return nil}
+        let m=rows[p.row];guard m.system.isEmpty,cell.bubble.superview===cell.contentView,cell.bubble.bounds.insetBy(dx:-10,dy:-4).contains(cell.bubble.convert(point,from:table)) else{return nil}
+        return UIContextMenuConfiguration(identifier:NSNumber(value:m.index),previewProvider:nil){[weak self] _ in
+            var list=[UIAction(title:self?.word("reply","Reply") ?? "",image:UIImage(systemName:"arrowshape.turn.up.left")){_ in self?.reply(m)}]
+            if !m.text.isEmpty {list.append(UIAction(title:self?.word("copy","Copy") ?? "",image:UIImage(systemName:"doc.on.doc")){_ in UIPasteboard.general.string=m.text})}
+            list.append(UIAction(title:self?.word("delete","Delete") ?? "",image:UIImage(systemName:"trash"),attributes:.destructive){_ in self?.askDelete(m)})
+            return UIMenu(children:list)
+        }
     }
+    // Only the bubble with its tail rises, not the whole row.
+    private func risen(_ c:UIContextMenuConfiguration)->UITargetedPreview? {
+        guard let n=(c.identifier as? NSNumber)?.intValue,let row=rows.firstIndex(where:{$0.index==n}),let cell=table.cellForRow(at:IndexPath(row:row,section:0)) as? NativeBubbleCell,
+              cell.window != nil,cell.bubble.superview===cell.contentView,let shape=cell.outline else{return nil}
+        let look=UIPreviewParameters();look.backgroundColor = .clear;look.visiblePath=shape;look.shadowPath=UIBezierPath()
+        return UITargetedPreview(view:cell.bubble,parameters:look)
+    }
+    func tableView(_ tableView:UITableView,previewForHighlightingContextMenuWithConfiguration c:UIContextMenuConfiguration)->UITargetedPreview? {tableView===table ? risen(c):nil}
+    func tableView(_ tableView:UITableView,previewForDismissingContextMenuWithConfiguration c:UIContextMenuConfiguration)->UITargetedPreview? {tableView===table ? risen(c):nil}
     private func askDelete(_ m:NativeMessage){
         let a=UIAlertController(title:word("askDelete","Delete this message?"),message:nil,preferredStyle:.alert);a.overrideUserInterfaceStyle=darkMode ? .dark:.light
         a.addAction(UIAlertAction(title:word("cancel","Cancel"),style:.cancel));a.addAction(UIAlertAction(title:word("delete","Delete"),style:.destructive){[weak self] _ in self?.action?("delete",m.index)});present(a,animated:true)
