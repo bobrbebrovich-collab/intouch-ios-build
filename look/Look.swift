@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="477" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="478" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -86,6 +86,24 @@ extension InTouchViewController {
             press("nothing",38,0.5)
             step("C rtl",1.6){js("{const q=specOf('looks');post({type:'sysBars',screen:'looks',depth:1,rtl:true,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
             press("rtl back",364);tell("end")
+            return
+        }
+        if Look.part=="478" {
+            // The switch of the system: how the page draws it, how the app draws it, and how it goes over.
+            step("S list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','settings');document.getElementById('sys').innerHTML='<div style=\"position:relative;height:500px;background:#1c1c1e\"><input type=checkbox switch id=q style=\"position:absolute;right:20px;top:40px;margin:0;accent-color:#2386cf\"><input type=checkbox switch checked id=q2 style=\"position:absolute;right:20px;top:100px;margin:0;accent-color:#2386cf\"></div>'")}
+            let a=UISwitch(),b=UISwitch();for (k,s) in [a,b].enumerated() {s.onTintColor=UIColor(red:0.137,green:0.525,blue:0.812,alpha:1);s.isOn=k==1;s.overrideUserInterfaceStyle = .dark}
+            step("S both",2){self.web.evaluateJavaScript("JSON.stringify(['q','q2'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))"){v,_ in Look.notes += "WEB \(v ?? "-") APP \(a.intrinsicContentSize) \(a.frame.size)\n"}
+                for (k,s) in [a,b].enumerated() {s.frame.origin=CGPoint(x:220,y:152+CGFloat(k)*60);self.view.addSubview(s);self.view.bringSubviewToFront(s)}}
+            step("S web on",1.5){js("document.getElementById('q').click();document.getElementById('q2').click()")}
+            step("S app slow",5,0.12){a.setOn(true,animated:true);b.setOn(false,animated:true)}
+            step("S app back slow",5,0.12){a.setOn(false,animated:true);b.setOn(true,animated:true)}
+            step("S app real",1.5){a.setOn(true,animated:true);b.setOn(false,animated:true)}
+            step("S held",2){a.isHighlighted=true;b.isHighlighted=true}
+            step("S held over slow",5,0.12){a.setOn(false,animated:true);b.setOn(true,animated:true)}
+            step("S let go slow",4,0.12){a.isHighlighted=false;b.isHighlighted=false}
+            func tree(_ v:UIView,_ d:Int=0)->String {String(repeating:" ",count:d)+"\(type(of:v)) \(v.frame) g\(v.gestureRecognizers?.map{String(describing:type(of:$0))} ?? [])\n"+v.subviews.map{tree($0,d+1)}.joined()}
+            step("S tree",0.5){Look.notes += "TREE "+tree(a)}
+            step("S light",1.5){js("post({type:'theme',dark:false});look('light')");for s in [a,b] {s.overrideUserInterfaceStyle = .light}}
             return
         }
         if Look.part=="477" {
