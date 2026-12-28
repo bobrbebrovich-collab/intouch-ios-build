@@ -1,46 +1,5 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
-Device already booted, nothing to do.
-
-09:19:44
-Recording started
-com.intouch.look: 20688
-S list: 2.51 s, main thread 0.57 s
-WEB [[311.15625,152,70.84375,31],[311.15625,212,70.84375,31]] APP (61.0, 28.0) (63.0, 28.0)
-S both: 2.07 s, main thread 0.08 s
-S web on: 1.53 s, main thread 0.01 s
-S app slow: 5.24 s, main thread 0.01 s
-S app back slow: 6.38 s, main thread 0.01 s
-S app real: 1.58 s, main thread 0.01 s
-S held: 2.07 s, main thread 0.00 s
-S held over slow: 5.22 s, main thread 0.01 s
-S let go slow: 4.18 s, main thread 0.00 s
-TREE UISwitch (220.0, 152.0, 63.0, 28.0) g["UITapGestureRecognizer"]
- UISwitchModernVisualElement (0.0, 0.0, 63.0, 28.0) g["UILongPressGestureRecognizer", "UIPanGestureRecognizer"]
-  UIView (0.0, 0.0, 63.0, 28.0) g[]
-  UIView (0.0, 0.0, 63.0, 28.0) g[]
-   UIImageView (-567.0, 0.0, 630.0, 31.0) g[]
-   UIView (0.0, 0.0, 63.0, 28.0) g[]
-    UIImageView (48.0, 14.0, 0.0, 0.0) g[]
-    UIImageView (15.0, 14.0, 0.0, 0.0) g[]
-  _UILiquidLensView (2.0, 2.0, 37.0, 24.0) g[]
-   UIView (0.0, 0.0, 37.0, 24.0) g[]
-    UIView (0.0, 0.0, 37.0, 24.0) g[]
-S tree: 0.53 s, main thread 0.02 s
-S light: 1.55 s, main thread 0.07 s
-DONE
-20688	0	UIKitApplication:com.intouch.look[a24f][rb-legacy]
-Detected file type 'PNG' from extension
-Wrote screenshot to: /tmp/final.png
-Recording completed. Writing to disk.
-
-Wrote video to: /tmp/final.mov
-avconvert completed with error:0.
-
-total 2056
-drwxr-xr-x  6 runner  staff     192 Dec 28 09:21 .
-drwxr-xr-x  9 runner  staff     288 Dec 28 09:02 ..
--rw-r--r--  1 runner  staff    9864 Dec 28 09:02 devices.txt
--rw-r--r--  1 runner  staff  790049 Dec 28 09:21 final.mov
--rw-r--r--@ 1 runner  staff  243507 Dec 28 09:21 final.png
--rw-r--r--  1 runner  staff    1483 Dec 28 09:21 log.txt
+/tmp/final.swift:4658:81: error: type 'NativeVoiceRecorder' has no member 'on'
+     |                                                                                 `- error: type 'NativeVoiceRecorder' has no member 'on'
+DOES NOT COMPILE
