@@ -12,6 +12,7 @@ final class Look {
         let wall=CACurrentMediaTime(),cpu=busy()
         if !before.0.isEmpty {notes += String(format:"%@: %.2f s, main thread %.2f s\n",before.0,wall-before.1,cpu-before.2)}
         before=(next,wall,cpu)
+        try? next.write(toFile:NSHomeDirectory()+"/Documents/now.txt",atomically:true,encoding:.utf8)
         try? notes.write(toFile:NSHomeDirectory()+"/Documents/steps.txt",atomically:true,encoding:.utf8)
     }
     static func run(_ w:UIWindow){
@@ -94,6 +95,9 @@ extension InTouchViewController {
             let back="{text:'',back:true,done:false,act:'b',say:'',badge:'',off:false}"
             step("B list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
             bar("B one","Заблокированные пользователи",back,"null");bar("B two","Заблокированные пользователи",back,key("Изменить",false));bar("B three","Настройки",back,key("Сохранить",true));bar("B four","Заблокированные пользователи",key("Отменить",false),key("Сохранить",true));bar("B five","Обои",back,key("Готово",true,"applywall"))
+            // Home and back: run.sh opens the app again when it reads this.
+            step("B rows",2){js("look('sys','messages')")}
+            for n in 1...2 {step("B HOME \(n)",7){UIApplication.shared.perform(NSSelectorFromString("suspend"))};step("B back \(n)",2){}}
             step("B storm",9){js("wall=49;live=true;extra.wallBlur=false;look('files')")}
             step("B storm soft",12){js("extra.wallBlur=true;publish()")}
             step("B sharp again",4){js("extra.wallBlur=false;publish()")}

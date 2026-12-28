@@ -24,7 +24,7 @@ trap 'kill -INT $R 2>/dev/null; cp ~/Library/Logs/DiagnosticReports/InTouch*.ips
 sleep 3; ok=; for i in 1 2 3; do date +%T; if xcrun simctl launch $D com.intouch.look; then ok=1; break; fi; sleep 12; ls ~/Library/Logs/DiagnosticReports | tail -5; done
 [ -n "$ok" ] || exit 1
 T="$(xcrun simctl get_app_container $D com.intouch.look data)/Documents/steps.txt"
-for i in $(seq 90); do sleep 2; grep -q DONE "$T" 2>/dev/null && break; done; cat "$T" || true
+B=0; for i in $(seq 360); do sleep 0.5; grep -q DONE "$T" 2>/dev/null && break; N=$(cat "${T%steps.txt}now.txt" 2>/dev/null | grep -o "HOME [0-9]" | tail -c 2 || true); if [ -n "$N" ] && [ "$N" != "$B" ]; then B=$N; sleep 2.5; xcrun simctl launch $D com.intouch.look; fi; done; cat "$T" || true
 xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING"
 xcrun simctl io $D screenshot /tmp/$2.png || true
 kill -INT $R; wait $R || true
