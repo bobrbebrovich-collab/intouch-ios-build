@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="483" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="484" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -55,6 +55,19 @@ extension InTouchViewController {
             step("W dim",2.5){js("look('dark');look('days');look('draw',{wall:79,ground:'',art:-1,ink:'',alpha:1,way:'dim'})")}
             step("W cut",2.5){js("look('draw',{wall:79,ground:'',art:4,ink:'',alpha:1,way:'cut'})")}
             step("W off",1.5){js("look('draw',null);wall=0;publish()")}
+        }
+        if Look.part=="484" {
+            func tell(_ n:String){Look.notes += "SAVED \(n) \(self.nativeChat?.lookParts() ?? "none")\n"}
+            step("S list",2){js("post({type:'theme',dark:true});look('dark');screenName='list';publish()")}
+            step("S open",2.4){js("look('saved');screenName='chat';look('dark')")};step("S told",0.3){tell("chat")}
+            for (k,n) in [(0,"media"),(1,"files"),(3,"links"),(4,"voices"),(2,"back")] {step("S \(n)",1.8){self.nativeChat?.lookPart(k)};step("S told \(n)",0.3){tell(n)}}
+            step("S media again",1.6){self.nativeChat?.lookPart(0)};step("S roll",1.8){self.nativeChat?.lookRoll()};step("S picture",1.8){self.nativeChat?.lookPicture()};step("S picture off",1.4){self.presentedViewController?.dismiss(animated:false);self.nativeChat?.presentedViewController?.dismiss(animated:false)}
+            step("S chat",1.6){self.nativeChat?.lookPart(2)};step("S quote",2.4){self.nativeChat?.lookQuote(1)};step("S down",1.4){self.nativeChat?.jumpToLatest()}
+            step("S hold",2){self.nativeChat?.lookHoldLast()};step("S let go",1){self.nativeChat?.lookLetGo()}
+            step("S voices",1.4){self.nativeChat?.lookPart(4)};step("S play",1.6){NativeVoicePlayer.shared.toggle(self.nativeChat?.lookVoice() ?? "")};step("S played",0.3){tell("played")};step("S stop",0.8){NativeVoicePlayer.shared.stop()}
+            step("S light",2){js("look('light')")};step("S light media",1.8){self.nativeChat?.lookPart(0)};step("S light files",1.6){self.nativeChat?.lookPart(1)};step("S light links",1.6){self.nativeChat?.lookPart(3)};step("S light voices",1.6){self.nativeChat?.lookPart(4)};step("S light chat",1.4){self.nativeChat?.lookPart(2)}
+            step("S away",1.6){js("screenName='list';publish()")};step("S empty",2.2){js("look('saved',{empty:true,words:['Медиафайлы','Документы','Чат','Ссылки','Голосовые сообщения']});screenName='chat';look('light')")};step("S empty media",1.6){self.nativeChat?.lookPart(0)};step("S empty told",0.3){tell("empty")}
+            step("S out",1.4){js("screenName='list';publish()")};step("S friend",2){js("extra={};screenName='chat';look('dark');look('days')")};step("S friend told",0.3){tell("friend")}
         }
         if Look.part=="483" {
             func tool(_ act:String,_ text:String="",_ off:Bool=false)->String {"{act:'\(act)',text:'\(text)',say:'\(act)',off:\(off)}"}
@@ -851,6 +864,10 @@ extension NativeChatController {
     fileprivate func lookChoice(_ n:Int){held?.lookPick(n)}
     fileprivate func lookSign(_ n:Int){held?.lookSign(n)}
     fileprivate func lookQuote(_ back:Int){let to=rows[rows.count-back].to;if let r=rows.firstIndex(where:{$0.key==to}) {leap(to:r,lit:true)};DispatchQueue.main.asyncAfter(deadline:.now()+0.9){Look.notes += "QUOTE \(back) \(self.litBand?.convert(self.litBand!.bounds,to:nil).integral ?? .zero) \(self.litBand?.alpha ?? -1)\n"}}
+    fileprivate func lookPart(_ k:Int){parts.selectedSegmentIndex=k;parts.sendActions(for:.valueChanged)}
+    fileprivate func lookRoll(){partsShelf?.setContentOffset(CGPoint(x:0,y:60),animated:true)}
+    fileprivate func lookPicture(){if let s=partsShelf,let p=s.indexPathsForVisibleItems.sorted().dropFirst(4).first {s.collectionView(s,didSelectItemAt:p)}}
+    fileprivate func lookParts()->String {"saved \(saved) part \(part) rows \(rows.count) shelf \(partsShelf.map{"\(!$0.isHidden) \($0.numberOfItems(inSection:0)) y \(Int($0.contentOffset.y)) top \(Int($0.contentInset.top))"} ?? "-") table \(!table.isHidden) y \(Int(table.contentOffset.y)) inset \(Int(table.contentInset.top)) dock \(dock.alpha) bar \(partsGlass.map{"\($0.frame)"} ?? "-") seg \((0..<parts.numberOfSegments).map{Int(parts.widthForSegment(at:$0))}) none \(partsNone.map{"\(!$0.isHidden) \($0.frame)"} ?? "-") strip \(strip.map{"\($0.frame)"} ?? "-") phone \(phone.isHidden) pair \(pair.bounds.width)"}
     fileprivate func lookLetGo(){held?.close()}
     fileprivate func lookHoldVoice(){if held==nil,let p=(table.indexPathsForVisibleRows ?? []).first(where:{!rows[$0.row].voice.isEmpty && rows[$0.row].voice==NativeVoicePlayer.shared.key}),let c=table.cellForRow(at:p) as? NativeBubbleCell {hold(p.row,c)}}
 }
