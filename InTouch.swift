@@ -2161,7 +2161,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     // The title stands exactly in the middle, whatever the buttons are. The old words leave and the new ones come, by themselves or under the finger.
     private final class SoftTitle:UIView {
         private final class Word:UILabel {var room=(left:CGFloat(0),right:CGFloat(0))}
-        private var word:Word?,coming:Word?
+        private var word:Word?,coming:Word?,over:(from:(left:CGFloat,right:CGFloat),to:(left:CGFloat,right:CGFloat))?
         private func make(_ text:String,_ room:(left:CGFloat,right:CGFloat))->Word {
             let w=Word();w.text=text;w.room=room;w.font = .systemFont(ofSize:17,weight:.semibold);w.textColor = .label;w.textAlignment = .center;w.lineBreakMode = .byTruncatingTail;w.accessibilityTraits = .header;addSubview(w);put(w);return w
         }
@@ -2171,10 +2171,10 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             word?.alpha=max(0,1-p/0.6);coming?.alpha=max(0,(p-0.4)/0.6)
         }
         func say(_ text:String,_ room:(left:CGFloat,right:CGFloat)){drop();if let w=word,w.text==text {w.room=room;put(w);return};word?.removeFromSuperview();word=make(text,room)}
-        func begin(_ text:String,_ room:(left:CGFloat,right:CGFloat)){drop();if word?.text != text {coming=make(text,room)};move(0)}
-        func move(_ p:CGFloat){if coming != nil {pose(p)}}
-        func finish(_ done:Bool){if done,let c=coming {word?.removeFromSuperview();word=c;coming=nil};drop()}
-        private func drop(){coming?.removeFromSuperview();coming=nil;word?.alpha=1;word?.transform = .identity}
+        func begin(_ text:String,_ room:(left:CGFloat,right:CGFloat)){drop();if word?.text != text {coming=make(text,room)} else if let w=word {over=(w.room,room)};move(0)}
+        func move(_ p:CGFloat){if coming != nil {pose(p)} else if let o=over,let w=word {w.room=(o.from.left+(o.to.left-o.from.left)*p,o.from.right+(o.to.right-o.from.right)*p);put(w)}}
+        func finish(_ done:Bool){if done,let o=over {word?.room=o.to;if let w=word {put(w)};over=nil};if done,let c=coming {word?.removeFromSuperview();word=c;coming=nil};drop()}
+        private func drop(){if let o=over {over=nil;if let w=word {w.room=o.from;put(w)}};coming?.removeFromSuperview();coming=nil;word?.alpha=1;word?.transform = .identity}
     }
     // What a button of the header says.
     private struct Key:Equatable {

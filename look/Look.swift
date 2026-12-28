@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="476" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="477" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -86,6 +86,19 @@ extension InTouchViewController {
             press("nothing",38,0.5)
             step("C rtl",1.6){js("{const q=specOf('looks');post({type:'sysBars',screen:'looks',depth:1,rtl:true,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
             press("rtl back",364);tell("end")
+            return
+        }
+        if Look.part=="477" {
+            func bar(_ n:String,_ t:String,_ left:String,_ right:String){step(n,1.6){js("post({type:'sysBars',screen:'x\(n)',depth:1,rtl:false,tint:'#43a4eb',nav:{title:'\(t)',left:\(left),right:\(right)},tabs:null})")}}
+            func key(_ t:String,_ done:Bool,_ act:String="x")->String {"{text:'\(t)',back:false,done:\(done),act:'\(act)',say:'\(t)',badge:'',off:false}"}
+            let back="{text:'',back:true,done:false,act:'b',say:'',badge:'',off:false}"
+            step("B list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
+            bar("B one","Заблокированные пользователи",back,"null");bar("B two","Заблокированные пользователи",back,key("Изменить",false));bar("B three","Настройки",back,key("Сохранить",true));bar("B four","Заблокированные пользователи",key("Отменить",false),key("Сохранить",true));bar("B five","Обои",back,key("Готово",true,"applywall"))
+            bar("B six","Заблокированные пользователи",back,"null")
+            func hit()->String {let p=CGPoint(x:self.view.bounds.midX,y:20);return self.view.hitTest(p,with:nil).map{String(describing:type(of:$0))} ?? "none"}
+            step("B top page",2){js("screenName='list';publish();look('sys','messages');window.it476Top=()=>{window.topped=1;document.getElementById('sys').scrollTo({top:0,behavior:'smooth'})};setTimeout(()=>document.getElementById('sys').scrollTop=500,300)")}
+            step("B top page tap",2){Look.notes += "TOP page hit \(hit())\n";_=self.strip.scrollViewShouldScrollToTop(self.strip)}
+            step("B top page after",1){self.web.evaluateJavaScript("JSON.stringify([window.topped,document.getElementById('sys').scrollTop])"){v,_ in Look.notes += "TOP page \(v ?? "-")\n"}}
             return
         }
         if Look.part=="476" {
