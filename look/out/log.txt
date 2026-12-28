@@ -1,5 +1,59 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
-/tmp/final.swift:4658:81: error: type 'NativeVoiceRecorder' has no member 'on'
-     |                                                                                 `- error: type 'NativeVoiceRecorder' has no member 'on'
-DOES NOT COMPILE
+Device already booted, nothing to do.
+
+Recording started
+09:52:13
+com.intouch.look: 19595
+S list: 2.61 s, main thread 0.60 s
+PAD rest ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE rest [null,0,false,true]
+S rest: 1.05 s, main thread 0.01 s
+S real look: 1.03 s, main thread 0.01 s
+S rest again: 1.04 s, main thread 0.02 s
+S tap: 2.06 s, main thread 0.21 s
+PAD tapped ["a (319.0, 312.0, 63.0, 28.0) on true held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE tapped ["atrue ",0,true,true]
+S tapped: 0.52 s, main thread 0.01 s
+S tap slow: 6.28 s, main thread 0.18 s
+PAD slow ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE slow ["atrue afalse ",0,false,true]
+S tapped slow: 0.52 s, main thread 0.01 s
+S hold: 2.73 s, main thread 0.23 s
+PAD held ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on false held false alpha 0.010999999940395355"]
+PAGE held ["atrue afalse bfalse ",0,false,false]
+S held: 0.52 s, main thread 0.01 s
+S drag: 2.50 s, main thread 0.26 s
+PAD dragged ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE dragged ["atrue afalse bfalse btrue ",0,false,true]
+S dragged: 0.52 s, main thread 0.01 s
+S theme: 2.52 s, main thread 0.29 s
+PAD themed ["a (319.0, 312.0, 63.0, 28.0) on true held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE themed ["atrue afalse bfalse btrue atrue ",0,true,true]
+S themed: 0.51 s, main thread 0.01 s
+S theme slow: 7.25 s, main thread 0.31 s
+PAD themed slow ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE themed slow ["atrue afalse bfalse btrue atrue afalse ",0,false,true]
+S themed slow: 0.50 s, main thread 0.00 s
+S scroll: 2.52 s, main thread 0.23 s
+PAD scrolled ["a (319.0, -49.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 11.0, 63.0, 28.0) on false held false alpha 0.010999999940395355"]
+PAGE scrolled ["atrue afalse bfalse btrue atrue afalse bfalse ",361,false,false]
+S scrolled: 0.63 s, main thread 0.00 s
+FINGER on _UILiquidLensView
+S sound: 1.01 s, main thread 0.00 s
+DONE
+19595	0	UIKitApplication:com.intouch.look[68e5][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 2328
+drwxr-xr-x  6 runner  staff     192 Dec 28 09:53 .
+drwxr-xr-x  9 runner  staff     288 Dec 28 09:38 ..
+-rw-r--r--  1 runner  staff    9864 Dec 28 09:38 devices.txt
+-rw-r--r--  1 runner  staff  914119 Dec 28 09:53 final.mov
+-rw-r--r--@ 1 runner  staff  256766 Dec 28 09:53 final.png
+-rw-r--r--  1 runner  staff    2948 Dec 28 09:53 log.txt
