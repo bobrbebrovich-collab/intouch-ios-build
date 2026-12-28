@@ -1,2 +1,54 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+Recording started
+22:35:14
+com.intouch.look: 22514
+S list: 2.51 s, main thread 0.66 s
+S tap: 2.15 s, main thread 0.26 s
+S tap slow: 5.25 s, main thread 0.22 s
+S hold: 2.73 s, main thread 0.25 s
+S drag: 3.13 s, main thread 0.21 s
+PAD dragged ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE dragged ["atrue afalse bfalse btrue ",0,false,true]
+S dragged: 0.53 s, main thread 0.02 s
+S theme: 2.47 s, main thread 0.22 s
+PAD themed ["a (319.0, 312.0, 63.0, 28.0) on true held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE themed ["atrue afalse bfalse btrue atrue ",0,true,true]
+S themed: 0.51 s, main thread 0.00 s
+S chat: 3.11 s, main thread 0.42 s
+P days: 1.67 s, main thread 0.49 s
+P hold: 1.71 s, main thread 0.14 s
+P sheet: 2.73 s, main thread 0.26 s
+P grow: 1.87 s, main thread 0.02 s
+P small: 1.67 s, main thread 0.01 s
+P pick: 1.46 s, main thread 0.01 s
+P sent: 1.22 s, main thread 0.05 s
+PALS [[2,3],""]
+P said: 1.67 s, main thread 0.01 s
+P light: 1.44 s, main thread 0.26 s
+P light hold: 2.11 s, main thread 0.11 s
+P light sheet: 2.49 s, main thread 0.15 s
+P light away: 1.47 s, main thread 0.03 s
+G red: 2.70 s, main thread 0.37 s
+G hold: 2.10 s, main thread 0.11 s
+G let: 1.27 s, main thread 0.04 s
+G drawn: 2.66 s, main thread 0.21 s
+G light: 2.67 s, main thread 0.56 s
+DONE
+22514	0	UIKitApplication:com.intouch.look[835a][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 11504
+drwxr-xr-x  6 runner  staff      192 Dec 28 22:36 .
+drwxr-xr-x  9 runner  staff      288 Dec 28 22:23 ..
+-rw-r--r--  1 runner  staff     9864 Dec 28 22:23 devices.txt
+-rw-r--r--  1 runner  staff  4562112 Dec 28 22:36 final.mov
+-rw-r--r--@ 1 runner  staff  1307986 Dec 28 22:36 final.png
+-rw-r--r--  1 runner  staff     1838 Dec 28 22:36 log.txt
