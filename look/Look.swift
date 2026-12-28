@@ -95,8 +95,11 @@ extension InTouchViewController {
             step("V voices",3){js("look('voices')")};step("V play",1.2){NativeVoicePlayer.shared.toggle(self.nativeChat?.lookVoice() ?? "")}
             step("V hold",3){self.nativeChat?.lookHoldVoice()};step("V held",0.3){hear("voice")};step("V off",1.4){self.nativeChat?.lookLetGo()};step("V stop",0.6){NativeVoicePlayer.shared.stop()}
             step("P days",1.6){js("look('days')")};step("P hold",1.6){self.nativeChat?.lookHold(false)};step("P sheet",2.6){self.nativeChat?.lookChoice(2)}
-            step("P pick",1.4){self.lookPals()?.lookPick(1);self.lookPals()?.lookPick(2)};step("P sent",1.2){self.lookPals()?.lookGo()};step("P said",1.6){self.web.evaluateJavaScript("window.palsSent||''"){v,_ in Look.notes += "PALS \(v ?? "-")\n"}}
+            step("P grow",1.8){self.lookPals()?.lookGrow(true)};step("P small",1.6){self.lookPals()?.lookGrow(false)};step("P pick",1.4){self.lookPals()?.lookPick(1);self.lookPals()?.lookPick(2)};step("P sent",1.2){self.lookPals()?.lookGo()};step("P said",1.6){self.web.evaluateJavaScript("window.palsSent||''"){v,_ in Look.notes += "PALS \(v ?? "-")\n"}}
             step("P light",1.4){js("look('light')")};step("P light hold",2){self.nativeChat?.lookHold(true)};step("P light sheet",2.4){self.nativeChat?.lookChoice(2)};step("P light away",1.4){self.dismiss(animated:true)}
+            step("G red",2.6){js("look('dark');look('extra',{'wall': -1, 'look': 'blood', 'theme': 'app-blood', 'accent': '#ff8a80', 'mineFill': '#ab0325', 'mineInk': '#ffffff', 'theirFill': '#542728', 'mineWash': ['#d73431', '#d22e30', '#cc282e', '#c6222c', '#c11c2b', '#bc152a', '#b60f28', '#b00926', '#ab0325', '#a60326', '#a10226', '#9c0227', '#980228', '#930128', '#8e0129', '#890029', '#84002a'], 'mineTint': '#ffffff', 'voiceTint': '#ff8a80', 'liveWall': false, 'wallDraw': {'ground': '', 'fade': ['#5b0113', '#380007', '#190002'], 'art': -1, 'ink': '', 'alpha': 1, 'way': 'line'}})")}
+            step("G hold",2){self.nativeChat?.lookHold(true)};step("G let",1.2){self.nativeChat?.lookLetGo()}
+            step("G light",2.6){js("look('light');look('extra',{'wall': -1, 'look': 'blood', 'theme': 'app-blood', 'accent': '#b3132b', 'mineFill': '#c2152f', 'mineInk': '#ffffff', 'theirFill': '#ffffff', 'mineWash': ['#e6443d', '#e23e3b', '#dd383a', '#d83238', '#d42c36', '#d02734', '#cb2132', '#c61b31', '#c2152f', '#be1230', '#ba1031', '#b50d32', '#b10a32', '#ad0833', '#a80534', '#a40335', '#a00036'], 'mineTint': '#ffffff', 'voiceTint': '#b3132b', 'liveWall': false, 'wallDraw': {'ground': '', 'fade': ['#feebea', '#fed4d2', '#ffb9b8'], 'art': -1, 'ink': '', 'alpha': 1, 'way': 'line'}})")}
             return
         }
         if Look.part=="474b" {
@@ -891,5 +894,6 @@ extension NativeHeld {
 extension NativePals {
     fileprivate func lookPick(_ n:Int){collectionView(lookGrid,didSelectItemAt:IndexPath(item:n,section:0))}
     fileprivate func lookGo(){go()}
+    fileprivate func lookGrow(_ on:Bool){(presentationController as? NativeEdgeSheet)?.grow(on)}
     private var lookGrid:UICollectionView {view.subviews.compactMap{$0 as? UICollectionView}.first!}
 }

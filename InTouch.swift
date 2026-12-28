@@ -373,6 +373,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "call" { desk.show(body,in:view.window); return }
         if body["type"] as? String == "rtc" { line(body); return }
         if body["type"] as? String == "sysUnder" { bars?.under((body["v"] as? NSNumber)?.doubleValue ?? 1,soft:body["soft"] as? Bool == true); return }
+        if body["type"] as? String == "melt",body["off"] as? Bool == true { meltTurn += 1;melting?.removeFromSuperview();melting=nil;return }
         if body["type"] as? String == "melt" { melt(body["at"] as? [Double],dark:body["dark"] as? Bool); return }
         if body["type"] as? String == "switches" {
             if body["go"] as? Bool == true {melting?.removeFromSuperview();melting=nil;pads.leave()}
@@ -591,7 +592,8 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     }()
     // A switch under the finger first goes over, then the colours follow. It is not in the picture: it lies above and stays alive.
     // Under a finger the glass first goes over, the colours follow a moment later: taking the picture of the screen would hold the glass up on its way.
-    private func melt(_ at:[Double]?=nil,dark:Bool?=nil){if pads.live {DispatchQueue.main.asyncAfter(deadline:.now()+0.12){[weak self] in self?.melted(at,dark)}} else {melted(at,dark)}}
+    private var meltTurn=0
+    private func melt(_ at:[Double]?=nil,dark:Bool?=nil){let turn=meltTurn;if pads.live {DispatchQueue.main.asyncAfter(deadline:.now()+0.12){[weak self] in guard let self=self else{return};if self.meltTurn==turn {self.melted(at,dark)} else if let d=dark {self.pads.dress(d)}}} else {melted(at,dark)}}
     private func melted(_ at:[Double]?,_ dark:Bool?){
         let live=pads.live
         guard let w=view.window,!UIAccessibility.isReduceMotionEnabled,let shot=(live ? view:w).snapshotView(afterScreenUpdates:false) else{if let d=dark {pads.dress(d)};web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil);return}
@@ -2730,7 +2732,7 @@ private func nativeWallLayer(_ name:String)->CGImage? {
 }
 private func nativeDrawnWallKey(_ draw:[String:Any],wall:Int,dark:Bool)->String {
     let n={(k:String) in (draw[k] as? NSNumber)?.stringValue ?? "-"},s={(k:String) in draw[k] as? String ?? ""}
-    return "\(dark ? "dark":"light")-\(wall)-draw-"+[s("ground"),n("art"),s("ink"),n("alpha"),s("way"),s("lang")].joined(separator:"_")
+    return "\(dark ? "dark":"light")-\(wall)-draw-"+[s("ground"),n("art"),s("ink"),n("alpha"),s("way"),s("lang")].joined(separator:"_")+((draw["fade"] as? [String]).map{"_"+$0.joined(separator:"_")} ?? "")
 }
 // The words of a drawing in the language of the app (w/words-….js, the page reads the same files): the old words are rubbed out, the lines of the wood go on,
 // the new words are cut in. The drawing is repeated, so what goes over one edge comes in at the other. nil: the drawing stays as it is.
@@ -2783,8 +2785,9 @@ private func nativeDrawnWall(_ draw:[String:Any],wall:Int,dark:Bool)->UIImage? {
     let key=nativeDrawnWallKey(draw,wall:wall,dark:dark) as NSString
     if let done=nativeDrawnWalls.object(forKey:key) {return done}
     let art=(draw["art"] as? NSNumber)?.intValue ?? -1,way=draw["way"] as? String ?? "line",flat=draw["ground"] as? String ?? ""
-    let colours=flat.isEmpty ? nativeWallLayer("ground-\(dark ? "dark":"light")-\(wall)"):nil
-    guard !flat.isEmpty || colours != nil else{return nil}
+    let fade=(draw["fade"] as? [String] ?? []).map{nativeColor($0,.black).cgColor}
+    let colours=flat.isEmpty && fade.count<2 ? nativeWallLayer("ground-\(dark ? "dark":"light")-\(wall)"):nil
+    guard !flat.isEmpty || colours != nil || fade.count>1 else{return nil}
     // The mask in plain grey: white is a line, black is nothing.
     var mask:CGImage?
     if art>=0 {
@@ -2798,9 +2801,10 @@ private func nativeDrawnWall(_ draw:[String:Any],wall:Int,dark:Bool)->UIImage? {
     let picture=UIGraphicsImageRenderer(size:size,format:format).image{canvas in
         let context=canvas.cgContext;context.interpolationQuality = .high
         func ground(){
-            if let colours=colours {UIImage(cgImage:colours).draw(in:full)} else {nativeColor(flat,.black).setFill();context.fill(full)}
+            if fade.count>1,let g=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:fade as CFArray,locations:fade.count==3 ? [0,0.48,1]:nil) {context.drawLinearGradient(g,start:.zero,end:CGPoint(x:0,y:size.height),options:[])}
+            else if let colours=colours {UIImage(cgImage:colours).draw(in:full)} else {nativeColor(flat,.black).setFill();context.fill(full)}
         }
-        let black=way=="cut" || (art<0 && dark && flat.isEmpty && way != "dim")
+        let black=way=="cut" || (art<0 && dark && flat.isEmpty && fade.count<2 && way != "dim")
         if black {UIColor.black.setFill();context.fill(full)} else {ground()}
         if way=="dim" {UIColor.black.withAlphaComponent(0.302).setFill();context.fill(full)}
         guard let mask=mask else{return}
@@ -3177,7 +3181,18 @@ private final class NativeHeld:UIView {
 }
 
 // Forwarding: faces and names over the chat, several at once.
-private final class NativePals:UIViewController,UICollectionViewDataSource,UICollectionViewDelegate,UITextFieldDelegate {
+private protocol NativeEdged:UIViewController {
+    // How high it stands over the bottom of a screen that is so high, small and grown.
+    func tall(_ safe:CGFloat,_ high:CGFloat,_ grown:Bool)->CGFloat
+    var roll:UIScrollView? {get}
+}
+private final class NativePals:UIViewController,NativeEdged,UICollectionViewDataSource,UICollectionViewDelegate,UITextFieldDelegate,UIViewControllerTransitioningDelegate {
+    func tall(_ safe:CGFloat,_ high:CGFloat,_ grown:Bool)->CGFloat {grown ? high-max(54,view.window?.safeAreaInsets.top ?? 54)-6:min(high*0.56,560)}
+    var roll:UIScrollView? {grid}
+    private let grabber=UIView()
+    func presentationController(forPresented presented:UIViewController,presenting:UIViewController?,source:UIViewController)->UIPresentationController? {NativeEdgeSheet(presentedViewController:presented,presenting:presenting)}
+    func animationController(forPresented presented:UIViewController,presenting:UIViewController,source:UIViewController)->UIViewControllerAnimatedTransitioning? {NativeEdgeSlide(up:true)}
+    func animationController(forDismissed dismissed:UIViewController)->UIViewControllerAnimatedTransitioning? {NativeEdgeSlide(up:false)}
     private struct Pal {let id:Int,name:String,nick:String,first:String,tone:UIColor,pic:String}
     private final class Face:UICollectionViewCell {
         let round=UIImageView(),letters=UILabel(),name=UILabel(),mark=UIImageView(),ring=UIView()
@@ -3215,14 +3230,14 @@ private final class NativePals:UIViewController,UICollectionViewDataSource,UICol
         super.init(nibName:nil,bundle:nil)
         overrideUserInterfaceStyle=v["dark"] as? Bool == true ? .dark:.light
         all=(v["list"] as? [[String:Any]] ?? []).map{Pal(id:($0["id"] as? NSNumber)?.intValue ?? 0,name:$0["name"] as? String ?? "",nick:$0["nick"] as? String ?? "",first:$0["ini"] as? String ?? "",tone:nativeColor($0["tone"] as? String,.systemGray),pic:$0["pic"] as? String ?? "")};seen=all
-        modalPresentationStyle = .pageSheet
-        if let s=sheetPresentationController {s.detents=[.medium(),.large()];s.prefersGrabberVisible=true;s.prefersScrollingExpandsWhenScrolledToEdge=true}
+        modalPresentationStyle = .custom;transitioningDelegate=self
     }
     required init?(coder:NSCoder){nil}
     override func viewDidLoad(){
         super.viewDidLoad();view.tintColor=tint
-        // The sheet of the new system is glass by itself.
-        if #available(iOS 26.0,*) {} else {view.backgroundColor = .systemBackground}
+        view.backgroundColor=overrideUserInterfaceStyle == .dark ? UIColor(red:0.11,green:0.11,blue:0.118,alpha:1):.white
+        view.layer.cornerRadius=nativeHasGlass ? 34:14;view.layer.cornerCurve = .continuous;view.layer.maskedCorners=[.layerMinXMinYCorner,.layerMaxXMinYCorner];view.clipsToBounds=true
+        grabber.backgroundColor = .tertiaryLabel;grabber.layer.cornerRadius=2.5;view.addSubview(grabber)
         heading.text=words["title"];heading.font = .systemFont(ofSize:17,weight:.semibold);heading.textAlignment = .center;heading.accessibilityTraits = .header
         find.placeholder=words["search"];find.autocorrectionType = .no;find.autocapitalizationType = .none;find.returnKeyType = .done;find.delegate=self;find.addTarget(self,action:#selector(typed),for:.editingChanged)
         find.layer.cornerRadius=19;find.clipsToBounds=true
@@ -3249,7 +3264,7 @@ private final class NativePals:UIViewController,UICollectionViewDataSource,UICol
         ])
     }
     override func viewDidLayoutSubviews(){
-        super.viewDidLayoutSubviews();guard let flow=grid.collectionViewLayout as? UICollectionViewFlowLayout else{return}
+        super.viewDidLayoutSubviews();grabber.frame=CGRect(x:view.bounds.midX-18,y:6,width:36,height:5);guard let flow=grid.collectionViewLayout as? UICollectionViewFlowLayout else{return}
         let w=grid.bounds.width-20,n=max(3,floor(w/86)),size=CGSize(width:floor(w/n),height:114);if w>60,flow.itemSize != size {flow.itemSize=size}
     }
     @objc private func typed(){
@@ -3257,7 +3272,7 @@ private final class NativePals:UIViewController,UICollectionViewDataSource,UICol
         seen=plain.isEmpty ? all:all.filter{$0.name.range(of:plain,options:[.caseInsensitive,.diacriticInsensitive]) != nil || $0.nick.range(of:plain,options:[.caseInsensitive,.anchored]) != nil}
         none.isHidden = !seen.isEmpty;grid.reloadData()
     }
-    func textFieldDidBeginEditing(_ t:UITextField){if let s=sheetPresentationController {s.animateChanges{s.selectedDetentIdentifier = .large}}}
+    func textFieldDidBeginEditing(_ t:UITextField){(presentationController as? NativeEdgeSheet)?.grow(true)}
     func textFieldShouldReturn(_ t:UITextField)->Bool {t.resignFirstResponder();return true}
     func collectionView(_ c:UICollectionView,numberOfItemsInSection section:Int)->Int {seen.count}
     func collectionView(_ c:UICollectionView,cellForItemAt p:IndexPath)->UICollectionViewCell {
@@ -3604,7 +3619,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let drawn=data["wallDraw"] as? [String:Any] ?? [:],own=data["wallOwn"] as? String ?? "",plainWall=own.isEmpty ? "\(dark ? "dark":"light")-\(wall)-\(icons)":"own-"+own
         let softWall=drawn.isEmpty && data["wallBlur"] as? Bool == true,hour=drawn.isEmpty ? data["wallHour"] as? String ?? "":""
         let wallpaperKey=drawn.isEmpty ? plainWall+(softWall ? "|soft":"")+(hour.isEmpty ? "":"|"+hour):nativeDrawnWallKey(drawn,wall:wall,dark:dark)
-        let themeKey=wallpaperKey+"|"+(data["accent"] as? String ?? "")+"|"+(data["theme"] as? String ?? "")+(sway ? "":"|still")
+        let themeKey=wallpaperKey+"|"+(data["accent"] as? String ?? "")+"|"+(data["theme"] as? String ?? "")+"|"+(data["look"] as? String ?? "")+(sway ? "":"|still")
         let themeChanged=themeKey != appearanceKey
         if themeChanged {
         appearanceKey=themeKey
@@ -3612,7 +3627,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         overrideUserInterfaceStyle=dark ? .dark : .light
         view.backgroundColor=dark ? .black:UIColor(red:0.88,green:0.92,blue:0.96,alpha:1)
         ink=nativeColor(dark ? "#F3F3F3":"#171B20",dark ? .white:.black)
-        accent=nativeColor(dark ? "#43A4EB":"#2386CF",.systemBlue)
+        accent=nativeColor((data["look"] as? String ?? "").isEmpty ? (dark ? "#43A4EB":"#2386CF"):data["accent"] as? String,.systemBlue)
         inColor=nativeColor(data["theirFill"] as? String,dark ? UIColor(white:0.14,alpha:1):.white)
         // Exact pre-Swift CSS wallpaper palette, indexed by the existing wallpaper preference.
         let dayPalette=["#DCF5FF","#1175D9","#E2F6D2","#FFF0D6","#DFEDFF","#ECEFF8","#E5FFCB","#E3F2FF","#FFF0D7","#E0FACD","#D8FAF9","#F1E5FF","#FFE8D6","#D9F9EE","#FFF1D2","#FFE4EF","#E8F9C9","#EEE6FF","#FFEACF","#D8F6F5","#E3FACC","#FFE5F2","#D9FDD3","#D9F5ED","#F6EDD6","#E1EFEB","#F2E7D8","#E2EEF8","#F1E7F4","#E2F0DB","#D9FDD3","#D6F1F5","#F5E8D3","#E3E9EF"]
@@ -5020,7 +5035,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
 
 
 // Choices on a sheet that lies against the edges of the screen, with the system's own list in it.
-private final class NativePanel:UIViewController,UITableViewDataSource,UITableViewDelegate,UIViewControllerTransitioningDelegate {
+private final class NativePanel:UIViewController,NativeEdged,UITableViewDataSource,UITableViewDelegate,UIViewControllerTransitioningDelegate {
     private let list:[(String,String,()->Void)],cancel:String,accent:UIColor
     private let table=UITableView(frame:.zero,style:.insetGrouped),grabber=UIView(),row:CGFloat=52
     init(_ list:[(String,String,()->Void)],cancel:String,dark:Bool,accent:UIColor){
@@ -5029,7 +5044,8 @@ private final class NativePanel:UIViewController,UITableViewDataSource,UITableVi
     }
     required init?(coder:NSCoder){fatalError()}
     // The grabber, the rows, the way out, and the bottom of the phone.
-    func tall(_ safe:CGFloat)->CGFloat {24+CGFloat(list.count)*row+16+row+max(16,safe)}
+    var roll:UIScrollView? {nil}
+    func tall(_ safe:CGFloat,_ high:CGFloat,_ grown:Bool)->CGFloat {24+CGFloat(list.count)*row+16+row+max(16,safe)}
     override func viewDidLoad(){
         super.viewDidLoad();let dark=overrideUserInterfaceStyle == .dark
         view.backgroundColor=dark ? UIColor(red:0.11,green:0.11,blue:0.118,alpha:1):.systemGroupedBackground
@@ -5077,30 +5093,51 @@ private final class NativeEdgeSlide:NSObject,UIViewControllerAnimatedTransitioni
         }){_ in c.completeTransition(!c.transitionWasCancelled)}
     }
 }
-private final class NativeEdgeSheet:UIPresentationController {
-    private let shade=UIView()
-    override var frameOfPresentedViewInContainerView:CGRect {
-        guard let box=containerView else{return .zero};let tall=(presentedViewController as? NativePanel)?.tall(box.safeAreaInsets.bottom) ?? 300,wide=min(box.bounds.width,560)
+private final class NativeEdgeSheet:UIPresentationController,UIGestureRecognizerDelegate {
+    private let shade=UIView();private var grown=false,held=false,from:CGFloat=0,sink:CGFloat=0
+    private lazy var hand=UIPanGestureRecognizer(target:self,action:#selector(drag(_:)))
+    private var page:NativeEdged? {presentedViewController as? NativeEdged}
+    private func tall(_ grown:Bool)->CGFloat {guard let box=containerView else{return 300};return page?.tall(box.safeAreaInsets.bottom,box.bounds.height,grown) ?? 300}
+    private func place(_ tall:CGFloat)->CGRect {
+        guard let box=containerView else{return .zero};let wide=min(box.bounds.width,560)
         return CGRect(x:(box.bounds.width-wide)/2,y:box.bounds.height-tall,width:wide,height:tall)
     }
+    override var frameOfPresentedViewInContainerView:CGRect {place(tall(grown))}
     override func presentationTransitionWillBegin(){
         guard let box=containerView else{return}
         shade.backgroundColor=UIColor.black.withAlphaComponent(presentedViewController.overrideUserInterfaceStyle == .dark ? 0.42:0.22);shade.frame=box.bounds;shade.autoresizingMask=[.flexibleWidth,.flexibleHeight];shade.alpha=0;box.insertSubview(shade,at:0)
         shade.addGestureRecognizer(UITapGestureRecognizer(target:self,action:#selector(away)))
-        presentedView?.addGestureRecognizer(UIPanGestureRecognizer(target:self,action:#selector(drag(_:))))
+        hand.delegate=self;presentedView?.addGestureRecognizer(hand)
+        presentedViewController.loadViewIfNeeded();if let l=page?.roll {l.panGestureRecognizer.require(toFail:hand)}
         presentedViewController.transitionCoordinator?.animate(alongsideTransition:{_ in self.shade.alpha=1})
     }
-    override func dismissalTransitionWillBegin(){presentedViewController.transitionCoordinator?.animate(alongsideTransition:{_ in self.shade.alpha=0})}
-    override func containerViewDidLayoutSubviews(){super.containerViewDidLayoutSubviews();if let page=presentedView,page.transform.isIdentity {page.frame=frameOfPresentedViewInContainerView}}
+    override func dismissalTransitionWillBegin(){presentedView?.endEditing(true);presentedViewController.transitionCoordinator?.animate(alongsideTransition:{_ in self.shade.alpha=0})}
+    override func containerViewDidLayoutSubviews(){super.containerViewDidLayoutSubviews();if !held,let page=presentedView,page.transform.isIdentity {page.frame=frameOfPresentedViewInContainerView}}
     @objc private func away(){presentedViewController.dismiss(animated:true)}
-    // The sheet goes with the finger: down it leaves, up it only gives a little.
+    func grow(_ on:Bool){guard grown != on,!held else{return};grown=on;rest()}
+    private func rest(_ speed:CGFloat=0){
+        guard let page=presentedView else{return};held=true
+        UIView.animate(withDuration:0.4,delay:0,usingSpringWithDamping:0.92,initialSpringVelocity:min(6,abs(speed)/600),options:[.allowUserInteraction,.beginFromCurrentState],animations:{page.transform = .identity;page.frame=self.place(self.tall(self.grown));page.layoutIfNeeded();self.shade.alpha=1}){_ in self.held=false}
+    }
+    // A list in the sheet is rolled by the finger only when the sheet is grown and the list has where to go.
+    func gestureRecognizerShouldBegin(_ g:UIGestureRecognizer)->Bool {
+        guard let box=containerView,g===hand else{return true};let v=hand.velocity(in:box);guard abs(v.y)>=abs(v.x) else{return false}
+        guard let l=page?.roll,l.bounds.contains(hand.location(in:l)) else{return true}
+        return !grown || (l.contentOffset.y<=0.5 && v.y>0)
+    }
+    // The sheet goes with the finger: up it grows, down it leaves.
     @objc private func drag(_ pan:UIPanGestureRecognizer){
-        guard let page=presentedView else{return};let y=pan.translation(in:containerView).y,tall=max(1,page.bounds.height)
+        guard let page=presentedView else{return};let y=pan.translation(in:containerView).y,small=tall(false),big=max(small,tall(true)),grows=big>small+1
+        if pan.state == .began {held=true;from=page.bounds.height;page.endEditing(true)}
+        let want=from-y,high=max(small,min(big,want));sink=max(0,small-want)
         switch pan.state {
-        case .changed:page.transform=CGAffineTransform(translationX:0,y:y>0 ? y:0);shade.alpha=1-max(0,min(1,y/tall))
+        case .began,.changed:
+            if grows {page.transform = .identity;page.frame=place(high+max(0,want-big)*0.12)}
+            page.transform=CGAffineTransform(translationX:0,y:sink);shade.alpha=1-max(0,min(1,sink/small))
         case .ended,.cancelled:
-            if pan.state == .ended,pan.velocity(in:containerView).y>600 || (y>tall*0.4 && pan.velocity(in:containerView).y > -100) {away();return}
-            UIView.animate(withDuration:0.34,delay:0,usingSpringWithDamping:1,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{page.transform = .identity;self.shade.alpha=1})
+            let speed=pan.velocity(in:containerView).y,goal=high-sink-speed*0.16
+            if pan.state == .ended,goal<small*0.6,sink>0 || speed>1400 {held=false;away();return}
+            grown=grows && goal>(small+big)/2;rest(speed)
         default:break
         }
     }
