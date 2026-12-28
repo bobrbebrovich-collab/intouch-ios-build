@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="473" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="474" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -53,6 +53,46 @@ extension InTouchViewController {
             step("W dim",2.5){js("look('dark');look('days');look('draw',{wall:79,ground:'',art:-1,ink:'',alpha:1,way:'dim'})")}
             step("W cut",2.5){js("look('draw',{wall:79,ground:'',art:4,ink:'',alpha:1,way:'cut'})")}
             step("W off",1.5){js("look('draw',null);wall=0;publish()")}
+        }
+        if Look.part=="474" {
+            // The buttons of the header are the system's: every change slowly.
+            let calm:Float=0.1
+            func touch(_ n:String){step("B touch "+n,0.3){var t="";for x in [30,120,201,300,340,372] as [CGFloat] {let h=w.hitTest(CGPoint(x:x,y:w.safeAreaInsets.top+22),with:nil);t += "\(Int(x)):\(h.map{String(describing:type(of:$0))} ?? "-") "};Look.notes += n+" "+t+"\n"}}
+            step("B list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');look('roll',300);post({type:'sysUnder',v:1})")}
+            touch("list")
+            step("B open slow",5,calm){js("window.keepSys=true;look('files')")}
+            step("B chat",1.4){};touch("chat")
+            step("B hunt slow",4,calm){chat472()?.startHunt()}
+            step("B hunt",1){};touch("hunt")
+            step("B hunt off slow",4,calm){chat472()?.endHunt()}
+            step("B menu",1.6){chat472()?.lookMenu()}
+            step("B menu off",1){self.presentedViewController?.dismiss(animated:true);w.rootViewController?.dismiss(animated:false)}
+            for f in [0.1,0.3,0.5,0.7,0.9] as [CGFloat] {step("B pull \(Int(f*100))",0.7){let x=w.bounds.width*f;chat472()?.view.transform=CGAffineTransform(translationX:x,y:0);chat472()?.onPanProgress?(f)}}
+            step("B pull back",0.8){chat472()?.view.transform = .identity;chat472()?.onPanProgress?(0)}
+            step("B profile slow",5,calm){js("it211Action('profile','')")}
+            step("B profile",1){};touch("profile")
+            step("B profile back slow",5,calm){js("post({type:'profileClose'})")}
+            step("B chat again",1){}
+            step("B close slow",5,calm){js("it211Action('back','')")}
+            step("B list again",1.4){}
+            step("B edit slow",4,calm){js("{const q=specOf('messages');q.nav.left={text:'Удалить',back:false,done:false,act:'dropall',say:'',badge:'',off:false};q.nav.right={text:'Готово',back:false,done:true,act:'x',say:'',badge:'',off:false};post({type:'sysBars',screen:'messages',depth:0,rtl:false,tint:'#43a4eb',nav:q.nav,tabs:null})}")}
+            step("B edit",1){}
+            step("B edit off slow",4,calm){js("look('sys','messages')")}
+            for (to,way) in [("contacts",1),("messages",-1),("settings",-1)] {
+                step("B turn \(to)",0.5){js("look('pull',{to:'\(to)',way:\(way)})")}
+                for p in [0.25,0.5,0.75] {step("B turn \(to) \(p)",0.6){js("look('at',\(p))")}}
+                step("B turn \(to) slow",4,calm){js("look('let',{done:true,ms:300});look('sys','\(to)')")}
+            }
+            step("B deeper slow",4,calm){js("look('sys','looks')")}
+            step("B deeper",0.8){}
+            step("B way back",0.5){js("look('pull',{to:'settings',way:1})")}
+            for p in [0.2,0.5,0.8] {step("B way back \(p)",0.6){js("look('at',\(p))")}}
+            step("B back slow",4,calm){js("look('let',{done:true,ms:300});look('sys','settings')")}
+            step("B light",1.6){js("post({type:'theme',dark:false});look('light');look('sys','messages')")}
+            step("B light open slow",5,calm){js("wall=6;look('files')")}
+            step("B light chat",1){}
+            step("B light close",2){js("it211Action('back','')")}
+            return
         }
         if ["472","473"].contains(Look.part) {
             step("L list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');post({type:'sysUnder',v:0})")}
