@@ -4654,7 +4654,7 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
 final class Tones:NSObject,AVAudioPlayerDelegate {
     private var player:AVAudioPlayer?,mine=false
     func play(_ body:[String:Any]){
-        guard !CallDesk.on,!NativeVoicePlayer.shared.going,!NativeVoiceRecorder.on,let text=body["data"] as? String,text.count<200_000,let data=Data(base64Encoded:text) else{return}
+        guard !CallDesk.on,!NativeVoicePlayer.shared.going,let text=body["data"] as? String,text.count<200_000,let data=Data(base64Encoded:text) else{return}
         player?.stop();mine=body["mine"] as? Bool == true
         let s=AVAudioSession.sharedInstance()
         if mine {try? s.setCategory(.playback,mode:.default,options:[.mixWithOthers])} else {try? s.setCategory(.ambient,mode:.default)}
