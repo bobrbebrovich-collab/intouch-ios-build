@@ -374,7 +374,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "sysAsk" {ask(body);return}
         if body["type"] as? String == "tilt" { tilt(body["on"] as? Bool == true); return }
         if body["type"] as? String == "ownWall" {
-            if let stamp=body["stamp"] as? String,let text=body["data"] as? String,let photo=Data(base64Encoded:text) {nativeKeepOwnWall(stamp,photo)}
+            if let stamp=body["stamp"] as? String,let text=body["data"] as? String,let photo=Data(base64Encoded:text) {nativeKeepOwnWall(stamp,photo,body["keep"] as? [String] ?? [])}
             return
         }
         if body["type"] as? String == "wallReady" {
@@ -2073,13 +2073,31 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             if nameL != marksL {marksL=nameL;item.setLeftBarButtonItems(nameL.isEmpty ? []:[l.map{made($0,sideL)} ?? sign("chevron.backward","left")],animated:move)}
             if nameR != marksR {marksR=nameR;item.setRightBarButtonItems(nameR.isEmpty ? []:[r.map{made($0,sideR)} ?? (chat?.barHunts == true ? sign("xmark","right"):chat?.barPair ?? sign("ellipsis","right"))],animated:move)}
             if let c=chat {item.leftBarButtonItem?.accessibilityLabel=c.barWords.0;item.leftBarButtonItem?.isEnabled=true;if c.barHunts {item.rightBarButtonItem?.accessibilityLabel=c.barWords.1}}
-            for (k,b) in [(l,item.leftBarButtonItem),(r,item.rightBarButtonItem)] {if let k=k,let b=b {b.accessibilityLabel=k.say;if b.isEnabled==k.off {b.isEnabled = !k.off};badge(b,k.badge)}}
+            for (k,b) in [(l,item.leftBarButtonItem),(r,item.rightBarButtonItem)] {if let k=k,let b=b {b.accessibilityLabel=k.say;if b.isEnabled==k.off {b.isEnabled = !k.off};if let w=b.customView?.subviews.first as? WordButton {w.accessibilityLabel=k.say;if w.isEnabled==k.off {w.isEnabled = !k.off}};badge(b,k.badge)}}
         }
         if bar.isUserInteractionEnabled != on {bar.isUserInteractionEnabled=on;UIView.animate(withDuration:soft ? 0.25:0,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{bar.alpha=on ? 1:0})}
     }
     private func sign(_ name:String,_ side:String)->UIBarButtonItem {UIBarButtonItem(primaryAction:UIAction(image:UIImage(systemName:name)){[weak self] _ in self?.hit(side)})}
+    // The finger may miss a small button a little.
+    private final class WordButton:UIButton {override func point(inside p:CGPoint,with e:UIEvent?)->Bool {bounds.insetBy(dx:-8,dy:-5).contains(p)}}
     private func made(_ k:Key,_ side:String)->UIBarButtonItem {
-        if let s=k.sign {return sign(s=="chevron.backward" && rtl ? "chevron.right":s,side)}
+        if let s=k.sign {
+            let b=sign(s=="chevron.backward" && rtl ? "chevron.right":s,side)
+            #if compiler(>=6.2)
+            if k.done,#available(iOS 26.0,*) {b.tintColor=tint;b.style = .prominent}
+            #endif
+            return b
+        }
+        #if compiler(>=6.2)
+        if #available(iOS 26.0,*) {
+            var c:UIButton.Configuration=k.done ? .prominentGlass():.glass();c.cornerStyle = .capsule;c.contentInsets=NSDirectionalEdgeInsets(top:0,leading:13,bottom:0,trailing:13);c.titleLineBreakMode = .byTruncatingTail
+            c.attributedTitle=AttributedString(k.text,attributes:AttributeContainer([.font:UIFont.systemFont(ofSize:15,weight:k.done ? .semibold:.medium)]))
+            if k.done {c.baseBackgroundColor=tint;c.baseForegroundColor = .white} else {c.baseForegroundColor=k.red ? .systemRed:.label}
+            let w=WordButton(configuration:c,primaryAction:UIAction{[weak self] _ in self?.hit(side)}),room=UIView();w.translatesAutoresizingMaskIntoConstraints=false;room.addSubview(w)
+            NSLayoutConstraint.activate([w.heightAnchor.constraint(equalToConstant:34),w.centerYAnchor.constraint(equalTo:room.centerYAnchor),w.leadingAnchor.constraint(equalTo:room.leadingAnchor),w.trailingAnchor.constraint(equalTo:room.trailingAnchor),room.heightAnchor.constraint(equalToConstant:44)])
+            let b=UIBarButtonItem(customView:room);b.hidesSharedBackground=true;return b
+        }
+        #endif
         let b=UIBarButtonItem(primaryAction:UIAction(title:k.text){[weak self] _ in self?.hit(side)})
         if k.red {b.tintColor = .systemRed}
         if k.done {
@@ -2152,7 +2170,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done ? "\(tint)":"")|\(red)"}
         var width:CGFloat {sign != nil ? 44:max(44,ceil((text as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:17,weight:.medium)]).width)+32)}
     }
-    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus"][v["act"] as? String ?? ""]}
+    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark"][v["act"] as? String ?? ""]}
     // One place for a button: its glass always stays, only what is written on it changes. Nothing on it grows or shrinks.
     private final class Slot:UIControl {
         private let glass=UIVisualEffectView()
@@ -2358,11 +2376,10 @@ private func nativeOwnWall(_ stamp:String)->URL? {
     guard !stamp.isEmpty,stamp.allSatisfy({$0.isNumber}),let file=nativeOwnWalls?.appendingPathComponent(stamp+".jpg"),FileManager.default.fileExists(atPath:file.path) else{return nil}
     return file
 }
-private func nativeKeepOwnWall(_ stamp:String,_ photo:Data){
+private func nativeKeepOwnWall(_ stamp:String,_ photo:Data,_ keep:[String]){
     guard !stamp.isEmpty,stamp.allSatisfy({$0.isNumber}),let place=nativeOwnWalls else{return}
-    let file=place.appendingPathComponent(stamp+".jpg");if FileManager.default.fileExists(atPath:file.path) {return}
-    try? photo.write(to:file,options:.atomic)
-    for old in (try? FileManager.default.contentsOfDirectory(at:place,includingPropertiesForKeys:nil)) ?? [] where old.lastPathComponent != file.lastPathComponent {try? FileManager.default.removeItem(at:old)}
+    let file=place.appendingPathComponent(stamp+".jpg"),stay=Set(keep.map{$0+".jpg"}+[file.lastPathComponent]);if !FileManager.default.fileExists(atPath:file.path) {try? photo.write(to:file,options:.atomic)}
+    for old in (try? FileManager.default.contentsOfDirectory(at:place,includingPropertiesForKeys:nil)) ?? [] where !stay.contains(old.lastPathComponent) {try? FileManager.default.removeItem(at:old)}
 }
 private func nativeWallpaper(_ key:String)->URL? {
     if key.hasPrefix("own-") {return nativeOwnWall(String(key.dropFirst(4)))}
@@ -2373,7 +2390,7 @@ private func nativeWallpaper(_ key:String)->URL? {
 
 // A wallpaper made of layers: its colours (one colour or a small picture) and a drawing, which is a mask, so any drawing suits any colours.
 // "line": lines of one colour; "deep": lines that deepen the colours under them; "cut": a black ground, the colours shine through the lines.
-private let nativeDrawnWalls:NSCache<NSString,UIImage>={let c=NSCache<NSString,UIImage>();c.countLimit=3;return c}()
+private let nativeDrawnWalls:NSCache<NSString,UIImage>={let c=NSCache<NSString,UIImage>();c.countLimit=5;return c}()
 private func nativeWallLayer(_ name:String)->CGImage? {
     Bundle.main.url(forResource:name,withExtension:"png",subdirectory:"Web/NativeWalls").flatMap{UIImage(contentsOfFile:$0.path)?.cgImage}
 }
@@ -2453,17 +2470,14 @@ private func nativeDrawnWall(_ draw:[String:Any],wall:Int,dark:Bool)->UIImage? {
         if black {UIColor.black.setFill();context.fill(full)} else {ground()}
         if way=="dim" {UIColor.black.withAlphaComponent(0.302).setFill();context.fill(full)}
         guard let mask=mask else{return}
-        // The drawings that also go on to the sides (1 to 5) are laid smaller, from the middle, as in the page.
-        let wide=(1...5).contains(art) ? (size.width*0.82*screen.scale).rounded()/screen.scale:size.width,height=wide*CGFloat(mask.height)/CGFloat(mask.width),ink=nativeColor(draw["ink"] as? String,.black).withAlphaComponent(CGFloat((draw["alpha"] as? NSNumber)?.doubleValue ?? 0.2))
-        let first=wide<size.width ? ((size.width-wide)/2*screen.scale).rounded()/screen.scale-wide:0
+        let wide=size.width,height=wide*CGFloat(mask.height)/CGFloat(mask.width),ink=nativeColor(draw["ink"] as? String,.black).withAlphaComponent(CGFloat((draw["alpha"] as? NSNumber)?.doubleValue ?? 0.2))
         var top:CGFloat=0
         while top<size.height {
-            for side in 0..<(wide<size.width ? 3:1) {
-                let left=first+CGFloat(side)*wide
+            do {
                 context.saveGState()
                 // A mask is laid bottom up, so the canvas is turned over for it and back.
                 context.translateBy(x:0,y:top+height);context.scaleBy(x:1,y:-1)
-                context.clip(to:CGRect(x:left,y:0,width:wide,height:height),mask:mask)
+                context.clip(to:CGRect(x:0,y:0,width:wide,height:height),mask:mask)
                 context.scaleBy(x:1,y:-1);context.translateBy(x:0,y:-(top+height))
                 if way=="cut" {ground()} else {if way=="deep" {context.setBlendMode(.overlay)};ink.setFill();context.fill(full)}
                 context.restoreGState()
@@ -2481,7 +2495,7 @@ private func nativeWarmWall(){
 }
 
 // Photo wallpapers that are not shown as they lie in the package: blurred, or put together from two pictures of the day ("a-b-percent": 0 morning, 1 day, 2 evening, 3 night).
-private let nativePhotoWalls:NSCache<NSString,UIImage>={let c=NSCache<NSString,UIImage>();c.countLimit=3;return c}()
+private let nativePhotoWalls:NSCache<NSString,UIImage>={let c=NSCache<NSString,UIImage>();c.countLimit=5;return c}()
 private func nativePhotoWall(_ key:String,hour:String,soft:Bool)->UIImage? {
     let name="\(key)|\(hour)|\(soft)" as NSString
     if let done=nativePhotoWalls.object(forKey:name) {return done}

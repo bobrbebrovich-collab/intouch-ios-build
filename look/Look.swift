@@ -110,6 +110,8 @@ extension InTouchViewController {
             step("B list again",1.4){}
             step("B edit slow",4,calm){js("{const q=specOf('messages');q.nav.left={text:'Удалить',back:false,done:false,act:'dropall',say:'',badge:'',off:false};q.nav.right={text:'Готово',back:false,done:true,act:'x',say:'',badge:'',off:false};post({type:'sysBars',screen:'messages',depth:0,rtl:false,tint:'#43a4eb',nav:q.nav,tabs:null})}")}
             step("B edit",1){}
+            step("B check slow",4,calm){js("{const q=specOf('wallpapers');q.nav.right={text:'',back:false,done:true,act:'applywall',say:'Готово',badge:'',off:false};post({type:'sysBars',screen:'wallpapers',depth:1,rtl:false,tint:'#43a4eb',nav:q.nav,tabs:null})}")}
+            step("B check",1){};touch("check")
             step("B edit off slow",4,calm){js("look('sys','messages')")}
             for (to,way) in [("contacts",1),("messages",-1),("settings",-1)] {
                 step("B turn \(to)",0.5){js("look('pull',{to:'\(to)',way:\(way)})")}
