@@ -89,21 +89,23 @@ extension InTouchViewController {
             return
         }
         if Look.part=="478" {
-            // The switch of the system: how the page draws it, how the app draws it, and how it goes over.
-            step("S list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','settings');document.getElementById('sys').innerHTML='<div style=\"position:relative;height:500px;background:#1c1c1e\"><input type=checkbox switch id=q style=\"position:absolute;right:20px;top:40px;margin:0;accent-color:#2386cf\"><input type=checkbox switch checked id=q2 style=\"position:absolute;right:20px;top:100px;margin:0;accent-color:#2386cf\"></div>'")}
-            let a=UISwitch(),b=UISwitch();for (k,s) in [a,b].enumerated() {s.onTintColor=UIColor(red:0.137,green:0.525,blue:0.812,alpha:1);s.isOn=k==1;s.overrideUserInterfaceStyle = .dark}
-            step("S both",2){self.web.evaluateJavaScript("JSON.stringify(['q','q2'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))"){v,_ in Look.notes += "WEB \(v ?? "-") APP \(a.intrinsicContentSize) \(a.frame.size)\n"}
-                for (k,s) in [a,b].enumerated() {s.frame.origin=CGPoint(x:220,y:152+CGFloat(k)*60);self.view.addSubview(s);self.view.bringSubviewToFront(s)}}
-            step("S web on",1.5){js("document.getElementById('q').click();document.getElementById('q2').click()")}
-            step("S app slow",5,0.12){a.setOn(true,animated:true);b.setOn(false,animated:true)}
-            step("S app back slow",5,0.12){a.setOn(false,animated:true);b.setOn(true,animated:true)}
-            step("S app real",1.5){a.setOn(true,animated:true);b.setOn(false,animated:true)}
-            step("S held",2){a.isHighlighted=true;b.isHighlighted=true}
-            step("S held over slow",5,0.12){a.setOn(false,animated:true);b.setOn(true,animated:true)}
-            step("S let go slow",4,0.12){a.isHighlighted=false;b.isHighlighted=false}
-            func tree(_ v:UIView,_ d:Int=0)->String {String(repeating:" ",count:d)+"\(type(of:v)) \(v.frame) g\(v.gestureRecognizers?.map{String(describing:type(of:$0))} ?? [])\n"+v.subviews.map{tree($0,d+1)}.joined()}
-            step("S tree",0.5){Look.notes += "TREE "+tree(a)}
-            step("S light",1.5){js("post({type:'theme',dark:false});look('light')");for s in [a,b] {s.overrideUserInterfaceStyle = .light}}
+            // The switch under a real finger: at rest the page's drawing is seen, during the touch the system's own.
+            let css="<style>#sw input{appearance:none;-webkit-appearance:none;position:absolute;left:319px;width:63px;height:28px;margin:0;border:0;border-radius:14px;background:rgba(235,235,245,.3);transition:background .25s}#sw input:checked{background:#2386cf}#sw input::before{content:'';position:absolute;left:2px;top:2px;width:37px;height:24px;border-radius:12px;background:#fff;transition:transform .3s cubic-bezier(.3,1.2,.4,1)}#sw input:checked::before{transform:translateX(22px)}#sw input.held{opacity:0;transition:none}#sw p{position:absolute;left:20px;margin:0;color:#888;font:17px -apple-system}#sw.lit{background:#f2f2f7!important}#sw.lit input:not(:checked){background:rgba(60,60,67,.3)}</style>"
+            let page="look('sys','settings');const s=document.getElementById('sys');s.innerHTML=`\(css)<div id=sw style='position:relative;height:1500px;background:#1c1c1e'><p style='top:203px'>one</p><input type=checkbox id=a style='top:200px'><p style='top:263px'>two</p><input type=checkbox id=b checked style='top:260px'></div>`;s.style.overflowY='auto';window.it478Hold=(k,v)=>{document.getElementById(k).classList.toggle('held',v)};window.it478Set=(k,v)=>{document.getElementById(k).checked=v;window.sets=(window.sets||'')+k+v+' ';if(k=='a'&&window.flip){const r=document.getElementById('a').getBoundingClientRect();window.it472Melt=()=>{document.getElementById('sw').classList.toggle('lit');lay()};post({type:'melt',at:[r.x,r.y,r.width,r.height]})}else lay()};window.lay=()=>post({type:'switches',list:['a','b'].map(k=>{const e=document.getElementById(k),r=e.getBoundingClientRect();return {k,at:[r.x,r.y,r.width,r.height],on:e.checked}})});s.addEventListener('scroll',()=>{post({type:'switches',list:[]});clearTimeout(window.lt);window.lt=setTimeout(lay,300)});setTimeout(lay,400)"
+            func at(_ k:String)->CGPoint {self.lookPads.pads[k].map{self.lookPads.convert($0.center,to:nil)} ?? .zero}
+            func tell(_ n:String){Look.notes += "PAD \(n) \(self.lookPads.pads.map{"\($0.key) \($0.value.frame) on \($0.value.isOn) held \($0.value.held) alpha \($0.value.alpha)"}.sorted())\n";self.web.evaluateJavaScript("JSON.stringify([window.sets,document.getElementById('sys').scrollTop,document.getElementById('a').checked,document.getElementById('b').checked])"){v,_ in Look.notes += "PAGE \(n) \(v ?? "-")\n"}}
+            step("S list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();"+page)}
+            step("S rest",1){tell("rest")}
+            step("S real look",1){for s in self.lookPads.pads.values {s.alpha=1};js("for(const k of ['a','b'])it478Hold(k,true)")}
+            step("S rest again",1){for s in self.lookPads.pads.values {s.alpha=SwitchPads.rest};js("for(const k of ['a','b'])it478Hold(k,false)")}
+            step("S tap",2){Finger.tap(at("a"),0.09)};step("S tapped",0.5){tell("tapped")}
+            step("S tap slow",6,0.2){Finger.tap(at("a"),0.09)};step("S tapped slow",0.5){tell("slow")}
+            step("S hold",2.6){Finger.tap(at("b"),1.2)};step("S held",0.5){tell("held")}
+            step("S drag",2.4){let p=at("b");Finger.draw([p,CGPoint(x:p.x+8,y:p.y),CGPoint(x:p.x+16,y:p.y),CGPoint(x:p.x+24,y:p.y)],0.8)};step("S dragged",0.5){tell("dragged")}
+            step("S theme",2.4){js("window.flip=1");Finger.tap(at("a"),0.09)};step("S themed",0.5){tell("themed")}
+            step("S theme slow",7,0.15){Finger.tap(at("a"),0.09)};step("S themed slow",0.5){tell("themed slow")}
+            step("S scroll",2.4){let p=at("b");Finger.draw((0...12).map{CGPoint(x:p.x,y:p.y-CGFloat($0)*12)},0.25)};step("S scrolled",0.6){tell("scrolled")}
+            step("S sound",1){Look.notes += "FINGER \(Finger.word)\n"}
             return
         }
         if Look.part=="477" {
@@ -704,4 +706,45 @@ private final class LookClock:NSObject {
     var link:CADisplayLink?,until=0.0,each:((Double)->Void)?,last:(()->Void)?
     static func run(_ time:Double,_ each:@escaping(Double)->Void,end:@escaping()->Void){let c=LookClock();c.each=each;c.last=end;c.until=CACurrentMediaTime()+time;c.link=CADisplayLink(target:c,selector:#selector(beat));c.link?.add(to:.main,forMode:.common)}
     @objc func beat(){if CACurrentMediaTime()>until {link?.invalidate();last?();return};each?(CACurrentMediaTime())}
+}
+
+// A finger for this check only: the system gets the same events as from the glass of the screen.
+enum Finger {
+    static var word="-"
+    private typealias Hand=@convention(c)(CFAllocator?,UInt64,UInt32,UInt32,UInt32,UInt32,UInt32,Double,Double,Double,Double,Double,Bool,Bool,UInt32)->Unmanaged<AnyObject>?
+    private typealias Tip=@convention(c)(CFAllocator?,UInt64,UInt32,UInt32,UInt32,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Bool,Bool,UInt32)->Unmanaged<AnyObject>?
+    private typealias Put=@convention(c)(AnyObject,UInt32,Int)->Void
+    private typealias Add=@convention(c)(AnyObject,AnyObject,UInt32)->Void
+    private static let kit=dlopen("/System/Library/Frameworks/IOKit.framework/IOKit",RTLD_NOW) ?? dlopen(nil,RTLD_NOW)
+    private static func find<T>(_ n:String,_ t:T.Type)->T? {guard let p=dlsym(kit,n) else{word="no \(n)";return nil};return unsafeBitCast(p,to:t)}
+    private static func hid(_ p:CGPoint,_ phase:UITouch.Phase)->AnyObject? {
+        guard let hand=find("IOHIDEventCreateDigitizerEvent",Hand.self),let tip=find("IOHIDEventCreateDigitizerFingerEventWithQuality",Tip.self),let put=find("IOHIDEventSetIntegerValue",Put.self),let add=find("IOHIDEventAppendEvent",Add.self) else{return nil}
+        let now=mach_absolute_time(),down=phase != .ended
+        guard let h=hand(nil,now,3,0,0,0,0,0,0,0,0,0,false,true,0)?.takeRetainedValue(),let f=tip(nil,now,1,2,phase == .moved ? 4:3,Double(p.x),Double(p.y),0,0,0,5,5,1,1,1,down,down,0)?.takeRetainedValue() else{word="no event";return nil}
+        put(h,0xB0019,1);put(f,0xB0019,1);add(h,f,0);return h
+    }
+    private static func call(_ o:NSObject,_ n:String,_ run:(IMP,Selector)->Void){let s=NSSelectorFromString(n);guard o.responds(to:s),let m=o.method(for:s) else{word="no \(n)";return};run(m,s)}
+    private static func send(_ t:UITouch,_ p:CGPoint,_ phase:UITouch.Phase){
+        let app=UIApplication.shared,s=NSSelectorFromString("_touchesEvent");guard app.responds(to:s),let e=app.perform(s)?.takeUnretainedValue() as? UIEvent,let h=hid(p,phase) else{return}
+        call(t,"setPhase:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,Int)->Void).self)(t,s,phase.rawValue)}
+        call(t,"setTimestamp:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,Double)->Void).self)(t,s,ProcessInfo.processInfo.systemUptime)}
+        call(t,"_setLocationInWindow:resetPrevious:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,CGPoint,Bool)->Void).self)(t,s,p,phase == .began)}
+        call(t,"_setHidEvent:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,AnyObject)->Void).self)(t,s,h)}
+        call(e,"_clearTouches"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector)->Void).self)(e,s)}
+        call(e,"_setHIDEvent:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,AnyObject)->Void).self)(e,s,h)}
+        call(e,"_addTouch:forDelayedDelivery:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,AnyObject,Bool)->Void).self)(e,s,t,false)}
+        app.sendEvent(e)
+    }
+    static func draw(_ path:[CGPoint],_ time:Double){
+        guard let a=path.first,let w=UIApplication.shared.connectedScenes.compactMap({($0 as? UIWindowScene)?.windows.first}).first else{return}
+        let t=UITouch(),v=w.hitTest(a,with:nil) ?? w;word="on \(type(of:v))"
+        call(t,"setWindow:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,AnyObject)->Void).self)(t,s,w)}
+        call(t,"setTapCount:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,Int)->Void).self)(t,s,1)}
+        call(t,"setView:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,AnyObject)->Void).self)(t,s,v)}
+        call(t,"_setIsFirstTouchForView:"){m,s in unsafeBitCast(m,to:(@convention(c)(AnyObject,Selector,Bool)->Void).self)(t,s,true)}
+        send(t,a,.began);let n=max(1,path.count-1)
+        for (i,p) in path.enumerated().dropFirst() {DispatchQueue.main.asyncAfter(deadline:.now()+time*Double(i)/Double(n)){send(t,p,.moved)}}
+        DispatchQueue.main.asyncAfter(deadline:.now()+time+0.03){send(t,path.last!,.ended)}
+    }
+    static func tap(_ p:CGPoint,_ time:Double){draw([p,p],time)}
 }

@@ -90,6 +90,8 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         })();
         """
         config.userContentController.addUserScript(WKUserScript(source:"window.itMelt472=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        let plate=UISwitch().frame.size
+        config.userContentController.addUserScript(WKUserScript(source:"window.itTone478=true;window.itPads478={w:\(plate.width),h:\(plate.height)}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         if nativeSystemBars {config.userContentController.addUserScript(WKUserScript(source:"window.itSystemBars=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))}
         config.userContentController.addUserScript(WKUserScript(source: bridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         config.userContentController.add(self, name: "intouch")
@@ -363,7 +365,9 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "call" { desk.show(body,in:view.window); return }
         if body["type"] as? String == "rtc" { line(body); return }
         if body["type"] as? String == "sysUnder" { bars?.under((body["v"] as? NSNumber)?.doubleValue ?? 1,soft:body["soft"] as? Bool == true); return }
-        if body["type"] as? String == "melt" { melt(); return }
+        if body["type"] as? String == "melt" { melt(body["at"] as? [Double]); return }
+        if body["type"] as? String == "switches" { pads.lay(body["list"] as? [[String:Any]] ?? [],over:web,dark:dark); return }
+        if body["type"] as? String == "tone" { if nativeChat?.recorder == nil {tones.play(body)}; return }
         if body["type"] as? String == "file" { files.take(body,from:self); return }
         if body["type"] as? String == "fileGo" { nativeChat?.fileGo(body); return }
         if body["type"] as? String == "painted",let id=(body["id"] as? NSNumber)?.intValue { webPainted(id); return }
@@ -559,12 +563,24 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if view.subviews.last !== top {view.bringSubviewToFront(top)};b.box.alpha=v;b.box.isUserInteractionEnabled=v>0.5;if v<=0 {b.wear(nativeChat ?? retainedProfileChat ?? goingChat)} else if v>=1 {b.wear(nil)}
     }
     private func chatOnTop(_ chat:NativeChatController){view.bringSubviewToFront(chat.view);if let b=bars {view.bringSubviewToFront(b.box);if let top=b.top {view.bringSubviewToFront(top)}}}
+    fileprivate var lookPads:SwitchPads {pads}
     private func webOnTop(){view.bringSubviewToFront(web);if let b=bars {b.dropTabs();view.bringSubviewToFront(b.tabs);view.bringSubviewToFront(b.box);if let top=b.top {view.bringSubviewToFront(top)}}}
     // The old picture of the whole screen melts over the new colours: the page, the buttons and the glass at once.
     private var melting:UIView?
-    private func melt(){
-        guard let w=view.window,!UIAccessibility.isReduceMotionEnabled,let old=w.snapshotView(afterScreenUpdates:false) else{web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil);return}
-        melting?.removeFromSuperview();melting=old;old.frame=w.bounds;old.isUserInteractionEnabled=false;w.addSubview(old)
+    private let tones=Tones()
+    private lazy var pads:SwitchPads={
+        let p=SwitchPads();p.say={[weak self] name,k,on in let t=(try? JSONSerialization.data(withJSONObject:[k])).flatMap{String(data:$0,encoding:.utf8)} ?? "[\"\"]";self?.web.evaluateJavaScript("window.\(name)&&\(name)(\(t)[0],\(on));0",completionHandler:nil)}
+        p.painted={[weak self] run in self?.whenWebPainted(run)};return p
+    }()
+    private func melt(_ at:[Double]?=nil){
+        guard let w=view.window,!UIAccessibility.isReduceMotionEnabled,let shot=w.snapshotView(afterScreenUpdates:false) else{web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil);return}
+        let old=UIView(frame:w.bounds);shot.frame=old.bounds;old.addSubview(shot)
+        // The switch itself does not melt: in its place the old picture has a hole, and there the real one goes on sliding.
+        if let a=at,a.count==4 {
+            let hole=web.convert(CGRect(x:a[0],y:a[1],width:a[2],height:a[3]),to:w),m=CAShapeLayer(),p=UIBezierPath(rect:old.bounds);p.append(UIBezierPath(roundedRect:hole,cornerRadius:hole.height/2))
+            m.path=p.cgPath;m.fillRule = .evenOdd;old.layer.mask=m
+        }
+        melting?.removeFromSuperview();melting=old;old.isUserInteractionEnabled=false;if pads.superview === w {w.insertSubview(old,belowSubview:pads)} else {w.addSubview(old)}
         web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil)
         whenWebPainted {UIView.animate(withDuration:0.25,delay:0,options:[.curveEaseInOut],animations:{old.alpha=0},completion:{_ in old.removeFromSuperview()})}
     }
@@ -4555,5 +4571,99 @@ private final class NativeReplyMark:UIView {
     }
     func finish(){
         nativeGlide(0.3,{self.alpha=0;self.transform=CGAffineTransform(scaleX:0.2,y:0.2)}){[weak self] in if self?.alpha==0 {self?.isHidden=true}}
+    }
+}
+
+// The page draws a switch at rest; over it lies the system's own, unseen until it is touched. So the finger always holds the real one,
+// with everything the system does to it: the glass, the pull, the knock.
+final class SwitchPads:UIView,UIGestureRecognizerDelegate {
+    var say:((String,String,Bool)->Void)?,painted:((@escaping()->Void)->Void)?
+    final class Pad:UISwitch {var key="",held=false,gone=false,turn=0;weak var press:UIGestureRecognizer?;weak var pull:UIGestureRecognizer?}
+    private(set) var pads:[String:Pad]=[:];private weak var list:UIScrollView?;private var from:CGFloat=0;private weak var web:UIView?
+    static let rest:CGFloat=0.011
+    override init(frame:CGRect){super.init(frame:frame);backgroundColor = .clear;accessibilityElementsHidden=true}
+    required init?(coder:NSCoder){fatalError()}
+    override func hitTest(_ p:CGPoint,with e:UIEvent?)->UIView?{let v=super.hitTest(p,with:e);return v===self ? nil:v}
+    func lay(_ given:[[String:Any]],over web:UIView,dark:Bool){
+        guard let w=web.window else{return}
+        self.web=web;if superview !== w && !given.isEmpty {frame=w.bounds;autoresizingMask=[.flexibleWidth,.flexibleHeight];w.addSubview(self)}
+        var left=Set(pads.keys)
+        for one in given {
+            guard let k=one["k"] as? String,let a=one["at"] as? [Double],a.count==4 else{continue}
+            left.remove(k);let on=one["on"] as? Bool == true
+            let s=pads[k] ?? make(k);s.gone=false;s.isUserInteractionEnabled=true;s.overrideUserInterfaceStyle=dark ? .dark:.light
+            if !s.held {
+                let c=web.convert(CGPoint(x:a[0]+a[2]/2,y:a[1]+a[3]/2),to:self);if s.center != c {s.center=c}
+                if s.isOn != on {s.setOn(on,animated:false)}
+            }
+        }
+        for k in left {guard let s=pads[k] else{continue};if s.held && busy(s) {s.gone=true;s.isUserInteractionEnabled = !quiet(s)} else {drop(s)}}
+    }
+    private func quiet(_ s:Pad)->Bool {s.press?.state != .began && s.press?.state != .changed}
+    private func busy(_ s:Pad)->Bool {!quiet(s) || s.pull?.state == .began || s.pull?.state == .changed}
+    private func drop(_ s:Pad){if s.held {s.held=false;say?("it478Hold",s.key,false)};s.removeFromSuperview();pads[s.key]=nil}
+    private func make(_ k:String)->Pad {
+        let s=Pad();s.key=k;s.alpha=Self.rest;s.onTintColor=UIColor(red:35/255,green:134/255,blue:207/255,alpha:1);pads[k]=s;addSubview(s)
+        s.addTarget(self,action:#selector(turned),for:.valueChanged)
+        let press=UILongPressGestureRecognizer(target:self,action:#selector(touched));press.minimumPressDuration=0;press.allowableMovement=10000;press.cancelsTouchesInView=false;press.delegate=self;s.addGestureRecognizer(press);s.press=press
+        let pull=UIPanGestureRecognizer(target:self,action:#selector(pulled));pull.cancelsTouchesInView=false;pull.delegate=self;s.addGestureRecognizer(pull);s.pull=pull
+        return s
+    }
+    func gestureRecognizer(_ g:UIGestureRecognizer,shouldRecognizeSimultaneouslyWith o:UIGestureRecognizer)->Bool {true}
+    override func gestureRecognizerShouldBegin(_ g:UIGestureRecognizer)->Bool {true}
+    func gestureRecognizer(_ g:UIGestureRecognizer,shouldReceive t:UITouch)->Bool {true}
+    @objc private func touched(_ g:UIGestureRecognizer){
+        guard let s=g.view as? Pad else{return}
+        if g.state == .began {s.turn += 1;s.held=true;s.alpha=1;say?("it478Hold",s.key,true)}
+        else if g.state != .changed {settle(s)}
+    }
+    // The glass has become a white plate again: the page's picture takes its place.
+    private func settle(_ s:Pad){
+        s.turn += 1;let turn=s.turn
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.75){[weak self,weak s] in
+            guard let self=self,let s=s,s.turn==turn,s.held else{return}
+            self.say?("it478Hold",s.key,false)
+            (self.painted ?? {$0()}){[weak self,weak s] in guard let s=s,s.turn==turn else{return};s.held=false;s.alpha=Self.rest;if s.gone {self?.drop(s)}}
+        }
+    }
+    @objc private func turned(_ s:Pad){say?("it478Set",s.key,s.isOn);settle(s)}
+    // A finger that goes up or down from a switch moves the page, as in the system's lists.
+    @objc private func pulled(_ g:UIPanGestureRecognizer){
+        guard let s=g.view as? Pad,let web=web else{return}
+        let t=g.translation(in:self),v=g.velocity(in:self)
+        if g.state == .began {
+            list=nil;guard abs(v.y)>abs(v.x)*1.3,let l=scroller(web,at:s.center),l.contentSize.height>l.bounds.height+1 else{return}
+            list=l;from=l.contentOffset.y+t.y;s.isEnabled=false;s.isEnabled=true
+            func stop(_ v:UIView){for one in v.gestureRecognizers ?? [] where one !== s.press && one !== s.pull {one.isEnabled=false;one.isEnabled=true};v.subviews.forEach(stop)};stop(s)
+            s.alpha=Self.rest;say?("it478Hold",s.key,false)
+        } else if let l=list {
+            let low = -l.adjustedContentInset.top,high=max(low,l.contentSize.height-l.bounds.height+l.adjustedContentInset.bottom),to=min(high,max(low,from-t.y))
+            if g.state == .changed {l.contentOffset.y=to} else {
+                list=nil;let end=min(high,max(low,to-v.y*0.32));UIView.animate(withDuration:0.75,delay:0,usingSpringWithDamping:1,initialSpringVelocity:0,options:[.allowUserInteraction]){l.contentOffset.y=end}
+            }
+        }
+    }
+    private func scroller(_ v:UIView,at p:CGPoint)->UIScrollView? {
+        for one in v.subviews.reversed() where !one.isHidden {if let l=scroller(one,at:p) {return l}}
+        if let l=v as? UIScrollView,l.isScrollEnabled,l.superview.map({!($0 is UIWindow)}) == true,l.contentSize.height>l.bounds.height+1,l.convert(l.bounds,to:self).contains(p) {return l}
+        return nil
+    }
+}
+
+// The sounds of messages. One chosen by hand is heard even when the phone is set to silent; one that comes with a message obeys the phone.
+final class Tones:NSObject,AVAudioPlayerDelegate {
+    private var player:AVAudioPlayer?,mine=false
+    func play(_ body:[String:Any]){
+        guard !CallDesk.on,!NativeVoicePlayer.shared.going,!NativeVoiceRecorder.on,let text=body["data"] as? String,text.count<200_000,let data=Data(base64Encoded:text) else{return}
+        player?.stop();mine=body["mine"] as? Bool == true
+        let s=AVAudioSession.sharedInstance()
+        if mine {try? s.setCategory(.playback,mode:.default,options:[.mixWithOthers])} else {try? s.setCategory(.ambient,mode:.default)}
+        try? s.setActive(true)
+        guard let p=try? AVAudioPlayer(data:data) else{return}
+        player=p;p.delegate=self;p.prepareToPlay();p.play()
+    }
+    func audioPlayerDidFinishPlaying(_ p:AVAudioPlayer,successfully:Bool){
+        guard p===player else{return};player=nil;guard mine,!CallDesk.on,!NativeVoicePlayer.shared.going else{return}
+        try? AVAudioSession.sharedInstance().setCategory(.ambient,mode:.default)
     }
 }
