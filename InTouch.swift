@@ -36,7 +36,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     private var nativeChat: NativeChatController?
     private var nativeSuppressed = false
     private var chatUnderlay: UIView?
-    private var pendingUnderlay: UIView?
+    private var pendingUnderlay: UIView?,pendingSince:CFTimeInterval=0
     private var savedListUnderlay:UIView?
     private var profileReturnPending=false
     // While the app holds the chat under its profile, the back swipe is the app's own: the page must not move a second copy.
@@ -358,7 +358,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             return
         }
         if body["type"] as? String == "nativeChatPreview" {
-            if nativeChat == nil { pendingUnderlay = pageSeen() }
+            if nativeChat == nil { pendingUnderlay = pageSeen();pendingSince=CACurrentMediaTime() }
             return
         }
         if body["type"] as? String == "wall480" {
@@ -379,6 +379,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             if body["go"] as? Bool == true {melting?.removeFromSuperview();melting=nil;pads.leave()}
             pads.lay(body["list"] as? [[String:Any]] ?? [],over:web,dark:dark); return
         }
+        if body["type"] as? String == "under" { takeUnder();return }
         if body["type"] as? String == "tone" { if nativeChat?.recorder == nil {tones.play(body)}; return }
         if body["type"] as? String == "file" { files.take(body,from:self); return }
         if body["type"] as? String == "fileGo" { nativeChat?.fileGo(body); return }
@@ -609,10 +610,23 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil)
         whenWebPainted {[weak self] in if let d=dark {self?.pads.dress(d)};UIView.animate(withDuration:0.18,delay:0,options:[.curveEaseInOut],animations:{old.alpha=0},completion:{_ in old.removeFromSuperview()})}
     }
+    // The page as it is now comes softly into an older picture of it, wherever that is on its way.
+    private func renew(_ picture:UIView?){
+        guard nativeChat==nil,let v=picture,v.superview != nil,let now=pageSeen() else{return}
+        now.frame=v.bounds;now.autoresizingMask=[.flexibleWidth,.flexibleHeight];now.alpha=0;v.addSubview(now)
+        UIView.animate(withDuration:0.12,delay:0,options:[.curveEaseOut,.overrideInheritedDuration]){now.alpha=1}
+    }
+    // The chat was opened from another screen than the one it goes back to: the page shows that one for a moment under the chat, and it becomes the picture.
+    private func takeUnder(){
+        defer{web.evaluateJavaScript("window.it486Under&&it486Under();0",completionHandler:nil)}
+        guard nativeChat != nil,let old=chatUnderlay,let now=pageSeen() else{return}
+        let shift=old.transform;old.transform = .identity
+        now.frame=view.bounds;now.autoresizingMask=[.flexibleWidth,.flexibleHeight];view.insertSubview(now,belowSubview:old);now.transform=shift;old.removeFromSuperview();chatUnderlay=now
+    }
     // The picture of the list gives way to the living list only when that is really drawn.
     private func dissolve(_ picture:UIView?){
         guard let v=picture else{return};v.isUserInteractionEnabled=false
-        whenWebPainted {UIView.animate(withDuration:0.16,delay:0,options:[.curveEaseOut],animations:{v.alpha=0},completion:{_ in v.removeFromSuperview()})}
+        whenWebPainted(1.5) {UIView.animate(withDuration:0.16,delay:0,options:[.curveEaseOut],animations:{v.alpha=0},completion:{_ in v.removeFromSuperview()})}
     }
     // A question of the page asked by the system.
     private func ask(_ body:[String:Any]){
@@ -704,6 +718,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         }
         guard !nativeSuppressed else { return }
         if let chat = nativeChat, chat.chatID == id { chat.apply(body); return }
+        if pendingUnderlay != nil,CACurrentMediaTime()-pendingSince>1.5 {pendingUnderlay=nil}
         if let chat=retainedProfileChat,chat.chatID==id {
             retainedProfileChat=nil;chat.wallpaperRests=false;nativeChat=chat;profileReturnPending=false;profileTransitionRunning=true
             chatUnderlay=savedListUnderlay;chatUnderlay?.isHidden=false;savedListUnderlay=nil;pendingUnderlay=nil
@@ -790,11 +805,11 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     // The page reports by a message: WebKit's Swift call for this would add a system library to the launch of the app.
     private weak var goingChat:NativeChatController?
     private var paintWaits:[Int:()->Void]=[:],paintCount=0
-    private func whenWebPainted(_ run:@escaping()->Void){
+    private func whenWebPainted(_ limit:Double=0.7,_ run:@escaping()->Void){
         paintCount += 1
         let id=paintCount
         paintWaits[id]=run
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.25){[weak self] in self?.webPainted(id)}
+        if limit>0 {DispatchQueue.main.asyncAfter(deadline:.now()+limit){[weak self] in self?.webPainted(id)}}
         web.evaluateJavaScript("requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>window.webkit.messageHandlers.intouch.postMessage({type:'painted',id:\(id)}),0)));0",completionHandler:nil)
     }
     private func webPainted(_ id:Int){paintWaits.removeValue(forKey:id)?()}
@@ -840,6 +855,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             return
         } else if animated && !UIAccessibility.isReduceMotionEnabled {
             underlay?.isUserInteractionEnabled=false;chat.view.isUserInteractionEnabled=false
+            if let picture=underlay {whenWebPainted(0) {[weak self,weak picture] in self?.renew(picture)}}
             if chat.leaving {if chat.left {done(true)} else {chat.whenLeft={done(true)}};return}
             let animator=UIViewPropertyAnimator(duration:0.40,controlPoint1:CGPoint(x:0.32,y:0.60),controlPoint2:CGPoint(x:0.12,y:1)){
                 self.pose(chat,self.view.bounds.width,0)
