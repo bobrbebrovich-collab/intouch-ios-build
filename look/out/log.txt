@@ -2,49 +2,44 @@
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
 Device already booted, nothing to do.
 
-11:27:24
 Recording started
-com.intouch.look: 27702
-S list: 2.57 s, main thread 0.92 s
+11:57:00
+com.intouch.look: 25963
+S list: 2.68 s, main thread 0.88 s
 PAD rest ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
 PAGE rest [null,0,false,true]
-T rest: 1.09 s, main thread 0.06 s
-T theme: 1.72 s, main thread 0.39 s
-PAD themed ["a (319.0, 312.0, 63.0, 28.0) on true held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+T rest: 1.07 s, main thread 0.17 s
+T theme: 1.86 s, main thread 0.44 s
+PAD themed ["a (319.0, 312.0, 63.0, 28.0) on true held true alpha 1.0", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
 PAGE themed ["atrue ",0,true,true]
 T themed: 0.41 s, main thread 0.03 s
-T theme dark: 1.67 s, main thread 0.34 s
-PAD dark ["a (319.0, 312.0, 63.0, 28.0) on false held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
-PAGE dark ["atrue afalse ",0,false,true]
-T themed dark: 0.42 s, main thread 0.01 s
-T leave: 0.48 s, main thread 0.20 s
-PAD left []
-OVER ["UITransitionView", "SwitchPads", "_UIPortalView", "_UIPortalView", "UILabel"]
-PAGE left ["atrue afalse atrue ",0,true,true]
-T left: 1.04 s, main thread 0.11 s
-V chat: 2.08 s, main thread 0.62 s
-V sign: 0.83 s, main thread 0.04 s
-V play: 3.70 s, main thread 0.01 s
-V pause: 3.76 s, main thread 0.01 s
-V play real: 0.12 s, main thread 0.01 s
-V broken off: 0.83 s, main thread 0.01 s
-WAVES 0000000000000000000lrrcqouaprsbpnugqqtbpms00000000000000 00000000000000000000000000000000000000000000000000000000 00000000000000000000000000000000000000000000000000000000
-V waves: 0.52 s, main thread 0.01 s
-LEAN 0.0 zoom 1.0846 at 0.00 0.00 of 402 x 874
-V lean: 1.87 s, main thread 0.01 s
-LEAN 0.3 zoom 1.0846 at -9.67 13.61 of 402 x 874
-V lean 1: 0.42 s, main thread 0.01 s
-LEAN 0.3 zoom 1.0846 at -8.73 12.28 of 402 x 874
-V lean 2: 0.42 s, main thread 0.02 s
-LEAN 0.3 zoom 1.0846 at -7.79 10.96 of 402 x 874
-V lean 3: 0.41 s, main thread 0.02 s
-LEAN 0.0 zoom 1.0846 at 3.94 -5.54 of 402 x 874
-V lean 4: 0.40 s, main thread 0.01 s
-LEAN 0.0 zoom 1.0846 at 3.57 -5.02 of 402 x 874
-V lean 5: 0.42 s, main thread 0.02 s
-V end: 0.50 s, main thread 0.01 s
+T theme dark: 1.70 s, main thread 0.22 s
+PAD dark ["a (319.0, 312.0, 63.0, 28.0) on true held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE dark ["atrue ",0,true,true]
+T themed dark: 0.41 s, main thread 0.00 s
+T theme slow: 5.17 s, main thread 0.33 s
+T theme slow dark: 5.25 s, main thread 0.34 s
+PAD done ["a (319.0, 312.0, 63.0, 28.0) on true held false alpha 0.010999999940395355", "b (319.0, 372.0, 63.0, 28.0) on true held false alpha 0.010999999940395355"]
+PAGE done ["atrue afalse atrue ",0,true,true]
+T done: 0.63 s, main thread 0.01 s
+B one: 1.68 s, main thread 0.25 s
+B two: 1.68 s, main thread 0.18 s
+B three: 1.62 s, main thread 0.20 s
+B four: 1.68 s, main thread 0.12 s
+W chat: 2.06 s, main thread 0.03 s
+W ready: 3.15 s, main thread 0.01 s
+W warm wall: 3.11 s, main thread 0.00 s
+W cold wall: 3.15 s, main thread 0.01 s
+W again: 3.15 s, main thread 0.01 s
+V chat: 7.10 s, main thread 0.27 s
+V sign: 0.83 s, main thread 0.10 s
+V play: 1.03 s, main thread 0.04 s
+V pause: 1.02 s, main thread 0.01 s
+V play slow: 2.51 s, main thread 0.01 s
+V pause slow: 2.47 s, main thread 0.00 s
+V end: 0.51 s, main thread 0.00 s
 DONE
-27702	0	UIKitApplication:com.intouch.look[c387][rb-legacy]
+25963	0	UIKitApplication:com.intouch.look[0784][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -52,10 +47,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 2352
-drwxr-xr-x  6 runner  staff     192 Dec 28 11:29 .
-drwxr-xr-x  9 runner  staff     288 Dec 28 11:07 ..
--rw-r--r--  1 runner  staff    9864 Dec 28 11:07 devices.txt
--rw-r--r--  1 runner  staff  882411 Dec 28 11:29 final.mov
--rw-r--r--@ 1 runner  staff  301933 Dec 28 11:29 final.png
--rw-r--r--  1 runner  staff    2452 Dec 28 11:29 log.txt
+total 2448
+drwxr-xr-x  6 runner  staff     192 Dec 28 11:58 .
+drwxr-xr-x  9 runner  staff     288 Dec 28 11:41 ..
+-rw-r--r--  1 runner  staff    9864 Dec 28 11:42 devices.txt
+-rw-r--r--  1 runner  staff  926362 Dec 28 11:58 final.mov
+-rw-r--r--@ 1 runner  staff  303598 Dec 28 11:58 final.png
+-rw-r--r--  1 runner  staff    2148 Dec 28 11:58 log.txt
