@@ -1,2 +1,151 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+Recording started
+20:26:16
+com.intouch.look: 20644
+S list: 2.12 s, main thread 0.22 s
+S open: 2.52 s, main thread 1.03 s
+SAVED chat saved true part 2 rows 34 shelf false 0 y -164 top 164 table true y 4755 inset 566 dock 1.0 bar (12.0, 114.0, 378.0, 38.0) seg [0, 0, 0, 0, 0] none false (141.0, 367.0, 120.0, 100.0) strip - phone true pair 40.0
+S told: 0.33 s, main thread 0.03 s
+S media: 1.81 s, main thread 0.21 s
+SAVED media saved true part 0 rows 24 shelf true 24 y -164 top 164 table false y -566 inset 566 dock 0.0 bar (12.0, 114.0, 378.0, 38.0) seg [0, 0, 0, 0, 0] none false (141.0, 367.0, 120.0, 100.0) strip - phone true pair 40.0
+S told media: 0.30 s, main thread 0.00 s
+S files: 1.85 s, main thread 0.08 s
+SAVED files saved true part 1 rows 5 shelf true 5 y -164 top 164 table false y -566 inset 566 dock 0.0 bar (12.0, 114.0, 378.0, 38.0) seg [0, 0, 0, 0, 0] none false (141.0, 367.0, 120.0, 100.0) strip - phone true pair 40.0
+S told files: 0.31 s, main thread 0.00 s
+S links: 1.89 s, main thread 0.04 s
+SAVED links saved true part 3 rows 2 shelf true 2 y -164 top 164 table false y -566 inset 566 dock 0.0 bar (12.0, 114.0, 378.0, 38.0) seg [0, 0, 0, 0, 0] none false (141.0, 367.0, 120.0, 100.0) strip - phone true pair 40.0
+S told links: 0.31 s, main thread 0.00 s
+S voices: 1.89 s, main thread 0.03 s
+SAVED voices saved true part 4 rows 2 shelf true 2 y -164 top 164 table false y -566 inset 566 dock 0.0 bar (12.0, 114.0, 378.0, 38.0) seg [0, 0, 0, 0, 0] none false (141.0, 367.0, 120.0, 100.0) strip - phone true pair 40.0
+S told voices: 0.32 s, main thread 0.00 s
+S back: 1.87 s, main thread 0.14 s
+SAVED back saved true part 2 rows 34 shelf false 2 y -164 top 164 table true y 4755 inset 566 dock 1.0 bar (12.0, 114.0, 378.0, 38.0) seg [0, 0, 0, 0, 0] none false (141.0, 367.0, 120.0, 100.0) strip - phone true pair 40.0
+S told back: 0.31 s, main thread 0.00 s
+S media again: 1.67 s, main thread 0.14 s
+S roll: 1.89 s, main thread 0.16 s
+S picture: 1.90 s, main thread 0.03 s
+S picture off: 1.45 s, main thread 0.01 s
+S chat: 1.65 s, main thread 0.18 s
+QUOTE 1 (0.0, 199.0, 402.0, 40.0) 0.0
+S quote: 2.60 s, main thread 0.11 s
+S down: 1.53 s, main thread 0.11 s
+S hold: 2.07 s, main thread 0.12 s
+S let go: 1.05 s, main thread 0.04 s
+S voices: 1.43 s, main thread 0.09 s
+S pace: 1.05 s, main thread 0.00 s
+S play: 2.13 s, main thread 0.24 s
+SAVED played saved true part 4 rows 2 shelf true 2 y -212 top 212 table false y -614 inset 614 dock 0.0 bar (12.0, 114.0, 378.0, 38.0) seg [0, 0, 0, 0, 0] none false (141.0, 367.0, 120.0, 100.0) strip (12.0, 160.0, 378.0, 40.0) phone true pair 40.0
+S played: 0.30 s, main thread 0.02 s
+S stop: 0.83 s, main thread 0.03 s
+S light: 2.09 s, main thread 0.15 s
+S light media: 1.86 s, main thread 0.07 s
+S light files: 1.65 s, main thread 0.06 s
+S light links: 1.67 s, main thread 0.03 s
+S light voices: 1.67 s, main thread 0.03 s
+S light chat: 1.47 s, main thread 0.17 s
+S away: 1.67 s, main thread 0.15 s
+S empty: 2.27 s, main thread 0.38 s
+S empty media: 1.67 s, main thread 0.07 s
+SAVED empty saved true part 0 rows 0 shelf true 0 y -164 top 164 table false y -566 inset 566 dock 0.0 bar (12.0, 114.0, 378.0, 38.0) seg [0, 0, 0, 0, 0] none true (61.33333333333334, 358.0, 279.6666666666667, 118.0) strip - phone true pair 40.0
+S empty told: 0.30 s, main thread 0.00 s
+S out: 1.42 s, main thread 0.11 s
+S friend: 2.07 s, main thread 0.59 s
+SAVED friend saved false part 2 rows 70 shelf - table true y 2268 inset 520 dock 1.0 bar - seg [] none - strip - phone false pair 82.0
+S friend told: 0.31 s, main thread 0.00 s
+R his: 1.23 s, main thread 0.04 s
+GAP his 0 pinned true near true
+R his told: 0.30 s, main thread 0.00 s
+QUOTE 1 (0.0, 451.0, 402.0, 60.0) 0.0
+Q near: 2.72 s, main thread 0.01 s
+Q down: 1.44 s, main thread 0.00 s
+QUOTE 2 (0.0, 403.0, 402.0, 40.0) 0.0
+Q far: 3.07 s, main thread 0.23 s
+Q back: 1.62 s, main thread 0.16 s
+R hold mine: 2.05 s, main thread 0.07 s
+MENU mine picture (58.0, 164.0, 341.0, 93.0) choices (176.0, 264.0, 214.0, 194.0) signs (84.0, 106.0, 306.0, 50.0) of (402.0, 874.0) ["Reply", "Copy", "Forward", "Delete"]
+R told mine: 0.31 s, main thread 0.01 s
+R sign mine: 2.29 s, main thread 0.10 s
+R hold in: 2.11 s, main thread 0.07 s
+MENU in picture (10.0, 262.0, 225.0, 34.0) choices (12.0, 304.0, 214.0, 194.0) signs (12.0, 204.0, 306.0, 50.0) of (402.0, 874.0) ["Reply", "Copy", "Forward", "Delete"]
+R told in: 0.31 s, main thread 0.00 s
+R sign in: 2.31 s, main thread 0.07 s
+R change: 1.69 s, main thread 0.07 s
+R changed: 2.04 s, main thread 0.09 s
+R last: 2.11 s, main thread 0.07 s
+MENU last picture (144.0, 548.0, 254.0, 83.0) choices (176.0, 638.0, 214.0, 194.0) signs (84.0, 490.0, 306.0, 50.0) of (402.0, 874.0) ["Reply", "Copy", "Forward", "Delete"]
+R last told: 0.31 s, main thread 0.00 s
+R last sign: 2.07 s, main thread 0.10 s
+GAP last 0 pinned true near true
+R last gap: 0.31 s, main thread 0.00 s
+28 bar: 1.56 s, main thread 0.17 s
+29 bar up a: 1.97 s, main thread 0.66 s
+30 bar down a: 1.84 s, main thread 0.14 s
+29 bar up b: 1.69 s, main thread 0.31 s
+30 bar down b: 1.73 s, main thread 0.09 s
+29 bar up c slow: 4.24 s, main thread 0.32 s
+30 bar down c slow: 4.26 s, main thread 0.15 s
+31 bar report: 1.03 s, main thread 0.02 s
+1 focus: 2.53 s, main thread 0.03 s
+2 first ever: 5.27 s, main thread 0.07 s
+3 reply in: 4.14 s, main thread 0.00 s
+4 second: 5.26 s, main thread 0.06 s
+5 fill: 2.07 s, main thread 0.00 s
+6 long chat: 5.20 s, main thread 0.07 s
+7 two quick a: 1.29 s, main thread 0.06 s
+7 two quick b: 5.25 s, main thread 0.06 s
+8 real speed: 1.07 s, main thread 0.07 s
+8 real speed 2: 1.60 s, main thread 0.07 s
+9 typing: 2.09 s, main thread 0.00 s
+9 typing off: 1.05 s, main thread 0.00 s
+10 photos: 3.13 s, main thread 0.00 s
+10 tall one open: 2.60 s, main thread 0.00 s
+10 closed: 1.02 s, main thread 0.00 s
+10 chosen: 2.05 s, main thread 0.00 s
+10 number: 0.82 s, main thread 0.01 s
+10 number 1: 1.05 s, main thread 0.00 s
+10 number 2: 2.10 s, main thread 0.00 s
+11 profile slow: 5.24 s, main thread 0.07 s
+12 back slow: 5.13 s, main thread 0.52 s
+13 profile real: 1.53 s, main thread 0.08 s
+14 back real: 1.57 s, main thread 0.11 s
+15 live wall on: 5.23 s, main thread 0.22 s
+15 send over it: 2.15 s, main thread 0.25 s
+16 profile over it: 3.11 s, main thread 0.10 s
+16 back: 3.13 s, main thread 0.17 s
+17 live off: 2.10 s, main thread 0.03 s
+17 live on: 3.10 s, main thread 0.11 s
+18 heic: 2.07 s, main thread 0.25 s
+19 jpg: 2.07 s, main thread 0.11 s
+20 heic shared: 2.07 s, main thread 0.11 s
+21 light: 2.07 s, main thread 0.28 s
+22 quotes dark: 1.67 s, main thread 0.16 s
+23 quotes dark green: 1.67 s, main thread 0.05 s
+24 quotes green: 1.67 s, main thread 0.17 s
+25 quotes light: 1.67 s, main thread 0.10 s
+21 light keys: 3.13 s, main thread 0.02 s
+22 list: 2.07 s, main thread 0.19 s
+23 open old way: 3.13 s, main thread 0.31 s
+24 list: 2.07 s, main thread 0.14 s
+25 open: 3.13 s, main thread 0.29 s
+26 list: 2.07 s, main thread 0.17 s
+27 open again: 3.13 s, main thread 0.28 s
+END: 6.27 s, main thread 0.00 s
+DONE
+20644	0	UIKitApplication:com.intouch.look[32af][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 32056
+drwxr-xr-x  6 runner  staff       192 Dec 28 20:30 .
+drwxr-xr-x  9 runner  staff       288 Dec 28 20:14 ..
+-rw-r--r--  1 runner  staff      9864 Dec 28 20:16 devices.txt
+-rw-r--r--  1 runner  staff  15475593 Dec 28 20:30 final.mov
+-rw-r--r--@ 1 runner  staff    912474 Dec 28 20:30 final.png
+-rw-r--r--  1 runner  staff      7420 Dec 28 20:30 log.txt
