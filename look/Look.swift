@@ -49,16 +49,16 @@ extension InTouchViewController {
         func js(_ s:String){self.web.evaluateJavaScript(s,completionHandler:nil)}
         let slow:Float=0.12
         if Look.part=="rise" {
-            step("H chat",3){js("look('dark');look('voices')")};step("H days",2){js("look('days')")};step("H wall",2){js("look('wall',35)")}
-            for way in [0,1,2] {
+            step("H chat",3){js("look('dark');look('voices')")};step("H days",2){js("look('days')")};step("H wall",9){js("look('wall',35)")}
+            for way in [0] {
                 for (n,mine) in [("mine",true),("in",false)] {
                     step("H \(way) hold \(n)",3.2){NativeChatController.rise=way;Finger.tap(self.nativeChat?.lookBubble(mine) ?? .zero,1.2)}
                     step("H \(way) open \(n)",0.3){Look.notes += "MENU \(way) \(n) \(Look.menu())\n"}
-                    step("H \(way) close \(n)",2.2,0.2){self.nativeChat?.lookLet()}
+                    step("H \(way) close \(n)",2.2){self.nativeChat?.lookLet()}
                     step("H \(way) closed \(n)",0.3){Look.notes += "MENU \(way) \(n) closed \(!Look.menu())\n"}
                 }
             }
-            step("H light",2){NativeChatController.rise=0;js("look('light')")};step("H light hold",3){self.nativeChat?.lookHold(true)};step("H light off",2.2,0.2){self.nativeChat?.lookLet()}
+            step("H light",2){NativeChatController.rise=0;js("look('light')")};step("H light hold",3){self.nativeChat?.lookHold(true)};step("H light off",2.2){self.nativeChat?.lookLet()}
             step("H end",1){};return
         }
         if Look.part=="473" {
