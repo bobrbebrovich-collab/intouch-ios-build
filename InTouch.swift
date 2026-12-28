@@ -361,6 +361,14 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             if nativeChat == nil { pendingUnderlay = pageSeen() }
             return
         }
+        if body["type"] as? String == "wall480" {
+            let wall=(body["wall"] as? NSNumber)?.intValue ?? 0,hour=body["hour"] as? String ?? "",soft=body["soft"] as? Bool == true,name="\(body["dark"] as? Bool == true ? "dark":"light")-\(wall)-1"
+            LiveWallpaperView.warm(wall,hour+(soft ? "~":"")){
+                if soft || !hour.isEmpty {return nativePhotoWall(name,hour:hour,soft:false,small:soft)?.cgImage}
+                return nativeWallpaper(name).flatMap{UIImage(contentsOfFile:$0.path)?.cgImage}
+            }
+            return
+        }
         if body["type"] as? String == "nativeChat" { receiveNativeChat(body); return }
         if body["type"] as? String == "call" { desk.show(body,in:view.window); return }
         if body["type"] as? String == "rtc" { line(body); return }
@@ -576,10 +584,12 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         p.melts={[weak self] in self?.melting?.superview != nil};p.painted={[weak self] run in self?.whenWebPainted(run)};return p
     }()
     // A switch under the finger first goes over, then the colours follow. It is not in the picture: it lies above and stays alive.
-    private func melt(_ at:[Double]?=nil,dark:Bool?=nil){
+    // Under a finger the glass first goes over, the colours follow a moment later: taking the picture of the screen would hold the glass up on its way.
+    private func melt(_ at:[Double]?=nil,dark:Bool?=nil){if pads.live {DispatchQueue.main.asyncAfter(deadline:.now()+0.12){[weak self] in self?.melted(at,dark)}} else {melted(at,dark)}}
+    private func melted(_ at:[Double]?,_ dark:Bool?){
         let live=pads.live
         guard let w=view.window,!UIAccessibility.isReduceMotionEnabled,let shot=(live ? view:w).snapshotView(afterScreenUpdates:false) else{if let d=dark {pads.dress(d)};web.evaluateJavaScript("window.it472Melt&&it472Melt();0",completionHandler:nil);return}
-        let old=UIView(frame:w.bounds);shot.frame=old.bounds;old.addSubview(shot)
+        let old=UIView(frame:w.bounds);shot.frame=old.bounds;old.addSubview(shot);if live {pads.patch(old)}
         // A switch turned by its row slides in the page: in its place the old picture has a hole, and there the real one goes on sliding.
         if !live,let a=at,a.count==4 {
             let hole=web.convert(CGRect(x:a[0],y:a[1],width:a[2],height:a[3]),to:w),m=CAShapeLayer(),p=UIBezierPath(rect:old.bounds);p.append(UIBezierPath(roundedRect:hole,cornerRadius:hole.height/2))
@@ -1485,19 +1495,19 @@ final class NativePlaySign:UIView {
         }
         return p.cgPath
     }
-    private static let long=0.5
+    private static let long=0.3
     private static func way(_ t:Double)->Double {
         if t<=0 {return 0};if t>=long {return 1}
-        let swing:Double=cos(12.8*t)+0.75*sin(12.8*t);return 1-exp(-9.6*t)*swing
+        let swing:Double=cos(21.3*t)+0.75*sin(21.3*t);return 1-exp(-16*t)*swing
     }
     private func place(_ t:Double)->Double {let to=on ? 1.0:0;return max(0,from+(to-from)*Self.way(t))}
     func show(_ now:Bool,_ soft:Bool){
         guard now != on else{return}
         let clock=CACurrentMediaTime(),at=place(clock-since);on=now;from=at;since=clock;CATransaction.begin();CATransaction.setDisableActions(true);shape.path=path(now ? 1:0);CATransaction.commit();shape.removeAllAnimations()
         guard soft,window != nil,bounds.width>0,!UIAccessibility.isReduceMotionEnabled else{since = -9;return}
-        let n=30,go=CAKeyframeAnimation(keyPath:"path");go.values=(0...n).map{(i:Int)->CGPath in path(place(Self.long*Double(i)/Double(n)))};go.duration=Self.long;shape.add(go,forKey:"go")
+        let n=24,go=CAKeyframeAnimation(keyPath:"path");go.values=(0...n).map{(i:Int)->CGPath in path(place(Self.long*Double(i)/Double(n)))};go.duration=Self.long;shape.add(go,forKey:"go")
         let jump=CAKeyframeAnimation(keyPath:"transform.scale");jump.values=(0...n).map{(i:Int)->Double in
-            if i==n {return 1};let t:Double=Self.long*Double(i)/Double(n),dip:Double=0.34*exp(-7.5*t);return 1-dip*sin(13.5*t)
+            if i==n {return 1};let t:Double=Self.long*Double(i)/Double(n),dip:Double=0.34*exp(-12.5*t);return 1-dip*sin(22.5*t)
         };jump.duration=Self.long;shape.add(jump,forKey:"jump")
     }
 }
@@ -2169,11 +2179,11 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         }
         #if compiler(>=6.2)
         if #available(iOS 26.0,*) {
-            var c:UIButton.Configuration=k.done ? .prominentGlass():.glass();c.cornerStyle = .capsule;c.contentInsets=NSDirectionalEdgeInsets(top:0,leading:13,bottom:0,trailing:13);c.titleLineBreakMode = .byTruncatingTail
+            var c:UIButton.Configuration=k.done ? .prominentGlass():.glass();c.cornerStyle = .capsule;c.contentInsets=NSDirectionalEdgeInsets(top:0,leading:4,bottom:0,trailing:4);c.titleLineBreakMode = .byTruncatingTail
             c.attributedTitle=AttributedString(k.text,attributes:AttributeContainer([.font:UIFont.systemFont(ofSize:15,weight:k.done ? .semibold:.medium)]))
             if k.done {c.baseBackgroundColor=tint;c.baseForegroundColor = .white;c.attributedTitle?.foregroundColor = .white} else {c.baseForegroundColor=k.red ? .systemRed:.label}
             let w=WordButton(configuration:c,primaryAction:UIAction{[weak self] _ in self?.hit(side)}),room=UIView();w.translatesAutoresizingMaskIntoConstraints=false;room.addSubview(w)
-            NSLayoutConstraint.activate([w.heightAnchor.constraint(equalToConstant:34),w.centerYAnchor.constraint(equalTo:room.centerYAnchor),w.leadingAnchor.constraint(equalTo:room.leadingAnchor),w.trailingAnchor.constraint(equalTo:room.trailingAnchor),room.heightAnchor.constraint(equalToConstant:44)])
+            NSLayoutConstraint.activate([w.heightAnchor.constraint(equalToConstant:Self.wordSize.height),w.widthAnchor.constraint(equalToConstant:Self.wordSize.width),w.centerYAnchor.constraint(equalTo:room.centerYAnchor),w.leadingAnchor.constraint(equalTo:room.leadingAnchor),w.trailingAnchor.constraint(equalTo:room.trailingAnchor),room.heightAnchor.constraint(equalToConstant:44)])
             let b=UIBarButtonItem(customView:room);b.hidesSharedBackground=true;return b
         }
         #endif
@@ -2242,12 +2252,13 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         func finish(_ done:Bool){if done,let o=over {word?.room=o.to;if let w=word {put(w)};over=nil};if done,let c=coming {word?.removeFromSuperview();word=c;coming=nil};drop()}
         private func drop(){if let o=over {over=nil;if let w=word {w.room=o.from;put(w)}};coming?.removeFromSuperview();coming=nil;word?.alpha=1;word?.transform = .identity}
     }
-    // What a button of the header says.
+    // What a button of the header says. All buttons with words are of one size; the page sends a long word already shortened.
+    private static let wordSize=CGSize(width:78,height:34)
     private struct Key:Equatable {
         var text="",sign:String?,badge="",done=false,off=false,red=false,say=""
         init?(_ v:Any?){guard let v=v as? [String:Any] else{return nil};text=v["text"] as? String ?? "";sign=SystemBars.sign(v);badge=v["badge"] as? String ?? "";done=v["done"] as? Bool == true;off=v["off"] as? Bool == true;red=(v["act"] as? String ?? "").hasPrefix("drop");say=v["say"] as? String ?? ""}
         func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done ? "\(tint)":"")|\(red)"}
-        var width:CGFloat {sign != nil ? 44:max(44,ceil((text as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:15,weight:.semibold)]).width)+28)}
+        var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
     }
     private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark"][v["act"] as? String ?? ""]}
     // One place for a button: its glass always stays, only what is written on it changes. Nothing on it grows or shrinks.
@@ -2265,7 +2276,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         private func face(_ k:Key?)->UIView? {
             guard let k=k else{return nil};let v:UIView,ink:UIColor=k.red ? .systemRed:nativeHasGlass ? (k.done ? .white:.label):tone
             if let sign=k.sign {let i=UIImageView(image:UIImage(systemName:sign,withConfiguration:UIImage.SymbolConfiguration(textStyle:.body,scale:.large).applying(UIImage.SymbolConfiguration(weight:.semibold))));i.contentMode = .center;i.tintColor=ink;v=i}
-            else {let l=UILabel();l.text=k.text;l.font = .systemFont(ofSize:17,weight:k.done ? .semibold:.medium);l.textColor=ink;l.textAlignment = .center;v=l}
+            else {let l=UILabel();l.text=k.text;l.font = .systemFont(ofSize:15,weight:k.done ? .semibold:.medium);l.textColor=ink;l.textAlignment = .center;v=l}
             v.bounds=CGRect(x:0,y:0,width:k.width,height:44);glass.contentView.addSubview(v);return v
         }
         private func mark(_ k:Key?)->UIView? {
@@ -2623,7 +2634,9 @@ private final class LiveWallpaperView:UIView {
     private struct Room {var res:SIMD2<Float>,img:SIMD2<Float>,t:Float,amt:Float}
     private struct Kit {let wall:Int,look:String,pipe:MTLRenderPipelineState,picture:MTLTexture,map:MTLTexture}
     private static let device=MTLCreateSystemDefaultDevice(),queue=device?.makeCommandQueue(),work=DispatchQueue(label:"intouch.live",qos:.userInitiated)
-    private static var kept:Kit?,clock:Double=0
+    private static var shelf:[Kit]=[],clock:Double=0
+    private static func kept(_ wall:Int,_ look:String)->Kit? {shelf.last{$0.wall==wall && $0.look==look}}
+    private static func keep(_ k:Kit){shelf.removeAll{$0.wall==k.wall && $0.look==k.look};shelf.append(k);if shelf.count>3 {shelf.removeFirst()}}
     // The drawing is ordered beside the main thread, never on it, and one picture at a time.
     private static let desk=DispatchQueue(label:"intouch.live.draw",qos:.userInitiated)
     private static var quality:CGFloat=1
@@ -2648,6 +2661,7 @@ private final class LiveWallpaperView:UIView {
             return try? device.makeRenderPipelineState(descriptor:about)
         }()
         private var papers:[MTLTexture]=[]
+        static func ready(){_=pipe}
         func ready(_ w:Int,_ h:Int)->[MTLTexture]? {
             guard Self.pipe != nil else{return nil}
             if papers.count==2,papers[0].width==w,papers[0].height==h {return papers}
@@ -2693,14 +2707,25 @@ private final class LiveWallpaperView:UIView {
         for name in [UIApplication.didBecomeActiveNotification,UIApplication.didEnterBackgroundNotification,Notification.Name.NSProcessInfoPowerStateDidChange,ProcessInfo.thermalStateDidChangeNotification,UIAccessibility.reduceMotionStatusDidChangeNotification] {
             NotificationCenter.default.addObserver(self,selector:#selector(changed),name:name,object:nil)
         }
-        if let kept=Self.kept,kept.wall==wall,kept.look==look {kit=kept;return}
+        if let ready=Self.kept(wall,look) {Self.keep(ready);kit=ready;return}
         ready(picture)
     }
     private func ready(_ picture:CGImage){
-        let wall=self.wall,look=self.look,old=Self.kept
+        let wall=self.wall,look=self.look,old=Self.shelf.last{$0.wall==wall}
+        if let done=Self.kept(wall,look) {Self.keep(done);kit=done;setNeedsLayout();refresh();return}
         Self.work.async{[weak self] in
             let made=Self.prepare(wall,look,picture,old)
-            DispatchQueue.main.async{guard let made=made,self==nil || self?.look==look else{return};Self.kept=made;self?.kit=made;self?.setNeedsLayout();self?.refresh()}
+            DispatchQueue.main.async{guard let made=made,self==nil || self?.look==look else{return};Self.keep(made);self?.kit=made;self?.setNeedsLayout();self?.refresh()}
+        }
+    }
+    // The wallpaper of the chats is put together while the list is still on the screen.
+    static func warm(_ wall:Int,_ look:String,_ picture:@escaping()->CGImage?){
+        guard program(wall) != nil,kept(wall,look)==nil,!UIAccessibility.isReduceMotionEnabled else{return}
+        let old=shelf.last{$0.wall==wall}
+        work.async{
+            guard let paper=picture(),let made=prepare(wall,look,paper,old) else{return}
+            if look.hasSuffix("~") {Veil.ready()}
+            DispatchQueue.main.async{keep(made)}
         }
     }
     // The same wallpaper in another light, or blurred: the movement goes on.
@@ -2745,7 +2770,7 @@ private final class LiveWallpaperView:UIView {
     }
     // Should a picture ever cost the phone more than a third of a frame, the next ones are drawn smaller.
     private func drawn(_ spent:Double){
-        drawing=false;if spent>0,!shown {shown=true;UIView.animate(withDuration:0.9,delay:0.05,options:[.allowUserInteraction,.curveEaseInOut]){self.alpha=1}}
+        drawing=false;if spent>0,!shown {shown=true;UIView.animate(withDuration:0.28,delay:0,options:[.allowUserInteraction,.curveEaseInOut]){self.alpha=1}}
         slow=spent>0.006 ? slow+1:max(0,slow-1)
         if slow>=12,Self.quality>0.5 {slow=0;Self.quality*=0.8;setNeedsLayout()}
     }
@@ -4646,12 +4671,18 @@ final class SwitchPads:UIView,UIGestureRecognizerDelegate {
     private(set) var pads:[String:Pad]=[:];private weak var list:UIScrollView?;private var from:CGFloat=0;private weak var web:UIView?
     static let rest:CGFloat=0.011
     var live:Bool {pads.values.contains{$0.held && !$0.off}}
-    // The one under the finger changes its colours as slowly as the page beneath it, else its track is lost on the old ground.
+    // The one that is still glass is left alone: a glass that is changed on its way loses its shape. It takes the new colours at rest.
     func dress(_ dark:Bool){
-        for s in pads.values {
-            let style:UIUserInterfaceStyle=dark ? .dark:.light;guard s.overrideUserInterfaceStyle != style else{continue}
-            if s.held,!UIAccessibility.isReduceMotionEnabled {let t=CATransition();t.type = .fade;t.duration=0.18;t.timingFunction=CAMediaTimingFunction(name:.easeInEaseOut);s.layer.add(t,forKey:"dress")}
-            s.overrideUserInterfaceStyle=style
+        let style:UIUserInterfaceStyle=dark ? .dark:.light
+        for s in pads.values where s.overrideUserInterfaceStyle != style {
+            if s.held {let old=s.later;s.later=(old?.0 ?? s.center,old?.1 ?? s.isOn,dark)} else {s.overrideUserInterfaceStyle=style}
+        }
+    }
+    // What lies under a glass in the old picture of the screen: only its ground, not a second switch.
+    func patch(_ picture:UIView){
+        for s in pads.values where s.held && !s.off {
+            guard let c=s.plate.backgroundColor else{continue}
+            let one=UIView(frame:convert(s.frame,to:nil).insetBy(dx:-1,dy:-1));one.backgroundColor=c;picture.addSubview(one)
         }
     }
     override init(frame:CGRect){super.init(frame:frame);backgroundColor = .clear;accessibilityElementsHidden=true}
