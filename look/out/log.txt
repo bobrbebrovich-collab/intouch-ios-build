@@ -1,2 +1,7 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+01:16:10
+com.intouch.look: 23030
+Recording started
