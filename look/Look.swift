@@ -96,6 +96,15 @@ extension InTouchViewController {
             step("B list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
             bar("B one","Заблокированные пользователи",back,"null");bar("B two","Заблокированные пользователи",back,key("Изменить",false));bar("B three","Настройки",back,key("Сохранить",true));bar("B four","Заблокированные пользователи",key("Отменить",false),key("Сохранить",true));bar("B five","Обои",back,key("Готово",true,"applywall"))
             // Home and back: run.sh opens the app again when it reads this.
+            // The strip above the header: one list answers the clock, and a tap takes the chat, then the page, to its beginning.
+            func lists(_ v:UIView)->[String]{((v as? UIScrollView).map{$0.scrollsToTop && !$0.isHidden ? [String(describing:type(of:$0))]:[]} ?? [])+v.subviews.flatMap{lists($0)}}
+            func hit()->String {let p=CGPoint(x:self.view.bounds.midX,y:20);return self.view.hitTest(p,with:nil).map{String(describing:type(of:$0))} ?? "none"}
+            step("B top down",2){js("document.getElementById('sys')?.remove();look('dark');look('files');look('fill');look('fill');look('fill');look('fill')")}
+            step("B top near",2){self.nativeChat?.lookFar();Look.notes += "TOP chat \(self.nativeChat?.lookAt() ?? -1) hit \(hit()) lists \(lists(self.view.window!))\n";_=self.strip.scrollViewShouldScrollToTop(self.strip)}
+            step("B top after",2){Look.notes += "TOP chat after \(self.nativeChat?.lookAt() ?? -1)\n";self.nativeChat?.jumpToLatest()}
+            step("B top page",2){js("look('sys','messages');window.it476Top=()=>{window.topped=1;document.getElementById('sys').scrollTo({top:0,behavior:'smooth'})};setTimeout(()=>document.getElementById('sys').scrollTop=500,300)")}
+            step("B top page tap",2){Look.notes += "TOP page hit \(hit())\n";_=self.strip.scrollViewShouldScrollToTop(self.strip)}
+            step("B top page after",1){self.web.evaluateJavaScript("JSON.stringify([window.topped,document.getElementById('sys').scrollTop])"){v,_ in Look.notes += "TOP page \(v ?? "-")\n"}}
             step("B rows",2){js("look('sys','messages')")}
             for n in 1...2 {step("B HOME \(n)",7){UIApplication.shared.perform(NSSelectorFromString("suspend"))};step("B back \(n)",2){}}
             step("B storm",9){js("wall=49;live=true;extra.wallBlur=false;look('files')")}
@@ -617,6 +626,7 @@ extension NativeChatController {
             if abs(v)<120 || y>=end || y<=0 {t.invalidate();Look.hand=false}
         }
     }
+    fileprivate func lookAt()->Int {Int(table.contentOffset.y+table.contentInset.top)}
     fileprivate func lookFar(){bottomPinned=false;table.setContentOffset(CGPoint(x:0,y:max(0,table.contentOffset.y-2600)),animated:false);table.layoutIfNeeded()}
     fileprivate func lookUp(){attachmentBar.isHidden=true;attachmentHeight.constant=0;attachmentThumbnail.image=nil;view.layoutIfNeeded();bottomPinned=false;table.setContentOffset(CGPoint(x:0,y:table.contentOffset.y-420),animated:false)}
     fileprivate func lookOpen(){

@@ -178,7 +178,20 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         lastGeometry = ""
         web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
     }
+    private lazy var strip:TopStrip={let s=TopStrip();s.up={[weak self] in self?.toBeginning()};return s}()
+    fileprivate func toBeginning(){
+        guard presentedViewController==nil else{return}
+        // Whoever stands in the middle of the screen is the one that is being read.
+        if let chat=nativeChat,let hit=view.hitTest(CGPoint(x:view.bounds.midX,y:view.bounds.midY),with:nil),hit.isDescendant(of:chat.view) {chat.toBeginning();return}
+        web.evaluateJavaScript("window.it476Top&&it476Top();0",completionHandler:nil)
+    }
+    private func layStrip(){
+        guard let w=view.window else{return}
+        if strip.superview !== view {view.addSubview(strip)} else if view.subviews.last !== strip {view.bringSubviewToFront(strip)}
+        let frame=CGRect(x:0,y:0,width:view.bounds.width,height:max(20,w.safeAreaInsets.top));if strip.frame != frame {strip.frame=frame}
+    }
     override func viewDidLayoutSubviews() {
+        layStrip()
         super.viewDidLayoutSubviews()
         sendGeometry()
         if keyboardDisplayLink == nil { removeFormAccessory(in: web) }
@@ -2525,6 +2538,20 @@ private func nativePhotoWall(_ key:String,hour:String,soft:Bool,small:Bool=false
 }
 
 // A living wallpaper: the picture itself is moved by a small drawing program (live-N.txt) and a small map of what may move (live-N.webp). It rests whenever nobody can see it.
+// It stands over the strip above the header. The system finds it as the list that a tap on the clock takes to the top; a tap that reaches the app itself does the same.
+private final class TopStrip:UIScrollView,UIScrollViewDelegate {
+    var up:(()->Void)?
+    private var last=0.0
+    init(){
+        super.init(frame:.zero);delegate=self;scrollsToTop=true;contentInsetAdjustmentBehavior = .never;showsVerticalScrollIndicator=false;backgroundColor = .clear;panGestureRecognizer.isEnabled=false;isAccessibilityElement=false
+        addGestureRecognizer(UITapGestureRecognizer(target:self,action:#selector(go)))
+    }
+    required init?(coder:NSCoder){fatalError()}
+    // Only a list that is not at its beginning is asked.
+    override func layoutSubviews(){super.layoutSubviews();contentSize=CGSize(width:bounds.width,height:bounds.height+20);if contentOffset.y != 10 {contentOffset.y=10}}
+    func scrollViewShouldScrollToTop(_ s:UIScrollView)->Bool {go();return false}
+    @objc private func go(){let now=CACurrentMediaTime();guard now-last>0.3 else{return};last=now;up?()}
+}
 private final class LiveWallpaperView:UIView {
     override class var layerClass:AnyClass {CAMetalLayer.self}
     private struct Room {var res:SIMD2<Float>,img:SIMD2<Float>,t:Float,amt:Float}
@@ -2804,7 +2831,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         table.translatesAutoresizingMaskIntoConstraints=false;table.backgroundColor = .clear;table.separatorStyle = .none
         table.register(NativeBubbleCell.self,forCellReuseIdentifier:"bubble");table.dataSource=self;table.delegate=self
         table.rowHeight=44;table.estimatedRowHeight=0;table.contentInsetAdjustmentBehavior = .never
-        table.keyboardDismissMode = .interactive;table.showsVerticalScrollIndicator=false;table.alwaysBounceVertical=true
+        table.keyboardDismissMode = .interactive;table.scrollsToTop=false;input.scrollsToTop=false;table.showsVerticalScrollIndicator=false;table.alwaysBounceVertical=true
         view.addSubview(table)
         for glass in [topGlass,bottomGlass]{glass.translatesAutoresizingMaskIntoConstraints=false;glass.isUserInteractionEnabled=false;glass.clipsToBounds=true;view.addSubview(glass)}
         topMask.colors=[UIColor.black.cgColor,UIColor.black.cgColor,UIColor.clear.cgColor];topMask.locations=[0,0.30,1];let topMaskView=UIView();topMaskView.layer.addSublayer(topMask);topGlass.mask=topMaskView
@@ -3426,6 +3453,14 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         if away<40 {unseen=0}
         jump.count=unseen
         jump.set(!jumping && !hunting && sendAnimator==nil && (jump.shown ? away>60:away>100),animated:true)
+    }
+    func toBeginning(){
+        let top = -table.contentInset.top,from=table.contentOffset.y;guard !rows.isEmpty,!recLocked,leapOld==nil,from>top+1 else{return}
+        table.setContentOffset(table.contentOffset,animated:false);stopIncomingFollow();calmJelly()
+        bottomPinned=false;dateGeneration += 1;dateActive=true
+        if UIAccessibility.isReduceMotionEnabled {table.setContentOffset(CGPoint(x:0,y:top),animated:false);settleDate();return}
+        if from-top<=view.bounds.height*1.4 {table.setContentOffset(CGPoint(x:0,y:top),animated:true);settleDate();return}
+        slide(to:top,duration:0.45){[weak self] in self?.paintDate();self?.refreshJump();self?.settleDate()}
     }
     @objc fileprivate func jumpToLatest(){
         guard !rows.isEmpty else{return}
