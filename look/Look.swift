@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="474" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="474b" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -53,6 +53,38 @@ extension InTouchViewController {
             step("W dim",2.5){js("look('dark');look('days');look('draw',{wall:79,ground:'',art:-1,ink:'',alpha:1,way:'dim'})")}
             step("W cut",2.5){js("look('draw',{wall:79,ground:'',art:4,ink:'',alpha:1,way:'cut'})")}
             step("W off",1.5){js("look('draw',null);wall=0;publish()")}
+        }
+        if Look.part=="474b" {
+            // The buttons do what they say.
+            func press(_ n:String,_ x:CGFloat,_ wait:Double=1.6){step("C "+n,wait){
+                let h=w.hitTest(CGPoint(x:x,y:w.safeAreaInsets.top+22),with:nil)
+                if #available(iOS 17.4,*),let c=h as? UIControl {Look.notes += "PRESS \(n): \(c.accessibilityLabel ?? "-") \(c.isEnabled ? "on":"OFF")\n";c.performPrimaryAction()} else {Look.notes += "PRESS \(n): \(h.map{String(describing:type(of:$0))} ?? "nothing")\n"}
+            }}
+            func tell(_ n:String){step("C told "+n,0.4){self.web.evaluateJavaScript("JSON.stringify([screenName,(window.taps||[]).join(' ')])"){v,_ in Look.notes += "TOLD \(n): \(v ?? "-") chat \(self.nativeChat != nil)\n"}}}
+            step("C list",2.4){js("window.taps=[];window.it461=(a,b)=>{taps.push(a+b)};post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
+            press("edit",60);press("compose",372);tell("list")
+            step("C open",1.6){js("window.keepSys=true;look('files')")}
+            step("C hunt",1.6){chat472()?.startHunt()}
+            press("cross",372);tell("hunt off")
+            press("call",316,2);step("C call off",1.4){js("look('call',null)")}
+            press("back",38,1.8);tell("back")
+            for k in 1...4 {
+                step("C quick open \(k)",0.18){js("look('files')")}
+                step("C quick back \(k)",0.5){chat472()?.barBack()}
+            }
+            step("C quick end",1.6){};tell("quick")
+            step("C open again",1.6){js("look('files')")}
+            step("C profile",1.6){js("it211Action('profile','')")}
+            press("profile back",38);tell("profile back")
+            step("C profile closes",1.6){js("post({type:'profileClose'})")}
+            press("back again",38,1.8);tell("back again")
+            step("C done",1.4){js("{const q=specOf('messages');q.nav.left=null;q.nav.right={text:'Готово',back:false,done:true,act:'x',say:'',badge:'',off:false};post({type:'sysBars',screen:'messages',depth:0,rtl:false,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
+            press("done",360);tell("done")
+            step("C none",1.2){js("post({type:'sysBars',screen:'messages',depth:0,rtl:false,tint:'#1f7fd1',nav:null,tabs:null})")}
+            press("nothing",38,0.5)
+            step("C rtl",1.6){js("{const q=specOf('looks');post({type:'sysBars',screen:'looks',depth:1,rtl:true,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
+            press("rtl back",364);tell("end")
+            return
         }
         if Look.part=="474" {
             // The buttons of the header are the system's: every change slowly.
