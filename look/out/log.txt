@@ -1,2 +1,67 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+Recording started
+19:11:43
+com.intouch.look: 27940
+E list: 2.63 s, main thread 1.05 s
+E edit: 2.15 s, main thread 0.44 s
+E chosen: 2.07 s, main thread 0.43 s
+E read off: 1.47 s, main thread 0.32 s
+E done: 2.07 s, main thread 0.25 s
+E light: 1.87 s, main thread 0.56 s
+R chat: 3.15 s, main thread 0.21 s
+R his: 1.25 s, main thread 0.01 s
+Q near: 2.71 s, main thread 0.00 s
+Q down: 1.45 s, main thread 0.01 s
+Q far: 2.93 s, main thread 0.01 s
+Q back: 1.45 s, main thread 0.01 s
+R hold mine: 2.10 s, main thread 0.01 s
+MENU mine 
+R told mine: 0.32 s, main thread 0.00 s
+R sign mine: 2.29 s, main thread 0.01 s
+R hold in: 2.03 s, main thread 0.00 s
+MENU in 
+R told in: 0.31 s, main thread 0.00 s
+R sign in: 2.29 s, main thread 0.00 s
+R change: 1.67 s, main thread 0.00 s
+R changed: 2.09 s, main thread 0.00 s
+R last: 2.06 s, main thread 0.01 s
+MENU last 
+R last told: 0.31 s, main thread 0.01 s
+R last sign: 2.07 s, main thread 0.00 s
+V voices: 3.13 s, main thread 0.77 s
+V play: 2.13 s, main thread 0.29 s
+V hold: 3.22 s, main thread 0.49 s
+MENU voice picture (4.0, 448.0, 188.0, 67.0) choices (12.0, 522.0, 214.0, 150.0) signs (12.0, 390.0, 306.0, 50.0) of (402.0, 874.0) ["Reply", "Forward", "Delete"]
+V held: 0.33 s, main thread 0.03 s
+V off: 1.48 s, main thread 0.05 s
+V stop: 0.61 s, main thread 0.01 s
+P days: 1.67 s, main thread 0.64 s
+P hold: 1.72 s, main thread 0.15 s
+P sheet: 2.85 s, main thread 0.95 s
+P pick: 1.48 s, main thread 0.03 s
+P sent: 1.25 s, main thread 0.38 s
+PALS [[2,3],""]
+P said: 1.67 s, main thread 0.01 s
+P light: 1.47 s, main thread 0.40 s
+P light hold: 2.14 s, main thread 0.14 s
+P light sheet: 2.50 s, main thread 0.58 s
+P light away: 1.47 s, main thread 0.33 s
+DONE
+27940	0	UIKitApplication:com.intouch.look[7929][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 7320
+drwxr-xr-x  6 runner  staff      192 Dec 28 19:13 .
+drwxr-xr-x  9 runner  staff      288 Dec 28 18:54 ..
+-rw-r--r--  1 runner  staff     9864 Dec 28 18:54 devices.txt
+-rw-r--r--  1 runner  staff  3044875 Dec 28 19:13 final.mov
+-rw-r--r--@ 1 runner  staff   682040 Dec 28 19:13 final.png
+-rw-r--r--  1 runner  staff     2066 Dec 28 19:13 log.txt
