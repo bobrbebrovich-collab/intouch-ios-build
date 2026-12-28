@@ -68,6 +68,12 @@ extension InTouchViewController {
             step("S light",2){js("look('light')")};step("S light media",1.8){self.nativeChat?.lookPart(0)};step("S light files",1.6){self.nativeChat?.lookPart(1)};step("S light links",1.6){self.nativeChat?.lookPart(3)};step("S light voices",1.6){self.nativeChat?.lookPart(4)};step("S light chat",1.4){self.nativeChat?.lookPart(2)}
             step("S away",1.6){js("screenName='list';publish()")};step("S empty",2.2){js("look('saved',{empty:true,words:['Медиафайлы','Документы','Чат','Ссылки','Голосовые сообщения']});screenName='chat';look('light')")};step("S empty media",1.6){self.nativeChat?.lookPart(0)};step("S empty told",0.3){tell("empty")}
             step("S out",1.4){js("screenName='list';publish()")};step("S friend",2){js("extra={};screenName='chat';look('dark');look('days')")};step("S friend told",0.3){tell("friend")}
+            func hear(_ n:String){Look.notes += "MENU \(n) \(self.nativeChat?.lookHeld() ?? "")\n"}
+            step("R his",1.2){js("{const m=rows[rows.length-4];m.his='😂';m.re=['😂'];publish()}")}
+            step("Q near",2.6){self.nativeChat?.lookQuote(1)};step("Q down",1.4){self.nativeChat?.jumpToLatest()};step("Q far",2.8){self.nativeChat?.lookQuote(2)};step("Q back",1.4){self.nativeChat?.jumpToLatest()}
+            for (n,mine) in [("mine",true),("in",false)] {step("R hold \(n)",2){self.nativeChat?.lookHold(mine)};step("R told \(n)",0.3){hear(n)};step("R sign \(n)",2.2){self.nativeChat?.lookSign(mine ? 0:4)}}
+            step("R change",1.6){self.nativeChat?.lookHold(true)};step("R changed",2){self.nativeChat?.lookSign(5)}
+            step("R last",2){self.nativeChat?.lookHoldLast()};step("R last told",0.3){hear("last")};step("R last sign",2){self.nativeChat?.lookSign(1)}
         }
         if Look.part=="483" {
             func tool(_ act:String,_ text:String="",_ off:Bool=false)->String {"{act:'\(act)',text:'\(text)',say:'\(act)',off:\(off)}"}
@@ -78,7 +84,7 @@ extension InTouchViewController {
             step("E read off",1.4){js("toolBar([\(tool("del")),\(tool("read","Прочитать",true)),\(tool("back"))],true)")}
             step("E done",2){js("toolBar(null,false)")}
             step("E light",1.8){js("post({type:'theme',dark:false});look('light');look('sys','messages');setTimeout(()=>toolBar([\(tool("del")),\(tool("read","Прочитать")),\(tool("arch"))],true),300)")}
-            step("R chat",3){js("document.getElementById('sys')?.remove();post({type:'theme',dark:true});look('dark');look('days')")};step("R his",1.2){js("{const m=rows[rows.length-4];m.his='😂';m.re=['😂'];publish()}")}
+            step("R chat",3){js("screenName='chat';document.getElementById('sys')?.remove();post({type:'theme',dark:true});look('dark');look('days')")};step("R his",1.2){js("{const m=rows[rows.length-4];m.his='😂';m.re=['😂'];publish()}")}
             step("Q near",2.6){self.nativeChat?.lookQuote(1)};step("Q down",1.4){self.nativeChat?.jumpToLatest()};step("Q far",2.8){self.nativeChat?.lookQuote(2)};step("Q back",1.4){self.nativeChat?.jumpToLatest()}
             for (n,mine) in [("mine",true),("in",false)] {
                 step("R hold \(n)",2){self.nativeChat?.lookHold(mine)};step("R told \(n)",0.3){hear(n)}
