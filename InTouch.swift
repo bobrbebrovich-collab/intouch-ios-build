@@ -950,7 +950,7 @@ private func nativeDateTint(_ value:Any?,_ dark:Bool)->UIColor {
 // The line over a post lies on the same pill, only denser, so that the pattern does not run through its words.
 private func nativeDense(_ top:UIColor,_ dark:Bool)->UIColor {
     var r=CGFloat(0),g=CGFloat(0),b=CGFloat(0),a=CGFloat(0);guard top.getRed(&r,green:&g,blue:&b,alpha:&a) else{return top}
-    let u:[CGFloat]=dark ? [34/255,36/255,41/255,0.72]:[62/255,74/255,86/255,0.4],k=a+u[3]*(1-a);guard k>0 else{return top}
+    let u:[CGFloat]=dark ? [34.0/255.0,36.0/255.0,41.0/255.0,0.72]:[62.0/255.0,74.0/255.0,86.0/255.0,0.4],k=a+u[3]*(1-a);guard k>0 else{return top}
     let mix:(CGFloat,CGFloat)->CGFloat={x,y in (x*a+y*u[3]*(1-a))/k}
     return UIColor(red:mix(r,u[0]),green:mix(g,u[1]),blue:mix(b,u[2]),alpha:k)
 }
