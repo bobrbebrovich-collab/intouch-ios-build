@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="497" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="498" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -143,7 +143,7 @@ extension InTouchViewController {
             press("rtl back",364);tell("end")
             return
         }
-        if Look.part=="493" || Look.part=="497" {
+        if Look.part=="493" || Look.part=="497" || Look.part=="498" {
             // What the page cannot show here: the signs and faces of the phone, a film of a drawing, and an answer to a moment in the chat.
             step("T start",2.4){js("look('dark');screenName='list';publish();look('sys','messages')")}
             func keep492(_ n:String,_ v:UIView?=nil){
@@ -159,6 +159,20 @@ extension InTouchViewController {
             step("T bars",0.4){js("window.B492={\"feed\":{\"type\":\"sysBars\",\"screen\":\"hmfeed\",\"depth\":0,\"rtl\":false,\"tint\":\"#43a4eb\",\"nav\":{\"title\":\"Лента\",\"left\":null,\"right\":{\"text\":\"\",\"back\":false,\"done\":false,\"act\":\"activity\",\"say\":\"Уведомления\",\"badge\":\"1\",\"off\":false}},\"tools\":null,\"tabs\":{\"at\":3,\"items\":[{\"go\":\"contacts\",\"title\":\"Друзья\",\"badge\":\"\"},{\"go\":\"messages\",\"title\":\"Сообщения\",\"badge\":\"\"},{\"go\":\"hmcamera\",\"title\":\"Камера\",\"badge\":\"\"},{\"go\":\"hmfeed\",\"title\":\"Лента\",\"badge\":\"\"},{\"go\":\"settings\",\"title\":\"Настройки\",\"badge\":\"\"}]}},\"activity\":{\"type\":\"sysBars\",\"screen\":\"hmactivity\",\"depth\":1,\"rtl\":false,\"tint\":\"#43a4eb\",\"nav\":{\"title\":\"Уведомления\",\"left\":{\"text\":\"\",\"back\":true,\"done\":false,\"act\":\"\",\"say\":\"Назад\",\"badge\":\"\",\"off\":false},\"right\":null},\"tools\":null,\"tabs\":null},\"camera\":{\"type\":\"sysBars\",\"screen\":\"hmcamera\",\"depth\":0,\"rtl\":false,\"tint\":\"#43a4eb\",\"nav\":null,\"tools\":null,\"tabs\":{\"at\":2,\"items\":[{\"go\":\"contacts\",\"title\":\"Друзья\",\"badge\":\"\"},{\"go\":\"messages\",\"title\":\"Сообщения\",\"badge\":\"\"},{\"go\":\"hmcamera\",\"title\":\"Камера\",\"badge\":\"\"},{\"go\":\"hmfeed\",\"title\":\"Лента\",\"badge\":\"\"},{\"go\":\"settings\",\"title\":\"Настройки\",\"badge\":\"\"}]}}};window.bar6=(k,g)=>{const d=document.getElementById('sys');d.innerHTML='';d.style.background=g;post({type:'cam492',on:false});post({type:'bar491',ink:g==='#fff'?'dark':'light'});post(B492[k])}")}
             step("T bars more",0.4){js("B492.feed.nav.title='InTouch';B492.target=JSON.parse(JSON.stringify(B492.activity));B492.target.screen='hmtarget';B492.target.nav.title='Кому отправить';B492.messages=JSON.parse(JSON.stringify(B492.feed));B492.messages.screen='messages';B492.messages.tabs.at=1;B492.messages.nav={title:'Сообщения',left:{text:'Изм.',back:false,done:false,act:'edit',say:'Изм.',badge:'',off:false},right:{text:'',back:false,done:false,act:'compose',say:'Новое сообщение',badge:'',off:false}}")}
             for k in ["camera","feed","activity","target","messages"] {for g in ["000","fff"] {step("T bar \(k) \(g)",1.4){js("bar6('\(k)','#\(g)')")};whole492("bar-\(k)-\(g)")}}
+            if Look.part=="498" {
+                // Answers to a story, the header read from the right, the bars of the settings, more faces in the header.
+                step("V heap",0.6){js("{const heap=n=>{const k=document.createElement('canvas');k.width=84+(n-1)*62;k.height=84;const x=k.getContext('2d'),c=['#32678e','#c9566b','#5a9966'];for(let i=n-1;i>=0;i--){x.beginPath();x.arc(42+i*62,42,40,0,7);x.fillStyle='#1f8bff';x.fill();x.beginPath();x.arc(42+i*62,42,33,0,7);x.fillStyle=c[i];x.fill()}return {src:k.toDataURL('image/png'),w:k.width/3}};B492.messages.nav.more={text:'',back:false,done:false,act:'story495',say:'История',badge:'',off:false};for(const n of [1,2,3]){const q=JSON.parse(JSON.stringify(B492.messages));q.nav.heap=heap(n);B492['tales'+n]=q}}")}
+                step("V bars",0.6){js("Object.assign(B492,"+#"{"settings":{"type":"sysBars","screen":"settings","depth":0,"rtl":false,"tint":"#43a4eb","nav":{"title":"Настройки","left":null,"right":{"text":"Изм.","back":false,"done":false,"act":"editme","say":"Изменить","badge":"","off":false},"more":null},"tools":null,"tabs":{"at":4,"items":[{"go":"contacts","title":"Друзья","badge":""},{"go":"messages","title":"Сообщения","badge":""},{"go":"hmcamera","title":"Камера","badge":""},{"go":"hmfeed","title":"Лента","badge":""},{"go":"settings","title":"Настройки","badge":""}]}},"editme":{"type":"sysBars","screen":"editme","depth":1,"rtl":false,"tint":"#43a4eb","nav":{"title":"Изменить профиль","left":{"text":"Отмена","back":false,"done":false,"act":"settings","say":"Отмена","badge":"","off":false},"right":{"text":"Сохр.","back":false,"done":true,"act":"saveme","say":"Сохранить","badge":"","off":false},"more":null},"tools":null,"tabs":null}}"#+")")}
+                for k in ["messages","tales1","tales2","tales3","settings","editme"] {for g in ["000","fff"] {step("V bar \(k) \(g)",1.5){js("post({type:'theme',dark:\(g=="000")});bar6('\(k)','#\(g)')")};whole492("bar8-\(k)-\(g)")}}
+                let pic="const pic=(a,b)=>{const k=document.createElement('canvas');k.width=264;k.height=352;const x=k.getContext('2d'),g=x.createLinearGradient(0,0,0,352);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,264,352);x.fillStyle='#fffb';x.beginPath();x.arc(150,120,50,0,7);x.fill();return k.toDataURL('image/jpeg',.8)};",tale="const tale=(n,a,b,big)=>({tale:1,big:!!big,quote:n+': История',quoteOwn:n!=='Кепка',quoteImage:a?pic(a,b):''});"
+                for g in ["dark","light"] {step("V chat \(g)",3.2){js("screenName='chat';document.getElementById('sys')?.remove();post({type:'theme',dark:\(g=="dark")});look('\(g)');look('days');{\(pic)\(tale)rows.length=0;add('Как дела?',false,{});add('Где это?',true,{read:true,...tale('Кепка','#f3a177','#345')});add('О',false,tale('Маша','#8fc6f0','#dcb27a'));add('❤️',false,tale('Маша','#8fc6f0','#dcb27a',1));add('🔥',true,{read:true,...tale('Кепка','#f3a177','#345',1)});add('👍',false,tale('Маша','','',1));add('Очень красиво, поехали туда летом вместе',false,tale('Маша','#8fc6f0','#dcb27a'));publish()}")};whole492("tale-\(g)")}
+                step("V answer",3){js("{\(pic)extra.answer={key:9,name:'Кепка',text:'История',image:pic('#f3a177','#345'),tale:true,post:'',postText:'',bare:false}}look('dark');screenName='chat';publish()")};whole492("tale-answer")
+                step("V answer goes",0.12){self.nativeChat?.lookSend("😍")};whole492("tale-goes");step("V answer went",1.2){};whole492("tale-went")
+                for g in ["dark","light"] {step("V arab \(g)",2.6){js("post({type:'theme',dark:\(g=="dark")});look('\(g)');extra.answer=null;extra.uiLanguage='ar';extra.name='Alex';extra.status='متصل الآن';publish()")};whole492("arab-\(g)")}
+                step("V arab typing",1.6){js("extra.typing=true;extra.status='يكتب الآن';publish()")};whole492("arab-typing")
+                step("V back",1.6){js("extra.typing=false;extra.uiLanguage='ru';extra.status='в сети';publish()")};whole492("arab-back")
+                return
+            }
             if Look.part=="497" {
                 // Stories in the header, a photo with a voice, the photo on the whole screen, the editor in the page.
                 step("U heap",0.6){js("{const k=document.createElement('canvas');k.width=156;k.height=84;const x=k.getContext('2d');for(const [i,c] of [[1,'#c9566b'],[0,'#32678e']]){x.beginPath();x.arc(42+i*62,42,40,0,7);x.fillStyle='#1f8bff';x.fill();x.beginPath();x.arc(42+i*62,42,33,0,7);x.fillStyle=c;x.fill()}B492.messages.nav.more={text:'',back:false,done:false,act:'story495',say:'История',badge:'',off:false};B492.tales=JSON.parse(JSON.stringify(B492.messages));B492.tales.nav.heap={src:k.toDataURL('image/png'),w:52};window.tale495={unroll(){window.unrolled=1}}}")}
@@ -978,7 +992,7 @@ extension NativeChatController {
     }
 }
 
-extension CallDesk {static func lookTones(){for k in ["out","ring","link","live","end","busy","in"] {Look.notes += "TONE \(k) \((lookMade(k).flatMap{try? AVAudioPlayer(data:$0)})?.duration ?? -1)\n"}}}
+extension CallDesk {static func lookTones(){for k in ["out","ring","link","live","end","busy","in"] {Look.notes += "TONE \(k) \((made(k).flatMap{try? AVAudioPlayer(data:$0)})?.duration ?? -1)\n"}}}
 extension LiveWallpaperView {
     // Every drawing program is put together and draws one small picture with a made-up scene.
     static func lookAll(_ w:UIWindow)->String {
