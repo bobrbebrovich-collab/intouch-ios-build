@@ -912,7 +912,6 @@ extension NativeChatController {
     }
     fileprivate func lookVoice()->String {rows.first{!$0.voice.isEmpty && !$0.voice.hasPrefix("wait:")}?.voice ?? ""}
     fileprivate func lookFile(){sendFile("Новый файл.pdf","application/pdf",Data(count:1500000))}
-    fileprivate func lookUp(){table.setContentOffset(CGPoint(x:0,y:-table.adjustedContentInset.top),animated:false)}
     fileprivate func lookPlus(){chooseAttachment()}
     fileprivate func lookReply(){if let p=table.indexPathsForVisibleRows?.last {reply(rows[p.row])}}
     fileprivate func lookReplyOff(){cancelReply()}
