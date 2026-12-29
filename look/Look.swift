@@ -139,13 +139,14 @@ extension InTouchViewController {
         }
         if Look.part=="490p" {
             // What the page itself may do with the camera and the microphone on this system.
-            step("C ask",9){js("""
+            step("C ask",3){js("""
             window.cam={secure:isSecureContext,md:typeof navigator.mediaDevices,rec:typeof MediaRecorder,types:['audio/mp4','video/mp4','video/webm'].map(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return String(e)}}),at:location.protocol};
             (async()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:99999;background:#000';document.body.append(v);
-            try{const t=performance.now(),s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});cam.got=Math.round(performance.now()-t);v.srcObject=s;await v.play();cam.play=Math.round(performance.now()-t);cam.set=s.getVideoTracks()[0].getSettings();try{cam.cap=s.getVideoTracks()[0].getCapabilities()}catch(e){cam.cap=String(e)}
+            try{cam.step='sound';const a0=await navigator.mediaDevices.getUserMedia({audio:true});cam.audio0=a0.getAudioTracks().length;const r0=new MediaRecorder(a0,{mimeType:'audio/mp4'}),c0=[];r0.ondataavailable=e=>c0.push(e.data);r0.start(250);await new Promise(o=>setTimeout(o,1500));await new Promise(o=>{r0.onstop=o;r0.stop()});cam.sound=new Blob(c0).size;a0.getTracks().forEach(t=>t.stop())}catch(e){cam.err0=e.name+' '+e.message}
+            try{cam.step='ask';const t=performance.now(),s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});cam.step='video';cam.got=Math.round(performance.now()-t);v.srcObject=s;await v.play();cam.play=Math.round(performance.now()-t);cam.set=s.getVideoTracks()[0].getSettings();try{cam.cap=s.getVideoTracks()[0].getCapabilities()}catch(e){cam.cap=String(e)}
             const a=await navigator.mediaDevices.getUserMedia({audio:true});cam.audio=1;const r=new MediaRecorder(new MediaStream([...s.getVideoTracks(),...a.getAudioTracks()]),{mimeType:'video/mp4',videoBitsPerSecond:3e6}),c=[];r.ondataavailable=e=>c.push(e.data);r.start(250);await new Promise(o=>setTimeout(o,2500));const b=await new Promise(o=>{r.onstop=()=>o(new Blob(c,{type:r.mimeType}));r.stop()});cam.size=b.size;cam.mime=b.type;const u=URL.createObjectURL(b),w=document.createElement('video');w.muted=true;w.playsInline=true;w.src=u;await w.play();cam.again=[w.videoWidth,w.videoHeight,w.duration]}catch(e){cam.err=e.name+' '+e.message}})()
             """)}
-            step("C told",1){self.web.evaluateJavaScript("JSON.stringify(window.cam)"){v,e in Look.notes += "CAMERA \(v ?? "-") \(e.map{"\($0)"} ?? "")\n"}}
+            for i in 1...5 {step("C told \(i)",4){Look.notes += "ASKED \(i)\n";self.web.evaluateJavaScript("JSON.stringify(window.cam||null)"){v,e in Look.notes += "CAMERA \(i) \(v ?? "-") \(e.map{"\($0)"} ?? "")\n"}}}
             step("end",0.4){}
             return
         }
