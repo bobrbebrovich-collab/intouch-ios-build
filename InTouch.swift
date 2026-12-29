@@ -2898,7 +2898,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             let b=sign(s=="chevron.backward" && rtl ? "chevron.right":s,side)
             #if compiler(>=6.2)
             if k.done,#available(iOS 26.0,*) {b.tintColor=tint;b.style = .prominent}
-            if k.red {b.tintColor = .systemRed} else if k.story {b.tintColor=tint;if #available(iOS 26.0,*) {b.hidesSharedBackground=k.plain}}
+            if k.red {b.tintColor = .systemRed} else if k.story {b.tintColor=tint}
             #endif
             return b
         }
@@ -2963,16 +2963,25 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     private func said(_ v:Any?)->String {guard let v=v as? [String:Any],let data=try? JSONSerialization.data(withJSONObject:v,options:.sortedKeys) else{return ""};return String(data:data,encoding:.utf8) ?? ""}
     // The title stands exactly in the middle, whatever the buttons are. The old words leave and the new ones come, by themselves or under the finger.
     private final class SoftTitle:UIView {
-        private final class Word:UILabel {var room=(left:CGFloat(0),right:CGFloat(0))}
+        private final class Word:UILabel {var room=(left:CGFloat(0),right:CGFloat(0)),big=false}
         private var word:Word?,coming:Word?,over:(from:(left:CGFloat,right:CGFloat),to:(left:CGFloat,right:CGFloat))?
-        private func make(_ text:String,_ room:(left:CGFloat,right:CGFloat))->Word {
-            let w=Word();w.text=text;w.room=room;w.font = .systemFont(ofSize:17,weight:.semibold);w.textColor = .label;w.textAlignment = .center;w.lineBreakMode = .byTruncatingTail;w.accessibilityTraits = .header;addSubview(w);put(w);return w
+        private func make(_ text:String,_ room:(left:CGFloat,right:CGFloat),_ big:Bool)->Word {
+            let w=Word();w.text=text;w.room=room;w.big=big;w.font = .systemFont(ofSize:big ? 32:17,weight:big ? .bold:.semibold);if big {w.adjustsFontSizeToFitWidth=true;w.minimumScaleFactor=0.55};w.textColor = .label;w.textAlignment = .center;w.lineBreakMode = .byTruncatingTail;w.accessibilityTraits = .header;addSubview(w);put(w);return w
         }
-        private func put(_ w:Word){let s=w.intrinsicContentSize,free=max(60,bounds.width-w.room.left-w.room.right),wide=min(ceil(s.width),free),x=min(max(bounds.midX,w.room.left+wide/2),bounds.width-w.room.right-wide/2);w.bounds=CGRect(x:0,y:0,width:wide,height:ceil(s.height));w.center=CGPoint(x:x,y:bounds.midY)}
-        override func layoutSubviews(){super.layoutSubviews();for w in [word,coming] {if let w=w {put(w)}};lean()}
-        // The heap of faces of those who have told something, to the left of the title.
+        // The name of the chats is large and stands at the edge while the list is at its top.
+        private func put(_ w:Word){
+            w.transform = .identity
+            if w.big {let s=w.intrinsicContentSize,wide=min(ceil(s.width),max(60,bounds.width-28-max(w.room.left,w.room.right)));w.bounds=CGRect(x:0,y:0,width:wide,height:ceil(s.height));w.center=CGPoint(x:mirror ? bounds.width-18-wide/2:18+wide/2,y:bounds.midY-1);return}
+            let s=w.intrinsicContentSize,free=max(60,bounds.width-w.room.left-w.room.right),wide=min(ceil(s.width),free),x=min(max(bounds.midX,w.room.left+wide/2),bounds.width-w.room.right-wide/2);w.bounds=CGRect(x:0,y:0,width:wide,height:ceil(s.height));w.center=CGPoint(x:x,y:bounds.midY)}
+        var mirror=false
+        override func layoutSubviews(){super.layoutSubviews();for w in [word,coming] {if let w=w {put(w)}};if coming != nil {pose(at)} else {lean()}}
+        // The heap of faces of those who have told something, to the left of the title; after it when the title is large.
         private let heap=UIImageView();private var heapKey="",heapNext="",heapWide:CGFloat=0,heapNextWide:CGFloat=0;var opened:(()->Void)?
-        private func lean(){let left=(word?.frame.minX ?? bounds.midX)-7;heap.bounds=CGRect(x:0,y:0,width:heapWide,height:28);heap.center=CGPoint(x:left-heapWide/2,y:bounds.midY)}
+        private func side(_ w:Word?)->CGFloat {
+            guard let w=w else{return bounds.midX-7-heapWide/2};let x=w.center.x,h=w.bounds.width/2
+            return w.big ? (mirror ? x-h-11-heapWide/2:x+h+11+heapWide/2):x-h-7-heapWide/2
+        }
+        private func lean(_ p:CGFloat=0){var x=side(word);if let c=coming,c.text==word?.text {x+=(side(c)-x)*p};heap.bounds=CGRect(x:0,y:0,width:heapWide,height:28);heap.center=CGPoint(x:x,y:bounds.midY)}
         override func point(inside p:CGPoint,with e:UIEvent?)->Bool {!heapKey.isEmpty && heap.alpha>0.5 && heap.frame.insetBy(dx:-8,dy:-8).contains(p)}
         @objc private func pressed(){opened?()}
         private func take(){
@@ -2984,14 +2993,20 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         func pile(_ v:Any?,now:Bool){let h=v as? [String:Any];heapNext=h?["src"] as? String ?? "";heapNextWide=CGFloat((h?["w"] as? NSNumber)?.doubleValue ?? 0);if now {take();lean()}}
         private func pileAt(_ p:CGFloat){if heapNext != heapKey,!heapKey.isEmpty {heap.alpha=max(0,1-p/0.5)}}
         private func pileEnd(_ done:Bool){if done {take()} else {heapNext=heapKey;heapNextWide=heapWide;heap.alpha=1};lean()}
+        private var at:CGFloat=0
         private func pose(_ p:CGFloat){
-            word?.alpha=max(0,1-p/0.6);coming?.alpha=max(0,(p-0.4)/0.6)
+            at=p;word?.alpha=max(0,1-p/0.6);coming?.alpha=max(0,(p-0.4)/0.6)
+            // The same words in another size: they go over from the one place to the other and grow or shrink on the way.
+            guard let a=word,let b=coming,a.text==b.text else{return}
+            let k=a.bounds.height/max(1,b.bounds.height),size=k+(1-k)*p,x=a.center.x+(b.center.x-a.center.x)*p,y=a.center.y+(b.center.y-a.center.y)*p
+            for (w,c,s) in [(a,a.center,size/k),(b,b.center,size)] {w.transform=CGAffineTransform(translationX:x-c.x,y:y-c.y).scaledBy(x:s,y:s)}
+            a.alpha=max(0,min(1,(0.62-p)/0.24));b.alpha=max(0,min(1,(p-0.38)/0.24));lean(p)
         }
-        func say(_ text:String,_ room:(left:CGFloat,right:CGFloat)){drop();if let w=word,w.text==text {w.room=room;put(w);return};word?.removeFromSuperview();word=make(text,room)}
-        func begin(_ text:String,_ room:(left:CGFloat,right:CGFloat)){drop();if word?.text != text {coming=make(text,room)} else if let w=word {over=(w.room,room)};move(0)}
+        func say(_ text:String,_ room:(left:CGFloat,right:CGFloat),_ big:Bool){drop();if let w=word,w.text==text,w.big==big {w.room=room;put(w);return};word?.removeFromSuperview();word=make(text,room,big)}
+        func begin(_ text:String,_ room:(left:CGFloat,right:CGFloat),_ big:Bool){drop();if word?.text != text || word?.big != big {coming=make(text,room,big)} else if let w=word {over=(w.room,room)};move(0)}
         func move(_ p:CGFloat){pileAt(p);if coming != nil {pose(p)} else if let o=over,let w=word {w.room=(o.from.left+(o.to.left-o.from.left)*p,o.from.right+(o.to.right-o.from.right)*p);put(w)}}
         func finish(_ done:Bool){if done,let o=over {word?.room=o.to;if let w=word {put(w)};over=nil};if done,let c=coming {word?.removeFromSuperview();word=c;coming=nil};drop();pileEnd(done)}
-        private func drop(){if let o=over {over=nil;if let w=word {w.room=o.from;put(w)}};coming?.removeFromSuperview();coming=nil;word?.alpha=1;word?.transform = .identity}
+        private func drop(){if let o=over {over=nil;if let w=word {w.room=o.from;put(w)}};coming?.removeFromSuperview();coming=nil;at=0;word?.alpha=1;word?.transform = .identity}
     }
     // What a button of the header says. All buttons with words are of one size; the page sends a long word already shortened.
     private static let wordSize=CGSize(width:78,height:44)
@@ -3001,14 +3016,14 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         return .systemFont(ofSize:n,weight:bold ? .semibold:.medium)
     }
     private struct Key:Equatable {
-        var text="",sign:String?,badge="",done=false,off=false,red=false,plain=false,say=""
-        init?(_ v:Any?){guard let v=v as? [String:Any] else{return nil};text=v["text"] as? String ?? "";sign=SystemBars.sign(v);badge=v["badge"] as? String ?? "";done=v["done"] as? Bool == true;off=v["off"] as? Bool == true;red=(v["act"] as? String ?? "").hasPrefix("drop");say=v["say"] as? String ?? "";plain=v["plain"] as? Bool == true}
-        func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done || story ? "\(tint)":"")|\(red)\(plain ? "|plain":"")"}
+        var text="",sign:String?,badge="",done=false,off=false,red=false,say=""
+        init?(_ v:Any?){guard let v=v as? [String:Any] else{return nil};text=v["text"] as? String ?? "";sign=SystemBars.sign(v);badge=v["badge"] as? String ?? "";done=v["done"] as? Bool == true;off=v["off"] as? Bool == true;red=(v["act"] as? String ?? "").hasPrefix("drop");say=v["say"] as? String ?? ""}
+        func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done || story ? "\(tint)":"")|\(red)"}
         // The button of a new story has the colour of the theme.
         var story:Bool {sign=="intouch.story"}
         var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
     }
-    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash","activity":"bell","story495":"intouch.story"][v["act"] as? String ?? ""]}
+    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash","activity":"bell","story495":"intouch.story","edit500":"pencil","done500":"checkmark"][v["act"] as? String ?? ""]}
     // A line almost at the edge of the button, its right half in dashes, the last of them short, the outline of a person inside and a plus in its lower right part: a new story. The rest are the signs of the system.
     static func picture(_ name:String,_ how:UIImage.Configuration?=nil)->UIImage? {
         guard name=="intouch.story" else{return UIImage(systemName:name,withConfiguration:how)}
@@ -3055,7 +3070,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         func pose(_ p:CGFloat){
             at=p;let span=superview?.bounds.width ?? 0,same=a==b,k=same ? 0:p,wa=(a ?? b)?.width ?? 44,wb=(b ?? a)?.width ?? 44,w=wa+(wb-wa)*k
             frame=CGRect(x:right ? span-inset-w:inset,y:0,width:w,height:44);glass.frame=bounds
-            if !nativeTopBar,((k<0.5 ? a:b) ?? a ?? b)?.plain==true {glass.effect=nil;lit=nil} else {plate(((k<0.5 ? a:b) ?? a ?? b)?.done==true)};glass.alpha=a==nil ? (same ? 0:k):b==nil ? 1-k:1
+            plate(((k<0.5 ? a:b) ?? a ?? b)?.done==true);glass.alpha=a==nil ? (same ? 0:k):b==nil ? 1-k:1
             for i in 0...1 {let mine=i==0 ? 1-k:k,on=max(0,min(1,(mine-0.5)/0.5)),key=i==0 ? a:b
                 if let f=faces[i] {let half=(key?.width ?? w)/2;f.center=CGPoint(x:right ? w-half:half,y:22);f.alpha=on*(key?.off==true ? 0.4:1)}
                 if let m=marks[i] {m.center=CGPoint(x:w-6,y:6);m.alpha=on}}
@@ -3069,9 +3084,9 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         required init?(coder:NSCoder){nil}
         override func layoutSubviews(){super.layoutSubviews();words.frame=bounds;left.fit();right.fit();more.fit()}
         private func room(_ v:[String:Any])->(left:CGFloat,right:CGFloat) {func side(_ k:String)->CGFloat {16+(Key(v[k]).map{$0.width+10} ?? 0)};let l=side("left"),r=side("right")+(v["more"] is [String:Any] ? 52:0),faces=((v["heap"] as? [String:Any])?["w"] as? NSNumber).map{CGFloat($0.doubleValue)+7} ?? 0;return left.right ? (r+faces,l):(l+faces,r)}
-        func turn(_ rtl:Bool){left.right=rtl;right.right = !rtl;more.right = !rtl;left.fit();right.fit();more.fit()}
-        func set(_ v:[String:Any],_ tint:UIColor){left.set(Key(v["left"]),tint);right.set(Key(v["right"]),tint);more.set(Key(v["more"]),tint);words.say(v["title"] as? String ?? "",room(v));words.pile(v["heap"],now:true)}
-        func aim(_ v:[String:Any]){left.aim(Key(v["left"]));right.aim(Key(v["right"]));more.aim(Key(v["more"]));words.begin(v["title"] as? String ?? "",room(v));words.pile(v["heap"],now:false)}
+        func turn(_ rtl:Bool){words.mirror=rtl;words.setNeedsLayout();left.right=rtl;right.right = !rtl;more.right = !rtl;left.fit();right.fit();more.fit()}
+        func set(_ v:[String:Any],_ tint:UIColor){left.set(Key(v["left"]),tint);right.set(Key(v["right"]),tint);more.set(Key(v["more"]),tint);words.say(v["title"] as? String ?? "",room(v),v["big"] as? Bool == true);words.pile(v["heap"],now:true)}
+        func aim(_ v:[String:Any]){left.aim(Key(v["left"]));right.aim(Key(v["right"]));more.aim(Key(v["more"]));words.begin(v["title"] as? String ?? "",room(v),v["big"] as? Bool == true);words.pile(v["heap"],now:false)}
         func pose(_ p:CGFloat){left.pose(p);right.pose(p);more.pose(p);words.move(p)}
         func land(_ done:Bool){left.land(done);right.land(done);more.land(done);words.finish(done)}
     }
@@ -6207,7 +6222,7 @@ enum LastPhoto {
 
 /// The phone's own signs for the page of moments, as pictures the page can colour itself.
 enum PageSigns {
-    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right"),("dots","ellipsis"),("note","music.note"),("fwd","arrowshape.turn.up.right"),("share","square.and.arrow.up"),("hide","eye.slash"),("flag","exclamationmark.bubble"),("plus","plus"),("folder","folder"),("find","magnifyingglass"),("cut","scissors"),("pen","pencil"),("globe","globe"),("quarter","rotate.left"),("scribble","scribble.variable"),("crop","crop"),("filters","camera.filters"),("sliders","slider.horizontal.3"),("mirror","arrow.left.and.right.righttriangle.left.righttriangle.right"),("eye","eye"),("heart","heart"),("friends","person.2.fill"),("star","star.fill"),("some","person.crop.circle.badge.checkmark")].compactMap {k,n in
+    static let all:[(String,String)]=[("write","square.and.pencil"),("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right"),("dots","ellipsis"),("note","music.note"),("fwd","arrowshape.turn.up.right"),("share","square.and.arrow.up"),("hide","eye.slash"),("flag","exclamationmark.bubble"),("plus","plus"),("folder","folder"),("find","magnifyingglass"),("cut","scissors"),("pen","pencil"),("globe","globe"),("quarter","rotate.left"),("scribble","scribble.variable"),("crop","crop"),("filters","camera.filters"),("sliders","slider.horizontal.3"),("mirror","arrow.left.and.right.righttriangle.left.righttriangle.right"),("eye","eye"),("heart","heart"),("friends","person.2.fill"),("star","star.fill"),("some","person.crop.circle.badge.checkmark")].compactMap {k,n in
         let c=UIImage.SymbolConfiguration(pointSize:26,weight:["arrow.up","arrow.right","checkmark","xmark","chevron.down"].contains(n) ? .semibold : .regular)
         guard let i=UIImage(systemName:n,withConfiguration:c)?.withTintColor(.black,renderingMode:.alwaysOriginal) else {return nil}
         let f=UIGraphicsImageRendererFormat();f.scale=3;f.opaque=false
