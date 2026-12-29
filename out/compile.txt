@@ -16,13 +16,13 @@ InTouch.swift:2477:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: rena
 2478 |             let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".m4a")
 2479 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
 
-InTouch.swift:3806:211: warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
-3804 |         note.placeholder=words["hint"];note.font = .systemFont(ofSize:16);note.returnKeyType = .done;note.delegate=self;note.backgroundColor = .tertiarySystemFill;note.layer.cornerRadius=21
-3805 |         note.leftView=UIView(frame:CGRect(x:0,y:0,width:15,height:1));note.leftViewMode = .always;note.rightView=UIView(frame:CGRect(x:0,y:0,width:12,height:1));note.rightViewMode = .always
-3806 |         send.setTitle(words["send"],for:.normal);send.titleLabel?.font = .systemFont(ofSize:16,weight:.semibold);send.setTitleColor(.white,for:.normal);send.backgroundColor=tint;send.layer.cornerRadius=21;send.contentEdgeInsets=UIEdgeInsets(top:0,left:20,bottom:0,right:20)
+InTouch.swift:3816:211: warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
+3814 |         note.placeholder=words["hint"];note.font = .systemFont(ofSize:16);note.returnKeyType = .done;note.delegate=self;note.backgroundColor = .tertiarySystemFill;note.layer.cornerRadius=21
+3815 |         note.leftView=UIView(frame:CGRect(x:0,y:0,width:15,height:1));note.leftViewMode = .always;note.rightView=UIView(frame:CGRect(x:0,y:0,width:12,height:1));note.rightViewMode = .always
+3816 |         send.setTitle(words["send"],for:.normal);send.titleLabel?.font = .systemFont(ofSize:16,weight:.semibold);send.setTitleColor(.white,for:.normal);send.backgroundColor=tint;send.layer.cornerRadius=21;send.contentEdgeInsets=UIEdgeInsets(top:0,left:20,bottom:0,right:20)
      |                                                                                                                                                                                                                   `- warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
-3807 |         send.setContentCompressionResistancePriority(.required,for:.horizontal);send.setContentHuggingPriority(.required,for:.horizontal)
-3808 |         send.addAction(UIAction{[weak self] _ in self?.go()},for:.touchUpInside)
+3817 |         send.setContentCompressionResistancePriority(.required,for:.horizontal);send.setContentHuggingPriority(.required,for:.horizontal)
+3818 |         send.addAction(UIAction{[weak self] _ in self?.go()},for:.touchUpInside)
 
 [#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
 out/InTouch:
