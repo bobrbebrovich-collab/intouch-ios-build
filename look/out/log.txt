@@ -1,0 +1,83 @@
+/tmp/rtc.zip: OK
+/tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+Recording started
+16:27:15
+com.intouch.look: 36489
+T start: 2.79 s, main thread 1.16 s
+T faces 000: 1.06 s, main thread 0.20 s
+T shot faces-000: 3.99 s, main thread 1.83 s
+T faces fff: 1.05 s, main thread 0.16 s
+T shot faces-fff: 1.43 s, main thread 0.51 s
+T film of a drawing: 3.15 s, main thread 0.14 s
+FILM 493 video/mp4;codecs=avc1.42E01E,mp4a.40.2
+T film told: 0.43 s, main thread 0.03 s
+T signs: 0.26 s, main thread 0.05 s
+T bars: 0.42 s, main thread 0.02 s
+T bars more: 0.42 s, main thread 0.01 s
+T bar camera 000: 1.45 s, main thread 0.26 s
+T shot bar-camera-000: 0.98 s, main thread 0.41 s
+T bar camera fff: 1.46 s, main thread 0.06 s
+T shot bar-camera-fff: 1.06 s, main thread 0.43 s
+T bar feed 000: 1.47 s, main thread 0.26 s
+T shot bar-feed-000: 1.08 s, main thread 0.42 s
+T bar feed fff: 1.45 s, main thread 0.12 s
+T shot bar-feed-fff: 1.06 s, main thread 0.45 s
+T bar activity 000: 1.46 s, main thread 0.18 s
+T shot bar-activity-000: 1.02 s, main thread 0.40 s
+T bar activity fff: 1.46 s, main thread 0.04 s
+T shot bar-activity-fff: 0.98 s, main thread 0.44 s
+T bar target 000: 1.46 s, main thread 0.05 s
+T shot bar-target-000: 0.97 s, main thread 0.41 s
+T bar target fff: 1.46 s, main thread 0.03 s
+T shot bar-target-fff: 1.07 s, main thread 0.48 s
+T chat dark: 3.35 s, main thread 1.55 s
+T shot post-dark: 1.27 s, main thread 0.50 s
+T chat light: 3.37 s, main thread 0.94 s
+T shot post-light: 1.06 s, main thread 0.49 s
+T posts dark: 3.35 s, main thread 1.05 s
+T shot sent-dark: 1.25 s, main thread 0.47 s
+T posts up dark: 1.08 s, main thread 0.08 s
+T shot sentup-dark: 1.31 s, main thread 0.48 s
+T posts light: 3.36 s, main thread 1.26 s
+T shot sent-light: 1.45 s, main thread 0.50 s
+T posts up light: 1.10 s, main thread 0.10 s
+T shot sentup-light: 1.15 s, main thread 0.49 s
+T hold post: 2.21 s, main thread 0.20 s
+T shot post-hold: 1.80 s, main thread 0.74 s
+T let go: 1.09 s, main thread 0.08 s
+T away: 1.27 s, main thread 0.47 s
+T answer: 3.32 s, main thread 1.45 s
+T shot answer: 2.72 s, main thread 0.99 s
+T answer goes: 0.87 s, main thread 0.23 s
+T shot answer-goes: 4.75 s, main thread 2.04 s
+T answer went: 1.24 s, main thread 0.06 s
+T shot answer-went: 1.48 s, main thread 0.48 s
+T pals: 1.81 s, main thread 0.41 s
+T shot pals: 1.79 s, main thread 0.54 s
+T pals some: 1.02 s, main thread 0.01 s
+T shot pals-some: 1.28 s, main thread 0.47 s
+T pals away: 1.71 s, main thread 0.53 s
+T lend: 3.15 s, main thread 0.66 s
+SHARE nil
+T lent: 0.33 s, main thread 0.03 s
+T shot lend: 2.71 s, main thread 1.05 s
+T lend away: 2.60 s, main thread 0.80 s
+DONE
+36489	0	UIKitApplication:com.intouch.look[e3cd][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 17384
+drwxr-xr-x   7 runner  staff      224 Dec 29 16:34 .
+drwxr-xr-x   9 runner  staff      288 Dec 29 16:03 ..
+-rw-r--r--   1 runner  staff     9864 Dec 29 16:05 devices.txt
+-rw-r--r--   1 runner  staff  8517018 Dec 29 16:34 final.mov
+-rw-r--r--@  1 runner  staff   362678 Dec 29 16:34 final.png
+drwxr-xr-x  66 runner  staff     2112 Dec 29 16:29 k492
+-rw-r--r--   1 runner  staff     2942 Dec 29 16:34 log.txt
