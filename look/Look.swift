@@ -169,7 +169,6 @@ extension InTouchViewController {
                 step("V bare",1.2){js("{const q=B492.settings;window.was499=q.nav;q.nav={title:'',left:null,right:null};bar6('settings','#000')}")};whole492("bar8-bare")
                 step("V bare back",0.14){js("B492.settings.nav=window.was499;bar6('settings','#000')")};whole492("bar8-bare-half")
                 step("V bare done",1){};whole492("bar8-bare-back")
-                step("V ring",0.2){js("extra.tale='0010'")}
                 for g in ["dark","light"] {step("V chat \(g)",3.2){js("screenName='chat';document.getElementById('sys')?.remove();post({type:'theme',dark:\(g=="dark")});look('\(g)');look('days');{\(pic)\(tale)rows.length=0;add('Как дела?',false,{});add('Где это?',true,{read:true,...tale('Кепка','#f3a177','#345')});add('О',false,tale('Маша','#8fc6f0','#dcb27a'));add('❤️',false,tale('Маша','#8fc6f0','#dcb27a',1));add('🔥',true,{read:true,...tale('Кепка','#f3a177','#345',1)});add('👍',false,tale('Маша','','',1));add('Очень красиво, поехали туда летом вместе',false,tale('Маша','#8fc6f0','#dcb27a'));publish()}")};whole492("tale-\(g)")}
                 step("V answer",3){js("{\(pic)extra.answer={key:9,name:'Кепка',text:'История',image:pic('#f3a177','#345'),tale:true,post:'',postText:'',bare:false}}look('dark');screenName='chat';publish()")};whole492("tale-answer")
                 step("V answer goes",0.12){self.nativeChat?.lookSend("😍")};whole492("tale-goes");step("V answer went",1.2){};whole492("tale-went")
