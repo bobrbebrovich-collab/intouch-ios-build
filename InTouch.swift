@@ -3542,12 +3542,13 @@ private final class NativePals:UIViewController,NativeEdged,UICollectionViewData
         send.addAction(UIAction{[weak self] _ in self?.go()},for:.touchUpInside)
         foot.alpha=0;foot.clipsToBounds=true
         every.setTitle(words["every"],for:.normal);every.titleLabel?.font = .systemFont(ofSize:16);every.isHidden=(words["every"] ?? "").isEmpty;every.addAction(UIAction{[weak self] _ in self?.whole()},for:.touchUpInside)
+        if !every.isHidden {heading.textAlignment = .natural;every.setContentHuggingPriority(.required,for:.horizontal);every.setContentCompressionResistancePriority(.required,for:.horizontal)}
         let silent=(words["hint"] ?? "").isEmpty;note.isHidden=silent
         for v in [heading,find,grid,none,foot,every] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(v)}
         for v in [note,send] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;foot.addSubview(v)}
         footHeight=foot.heightAnchor.constraint(equalToConstant:0)
         NSLayoutConstraint.activate([
-            heading.topAnchor.constraint(equalTo:view.topAnchor,constant:22),heading.leadingAnchor.constraint(equalTo:view.leadingAnchor,constant:16),heading.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-16),
+            heading.topAnchor.constraint(equalTo:view.topAnchor,constant:22),heading.leadingAnchor.constraint(equalTo:view.leadingAnchor,constant:16),every.isHidden ? heading.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-16):heading.trailingAnchor.constraint(equalTo:every.leadingAnchor,constant:-12),
             find.topAnchor.constraint(equalTo:heading.bottomAnchor,constant:12),find.leadingAnchor.constraint(equalTo:view.leadingAnchor,constant:16),find.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-16),find.heightAnchor.constraint(equalToConstant:38),
             grid.topAnchor.constraint(equalTo:find.bottomAnchor,constant:8),grid.leadingAnchor.constraint(equalTo:view.leadingAnchor),grid.trailingAnchor.constraint(equalTo:view.trailingAnchor),grid.bottomAnchor.constraint(equalTo:foot.topAnchor),
             none.topAnchor.constraint(equalTo:grid.topAnchor,constant:36),none.centerXAnchor.constraint(equalTo:view.centerXAnchor),
