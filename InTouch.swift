@@ -3007,14 +3007,14 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
     }
     private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash","activity":"bell","story495":"intouch.story"][v["act"] as? String ?? ""]}
-    // A line almost at the edge of the button, its right half in dashes, the last of them short, a person inside and a plus in its lower right part: a new story. The rest are the signs of the system.
+    // A line almost at the edge of the button, its right half in dashes, the last of them short, the outline of a person inside and a plus in its lower right part: a new story. The rest are the signs of the system.
     static func picture(_ name:String,_ how:UIImage.Configuration?=nil)->UIImage? {
         guard name=="intouch.story" else{return UIImage(systemName:name,withConfiguration:how)}
         return UIGraphicsImageRenderer(size:CGSize(width:40,height:40)).image{c in
             let g=c.cgContext,turn={(a:CGFloat)->CGFloat in (a-90) * .pi/180};UIColor.black.set();g.setLineWidth(1.8);g.setLineCap(.round)
             for (from,to) in [(182,360),(16,30),(44,58),(72,86),(100,113),(162,166.6)] as [(CGFloat,CGFloat)] {g.addArc(center:CGPoint(x:20,y:20),radius:17.6,startAngle:turn(from),endAngle:turn(to),clockwise:false);g.strokePath()}
-            g.fillEllipse(in:CGRect(x:14.5,y:10.4,width:9,height:9))
-            g.move(to:CGPoint(x:19,y:21.2));g.addCurve(to:CGPoint(x:27,y:26.7),control1:CGPoint(x:23.7,y:21.2),control2:CGPoint(x:27,y:23.6));g.addCurve(to:CGPoint(x:25.1,y:28.5),control1:CGPoint(x:27,y:27.8),control2:CGPoint(x:26.2,y:28.5));g.addLine(to:CGPoint(x:12.9,y:28.5));g.addCurve(to:CGPoint(x:11,y:26.7),control1:CGPoint(x:11.8,y:28.5),control2:CGPoint(x:11,y:27.8));g.addCurve(to:CGPoint(x:19,y:21.2),control1:CGPoint(x:11,y:23.6),control2:CGPoint(x:14.3,y:21.2));g.closePath();g.fillPath()
+            g.setLineJoin(.round);g.strokeEllipse(in:CGRect(x:15.1,y:11,width:7.8,height:7.8))
+            g.move(to:CGPoint(x:19,y:21.9));g.addCurve(to:CGPoint(x:26.2,y:26.6),control1:CGPoint(x:23.3,y:21.9),control2:CGPoint(x:26.2,y:24));g.addCurve(to:CGPoint(x:24.9,y:27.8),control1:CGPoint(x:26.2,y:27.4),control2:CGPoint(x:25.7,y:27.8));g.addLine(to:CGPoint(x:13.1,y:27.8));g.addCurve(to:CGPoint(x:11.8,y:26.6),control1:CGPoint(x:12.3,y:27.8),control2:CGPoint(x:11.8,y:27.4));g.addCurve(to:CGPoint(x:19,y:21.9),control1:CGPoint(x:11.8,y:24),control2:CGPoint(x:14.7,y:21.9));g.closePath();g.strokePath()
             g.setLineWidth(2.1);g.move(to:CGPoint(x:32.45,y:28.75));g.addLine(to:CGPoint(x:32.45,y:36.15));g.move(to:CGPoint(x:28.75,y:32.45));g.addLine(to:CGPoint(x:36.15,y:32.45));g.strokePath()
         }.withRenderingMode(.alwaysTemplate)
     }
