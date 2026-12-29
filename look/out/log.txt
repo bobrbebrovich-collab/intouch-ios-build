@@ -1,2 +1,46 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+00:16:20
+Recording started
+com.intouch.look: 27621
+F dark words: 2.52 s, main thread 0.52 s
+F dark voices: 2.47 s, main thread 0.40 s
+F dark files: 2.50 s, main thread 0.16 s
+F dark photos: 2.77 s, main thread 0.52 s
+F light words: 2.57 s, main thread 0.43 s
+F light voices: 2.50 s, main thread 0.12 s
+F light files: 2.49 s, main thread 0.06 s
+F light photos: 2.73 s, main thread 0.06 s
+F grows: 1.46 s, main thread 0.03 s
+F grown: 1.68 s, main thread 0.09 s
+F mine: 1.72 s, main thread 0.07 s
+F tall: 2.05 s, main thread 0.18 s
+V open: 2.40 s, main thread 0.18 s
+V save: 2.77 s, main thread 0.32 s
+V back: 1.84 s, main thread 0.22 s
+V page: 1.46 s, main thread 0.12 s
+V page keys: 1.82 s, main thread 0.13 s
+KEY save UIButton
+V page save: 2.51 s, main thread 0.06 s
+KEY back UIButton
+V page back: 1.67 s, main thread 0.08 s
+VIEWER save,back
+V said: 0.53 s, main thread 0.01 s
+DONE
+27621	0	UIKitApplication:com.intouch.look[f9ba][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 2840
+drwxr-xr-x  6 runner  staff      192 Dec 29 00:17 .
+drwxr-xr-x  9 runner  staff      288 Dec 28 23:59 ..
+-rw-r--r--  1 runner  staff     9864 Dec 28 23:59 devices.txt
+-rw-r--r--  1 runner  staff  1307090 Dec 29 00:17 final.mov
+-rw-r--r--@ 1 runner  staff   123685 Dec 29 00:17 final.png
+-rw-r--r--  1 runner  staff     1251 Dec 29 00:17 log.txt
