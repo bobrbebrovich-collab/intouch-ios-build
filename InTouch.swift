@@ -2898,7 +2898,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             let b=sign(s=="chevron.backward" && rtl ? "chevron.right":s,side)
             #if compiler(>=6.2)
             if k.done,#available(iOS 26.0,*) {b.tintColor=tint;b.style = .prominent}
-            if k.red {b.tintColor = .systemRed} else if k.story {b.tintColor=tint}
+            if k.red {b.tintColor = .systemRed} else if k.story {b.tintColor=tint;if #available(iOS 26.0,*) {b.hidesSharedBackground=k.plain}}
             #endif
             return b
         }
@@ -3001,9 +3001,9 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         return .systemFont(ofSize:n,weight:bold ? .semibold:.medium)
     }
     private struct Key:Equatable {
-        var text="",sign:String?,badge="",done=false,off=false,red=false,say=""
-        init?(_ v:Any?){guard let v=v as? [String:Any] else{return nil};text=v["text"] as? String ?? "";sign=SystemBars.sign(v);badge=v["badge"] as? String ?? "";done=v["done"] as? Bool == true;off=v["off"] as? Bool == true;red=(v["act"] as? String ?? "").hasPrefix("drop");say=v["say"] as? String ?? ""}
-        func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done || story ? "\(tint)":"")|\(red)"}
+        var text="",sign:String?,badge="",done=false,off=false,red=false,plain=false,say=""
+        init?(_ v:Any?){guard let v=v as? [String:Any] else{return nil};text=v["text"] as? String ?? "";sign=SystemBars.sign(v);badge=v["badge"] as? String ?? "";done=v["done"] as? Bool == true;off=v["off"] as? Bool == true;red=(v["act"] as? String ?? "").hasPrefix("drop");say=v["say"] as? String ?? "";plain=v["plain"] as? Bool == true}
+        func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done || story ? "\(tint)":"")|\(red)\(plain ? "|plain":"")"}
         // The button of a new story has the colour of the theme.
         var story:Bool {sign=="intouch.story"}
         var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
@@ -3055,7 +3055,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         func pose(_ p:CGFloat){
             at=p;let span=superview?.bounds.width ?? 0,same=a==b,k=same ? 0:p,wa=(a ?? b)?.width ?? 44,wb=(b ?? a)?.width ?? 44,w=wa+(wb-wa)*k
             frame=CGRect(x:right ? span-inset-w:inset,y:0,width:w,height:44);glass.frame=bounds
-            glass.alpha=a==nil ? (same ? 0:k):b==nil ? 1-k:1;plate(((k<0.5 ? a:b) ?? a ?? b)?.done==true)
+            if !nativeTopBar,((k<0.5 ? a:b) ?? a ?? b)?.plain==true {glass.effect=nil;lit=nil} else {plate(((k<0.5 ? a:b) ?? a ?? b)?.done==true)};glass.alpha=a==nil ? (same ? 0:k):b==nil ? 1-k:1
             for i in 0...1 {let mine=i==0 ? 1-k:k,on=max(0,min(1,(mine-0.5)/0.5)),key=i==0 ? a:b
                 if let f=faces[i] {let half=(key?.width ?? w)/2;f.center=CGPoint(x:right ? w-half:half,y:22);f.alpha=on*(key?.off==true ? 0.4:1)}
                 if let m=marks[i] {m.center=CGPoint(x:w-6,y:6);m.alpha=on}}
