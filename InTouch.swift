@@ -1602,6 +1602,7 @@ private final class NativeBubbleCell:UITableViewCell {
 // What lies over the picture of a forwarded post: its author, its words, the sign of a film.
 private final class NativePostFace:UIView {
     private let top=CAGradientLayer(),low=CAGradientLayer(),who=UILabel(),letter=UILabel(),avatar=UIImageView(),words=UILabel(),sign=UIImageView(),play=UIImageView()
+    private var time=CGFloat(48)
     override init(frame:CGRect){
         super.init(frame:frame);isUserInteractionEnabled=false;layer.cornerRadius=20;layer.cornerCurve = .continuous;clipsToBounds=true
         top.colors=[UIColor(white:0,alpha:0.62).cgColor,UIColor(white:0,alpha:0.3).cgColor,UIColor(white:0,alpha:0).cgColor];top.locations=[0,0.55,1]
@@ -1623,14 +1624,27 @@ private final class NativePostFace:UIView {
         letter.text=m.pubName.first.map{String($0).uppercased()} ?? "";avatar.backgroundColor=UIColor(white:dark ? 0.32:0.62,alpha:1)
         words.text=m.pub=="photo" ? m.text:"";words.isHidden=words.text?.isEmpty != false;low.isHidden=words.isHidden;top.isHidden = !named
         sign.isHidden = !film;play.isHidden = !film || !ready
+        time=ceil((m.time as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:12)]).width)+(m.mine ? 42:20)
         setNeedsLayout()
+    }
+    // The words end beside the time; only long ones and those written from the right stand above it.
+    private func wording(_ w:CGFloat)->(CGFloat,CGFloat){
+        guard !words.isHidden,let t=words.text else{return (0,0)}
+        let ink:[NSAttributedString.Key:Any]=[.font:words.font as Any],line=words.font.lineHeight,fit=CGSize(width:w,height:400),how:NSStringDrawingOptions=[.usesLineFragmentOrigin,.usesFontLeading]
+        let high={(s:NSAttributedString) in ceil(s.boundingRect(with:fit,options:how,context:nil).height)}
+        let bare=high(NSAttributedString(string:t,attributes:ink)),right=t.unicodeScalars.contains{(0x590...0x8ff).contains($0.value)}
+        if bare<line*3.5 && !right {
+            let gap=NSTextAttachment();gap.image=UIImage();gap.bounds=CGRect(x:0,y:0,width:time,height:1);let s=NSMutableAttributedString(string:t+"\u{200B}",attributes:ink);s.append(NSAttributedString(attachment:gap))
+            let full=high(s);if full>bare+line*0.5 {return (bare,7+line)};return (bare,7)
+        }
+        return (min(line*3+1,bare),32)
     }
     override func layoutSubviews(){
         super.layoutSubviews();let w=bounds.width,h=bounds.height
         avatar.frame=CGRect(x:10,y:10,width:28,height:28);letter.frame=avatar.bounds;who.frame=CGRect(x:46,y:10,width:max(0,w-56),height:28)
-        let high=words.isHidden ? 0:min(55,ceil(words.sizeThatFits(CGSize(width:w-24,height:200)).height));words.frame=CGRect(x:12,y:h-32-high,width:w-24,height:high)
+        let (high,under)=wording(w-24);words.frame=CGRect(x:12,y:h-under-high,width:w-24,height:high)
         sign.frame=CGRect(x:9,y:h-34,width:25,height:25);play.frame=CGRect(x:w/2-26,y:h/2-26,width:52,height:52)
-        CATransaction.begin();CATransaction.setDisableActions(true);top.frame=CGRect(x:0,y:0,width:w,height:64);low.frame=CGRect(x:0,y:h-high-66,width:w,height:high+66);CATransaction.commit()
+        CATransaction.begin();CATransaction.setDisableActions(true);top.frame=CGRect(x:0,y:0,width:w,height:64);low.frame=CGRect(x:0,y:h-high-under-34,width:w,height:high+under+34);CATransaction.commit()
     }
 }
 // Voice messages: an ordinary m4a file with the heights of its wave in a "free" box at the end, which every player skips.
@@ -5377,6 +5391,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 action?("mention",nick)
                 return
             }
+            if !cell.postLine.isHidden,rows.indices.contains(p.row),!rows[p.row].postFwd,cell.postLine.bounds.insetBy(dx:-6,dy:-6).contains(g.location(in:cell.postLine)) {action?("noted",rows[p.row].index);return}
             if !cell.quoteBox.isHidden,rows.indices.contains(p.row),!rows[p.row].to.isEmpty,cell.quoteBox.bounds.insetBy(dx:-6,dy:-5).contains(g.location(in:cell.quoteBox)) {
                 let to=rows[p.row].to;if part != 2 {wantLeap=to;action?("part",2)} else if let row=rows.firstIndex(where:{$0.key==to}) {leap(to:row,lit:true)};return
             }
