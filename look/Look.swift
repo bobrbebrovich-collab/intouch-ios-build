@@ -164,7 +164,7 @@ extension InTouchViewController {
             step("T hold post",2){self.nativeChat?.lookHoldLast()};whole492("post-hold");step("T let go",1){self.nativeChat?.lookLetGo()}
             // "Reply" in the notifications: the chat comes with the moment over the field.
             step("T away",1.2){js("screenName='list';publish()")}
-            step("T answer",3){js("{const o=window.post;window.post=v=>o(v.type==='nativeChat'&&window.answer493?{...v,answer:answer493}:v);const k=document.createElement('canvas');k.width=264;k.height=352;const x=k.getContext('2d');x.fillStyle='#e0876a';x.fillRect(0,0,264,352);x.fillStyle='#fffb';x.arc(150,120,60,0,7);x.fill();window.answer493={key:7,name:'Ваша публикация',text:'Фото ❤️',image:k.toDataURL('image/jpeg',.8),post:'Вы ответили на реакцию ❤️',postText:''}}look('dark');screenName='chat';publish()")};whole492("answer")
+            step("T answer",3){js("{const k=document.createElement('canvas');k.width=264;k.height=352;const x=k.getContext('2d');x.fillStyle='#e0876a';x.fillRect(0,0,264,352);x.fillStyle='#fffb';x.arc(150,120,60,0,7);x.fill();extra.answer={key:7,name:'Ваша публикация',text:'Фото ❤️',image:k.toDataURL('image/jpeg',.8),post:'Вы ответили на реакцию ❤️',postText:''}}look('dark');screenName='chat';publish()")};whole492("answer")
             step("T answer goes",0.25){self.nativeChat?.lookSend("Спасибо! Приезжай")};whole492("answer-goes");step("T answer went",1.2){};whole492("answer-went")
             return
         }
