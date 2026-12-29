@@ -1052,9 +1052,12 @@ private struct NativeMessage {
     let mine:Bool,read:Bool,quoteOwn:Bool,fresh:Bool
     let re:[String],reMine:String,can:Bool,to:String,fwd:String
     let when:String,ext:String,tone:String,clip:String,links:[[String]]
+    // An answer to a moment of the feed: the line above it and the words of a moment without a picture.
+    let post:String,postText:String
     func parted(from before:NativeMessage)->Bool {date != before.date}
     init(_ d:[String:Any]) {
         re=d["re"] as? [String] ?? [];reMine=d["reMine"] as? String ?? "";can=d["can"] as? Bool ?? false;to=d["to"] as? String ?? "";fwd=d["fwd"] as? String ?? ""
+        post=d["post"] as? String ?? "";postText=d["postText"] as? String ?? ""
         when=d["when"] as? String ?? "";ext=d["ext"] as? String ?? "";tone=d["tone"] as? String ?? "";clip=d["clip"] as? String ?? "";links=(d["links"] as? [[String]] ?? []).filter{$0.count==6}
         key=d["key"] as? String ?? "";file=d["file"] as? String ?? "";fileKey=d["fileKey"] as? String ?? "";fileSub=d["fileSub"] as? String ?? "";fileSt=d["fileSt"] as? String ?? "";fileP=(d["fileP"] as? NSNumber)?.doubleValue ?? 0
         call=d["call"] as? String ?? "";callSub=d["callSub"] as? String ?? "";callMiss=d["callMiss"] as? Bool ?? false
@@ -1091,7 +1094,8 @@ private final class NativeTickView: UIView {
 private struct NativeBubbleLayout {
     let bubble:CGRect, text:CGRect, meta:CGRect, quote:CGRect, photo:CGRect, date:CGRect
     let height:CGFloat
-    var voice=CGRect.zero,call=CGRect.zero,file=CGRect.zero,chip=CGRect.zero
+    var voice=CGRect.zero,call=CGRect.zero,file=CGRect.zero,chip=CGRect.zero,post=CGRect.zero,postCard=CGRect.zero
+    static let postFont=UIFont.systemFont(ofSize:13,weight:.medium),postInk=UIFont.systemFont(ofSize:14)
     // How far the signs under a message reach below it.
     static let chipRoom:CGFloat=20
     static let font=UIFont.systemFont(ofSize:17)
@@ -1157,8 +1161,19 @@ private struct NativeBubbleLayout {
         // Tight inside a run, a wider step between authors.
         let gap:CGFloat=showDay ? 0:(start ? 6:2)
         let x=system ? (w-bw)/2:(m.mine ? w-10-bw:10)
+        // The moment stands above the words as a card; the bubble covers its lower edge a little.
+        var post=CGRect.zero,shot=CGRect.zero,above:CGFloat=0
+        if !m.post.isEmpty {
+            let lw=min(w-28,ceil((m.post as NSString).size(withAttributes:[.font:postFont]).width)+20),top=dayH+gap+3
+            post=CGRect(x:m.mine ? w-14-lw:14,y:top,width:lw,height:23);above=3+23+4
+            if !m.quoteImage.isEmpty || !m.postText.isEmpty {
+                let cw:CGFloat=m.quoteImage.isEmpty ? 150:132
+                let ch:CGFloat=m.quoteImage.isEmpty ? min(176,max(78,ceil((m.postText as NSString).boundingRect(with:CGSize(width:cw-28,height:140),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:postInk],context:nil).height)+38)):176
+                shot=CGRect(x:m.mine ? w-14-cw:14,y:top+28,width:cw,height:ch);above=3+28+ch-14
+            }
+        }
         let dateW=min(w-40,ceil((m.day as NSString).size(withAttributes:[.font:dayFont]).width)+20)
-        return NativeBubbleLayout(bubble:CGRect(x:x,y:dayH+gap,width:bw,height:bh),text:tr,meta:mr,quote:qr,photo:pr,date:showDay ? CGRect(x:(w-dateW)/2,y:6,width:dateW,height:dayPill):.zero,height:dayH+gap+bh+(m.re.isEmpty ? 0:chipRoom),voice:vr,call:cr,file:fr,chip:m.re.isEmpty ? .zero:CGRect(x:m.mine ? 8:14,y:bh-6,width:NativeChip.width(m.re),height:26))
+        return NativeBubbleLayout(bubble:CGRect(x:x,y:dayH+gap+above,width:bw,height:bh),text:tr,meta:mr,quote:qr,photo:pr,date:showDay ? CGRect(x:(w-dateW)/2,y:6,width:dateW,height:dayPill):.zero,height:dayH+gap+above+bh+(m.re.isEmpty ? 0:chipRoom),voice:vr,call:cr,file:fr,chip:m.re.isEmpty ? .zero:CGRect(x:m.mine ? 8:14,y:bh-6,width:NativeChip.width(m.re),height:26),post:post,postCard:shot)
     }
 }
 // Photos of the chat. The page gives every picture once and later only names it ("k:…"); a picture that is
@@ -1256,6 +1271,7 @@ private final class NativeBubbleCell:UITableViewCell {
     static var dayTint:UIColor?
     let bubble=UIView(), bodyLabel=UILabel(), timeLabel=UILabel(), quoteLabel=UILabel(), dayLabel=UILabel(), imageBox=UIImageView(), tick=NativeTickView(), metaPill=UIView(), voice=NativeVoiceView(), card=NativeCallCard(),paper=NativeFileCard(),chip=NativeChip()
     let quoteBox=UIView(), quoteRail=UIView(), quoteName=UILabel(), quoteThumbnail=UIImageView(), fwdSign=UIImageView(), fwdWord=UILabel()
+    let postLine=UILabel(),postCard=UIImageView(),postWords=UILabel()
     private let photoShape=CAShapeLayer()
     private let tail=CAShapeLayer(), gradientMask=CAShapeLayer()
     private let outgoingGradient=CAGradientLayer(),plate=CAGradientLayer()
@@ -1265,6 +1281,9 @@ private final class NativeBubbleCell:UITableViewCell {
     override init(style:UITableViewCell.CellStyle,reuseIdentifier:String?) {
         super.init(style:style,reuseIdentifier:reuseIdentifier)
         backgroundColor = .clear;selectionStyle = .none;contentView.backgroundColor = .clear;clipsToBounds=false;contentView.clipsToBounds=false
+        postLine.font=NativeBubbleLayout.postFont;postLine.textColor = .white;postLine.textAlignment = .center;postLine.lineBreakMode = .byTruncatingTail;postLine.layer.cornerRadius=11.5;postLine.clipsToBounds=true
+        postCard.contentMode = .scaleAspectFill;postCard.clipsToBounds=true;postCard.layer.cornerRadius=18;postCard.layer.cornerCurve = .continuous;postCard.addSubview(postWords);postWords.font=NativeBubbleLayout.postInk;postWords.textColor = .white;postWords.textAlignment = .center;postWords.numberOfLines=0
+        for v in [postLine,postCard] as [UIView] {v.isHidden=true;contentView.addSubview(v)}
         contentView.addSubview(bubble);contentView.addSubview(dayLabel);bubble.layer.insertSublayer(tail,at:0);bubble.layer.insertSublayer(outgoingGradient,above:tail);outgoingGradient.mask=gradientMask;plate.isHidden=true;bubble.layer.insertSublayer(plate,at:0);bubble.clipsToBounds=false
         bubble.addSubview(imageBox);bubble.addSubview(quoteBox);bubble.addSubview(fwdSign);bubble.addSubview(fwdWord);fwdWord.font=NativeBubbleLayout.fwdFont;fwdWord.lineBreakMode = .byTruncatingTail;fwdSign.contentMode = .center;fwdSign.image=UIImage(systemName:"arrowshape.turn.up.right.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:10.5,weight:.regular));quoteBox.addSubview(quoteRail);quoteBox.addSubview(quoteThumbnail);quoteBox.addSubview(quoteName);quoteBox.addSubview(quoteLabel);bubble.addSubview(bodyLabel);bubble.addSubview(voice);bubble.addSubview(card);bubble.addSubview(paper);bubble.addSubview(metaPill);bubble.addSubview(timeLabel);bubble.addSubview(tick);bubble.addSubview(chip)
         bubble.backgroundColor = .clear
@@ -1438,9 +1457,9 @@ private final class NativeBubbleCell:UITableViewCell {
     func drift(_ y:CGFloat){
         let t=y==0 ? CGAffineTransform.identity:CGAffineTransform(translationX:0,y:y)
         if bubble.superview === contentView {bubble.transform=t}
-        dayLabel.transform=t
+        dayLabel.transform=t;postLine.transform=t;postCard.transform=t
     }
-    override func prepareForReuse(){super.prepareForReuse();item=nil;ready=nil;showWait(false);imageBox.layer.removeAnimation(forKey:"come");contentView.layer.removeAllAnimations();contentView.transform = .identity;dayLabel.transform = .identity;bubble.layer.removeAllAnimations();stopWash();restoreBubble()}
+    override func prepareForReuse(){super.prepareForReuse();item=nil;ready=nil;showWait(false);imageBox.layer.removeAnimation(forKey:"come");contentView.layer.removeAllAnimations();contentView.transform = .identity;dayLabel.transform = .identity;postLine.transform = .identity;postCard.transform = .identity;bubble.layer.removeAllAnimations();stopWash();restoreBubble()}
     func configure(_ m:NativeMessage,day:Bool,start:Bool,end:Bool,inColor:UIColor,outColor:UIColor,ink:UIColor,accent:UIColor,outgoingMeta:UIColor,dark:Bool,wash:[CGColor]=[],animatedRead:Bool=false) {
         let same=item?.index==m.index
         item=m;showDay=day;runStart=start;runEnd=end
@@ -1467,6 +1486,9 @@ private final class NativeBubbleCell:UITableViewCell {
         for v in [fwdSign,fwdWord] as [UIView] {v.isHidden=m.fwd.isEmpty};if !m.fwd.isEmpty {fwdWord.text=m.fwd;fwdWord.textColor=stableInk.withAlphaComponent(0.62);fwdSign.tintColor=stableInk.withAlphaComponent(0.62)}
         timeLabel.text=m.time;timeLabel.textColor=clear
         dayLabel.text=m.day;dayLabel.isHidden = !day;dayLabel.backgroundColor=NativeBubbleCell.dayTint ?? nativePill(dark)
+        postLine.isHidden=m.post.isEmpty;postCard.isHidden=m.post.isEmpty || m.quoteImage.isEmpty && m.postText.isEmpty
+        if !m.post.isEmpty {postLine.text=m.post;postLine.backgroundColor=NativeBubbleCell.dayTint ?? nativePill(dark);postCard.image=NativePhotoCache.image(m.quoteImage);postCard.backgroundColor=m.quoteImage.isEmpty ? nativeColor("#262C36",.darkGray):UIColor(white:0.5,alpha:0.3);postWords.text=m.quoteImage.isEmpty ? m.postText:""}
+        else {postCard.image=nil}
         let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
@@ -1491,6 +1513,8 @@ private final class NativeBubbleCell:UITableViewCell {
         if let ready=ready,abs(ready.0-contentView.bounds.width)<0.5 {l=ready.1}
         else {l=NativeBubbleLayout.calculate(m,width:contentView.bounds.width,showDay:showDay,start:runStart)}
         dayLabel.bounds=CGRect(origin:.zero,size:l.date.size);dayLabel.center=CGPoint(x:l.date.midX,y:l.date.midY)
+        for (v,r) in [(postLine,l.post),(postCard,l.postCard)] as [(UIView,CGRect)] {v.bounds=CGRect(origin:.zero,size:r.size);v.center=CGPoint(x:r.midX,y:r.midY)}
+        postWords.frame=CGRect(x:14,y:12,width:max(0,l.postCard.width-28),height:max(0,l.postCard.height-38))
         // A live bubble may be temporarily hosted above the table during its send transition.
         // Leave its already-laid-out geometry alone until it returns to this cell.
         guard bubble.superview === contentView else{return}
@@ -4024,7 +4048,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         placeholder.text=data["placeholder"] as? String ?? "Message"
         if !hasApplied && !turned {input.text=data["draft"] as? String ?? "";refreshSend()}
         let next=rawRows.map(NativeMessage.init)
-        let key=wallpaperKey + "|" + next.map{"\($0.index)|\($0.text)|\($0.time)|\($0.date)|\($0.read)|\($0.photo)|\($0.quote)|\($0.quoteImage)|\($0.voice)|\($0.wave)|\($0.fresh)|\($0.call)|\($0.callSub)|\($0.file)|\($0.fileKey)|\($0.fileSub)|\($0.fileSt)|\($0.re.joined())|\($0.reMine)|\($0.can)|\($0.fwd)"}.joined(separator:"\u{1F}")
+        let key=wallpaperKey + "|" + next.map{"\($0.index)|\($0.text)|\($0.time)|\($0.date)|\($0.read)|\($0.photo)|\($0.quote)|\($0.quoteImage)|\($0.voice)|\($0.wave)|\($0.fresh)|\($0.call)|\($0.callSub)|\($0.file)|\($0.fileKey)|\($0.fileSub)|\($0.fileSt)|\($0.re.joined())|\($0.reMine)|\($0.can)|\($0.fwd)|\($0.post)|\($0.postText)"}.joined(separator:"\u{1F}")
         if key != lastRowsKey || !hasApplied || themeChanged {
             let previousRows=rows
             let old=rows.count, wasFollowing=part==2 && (bottomPinned || isNearBottom() || !hasApplied)
@@ -4040,7 +4064,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             func runEnd(_ i:Int)->Bool {i+1==next.count || next[i+1].mine != next[i].mine || next[i+1].parted(from:next[i])}
             if prefixStable {if old>0 {stableRunEnds[old-1]=runEnd(old-1)};for i in old..<next.count {stableRunEnds.append(runEnd(i))}}
             else {stableRunEnds=next.indices.map{runEnd($0)}}
-            if !prefixStable || !zip(previousRows,next).allSatisfy({$0.0.text == $0.1.text && $0.0.photo == $0.1.photo && $0.0.quote == $0.1.quote && $0.0.fwd == $0.1.fwd && $0.0.quoteImage == $0.1.quoteImage && $0.0.date == $0.1.date && $0.0.time == $0.1.time}) {layoutCache.removeAll(keepingCapacity:true)}
+            if !prefixStable || !zip(previousRows,next).allSatisfy({$0.0.text == $0.1.text && $0.0.photo == $0.1.photo && $0.0.quote == $0.1.quote && $0.0.fwd == $0.1.fwd && $0.0.quoteImage == $0.1.quoteImage && $0.0.post == $0.1.post && $0.0.postText == $0.1.postText && $0.0.date == $0.1.date && $0.0.time == $0.1.time}) {layoutCache.removeAll(keepingCapacity:true)}
             let signed=prefixStable ? previousRows.indices.filter{next.indices.contains($0) && previousRows[$0].re != next[$0].re}:[];for i in signed {layoutCache[i]=nil}
             let source=sendSource
             let outgoingAppend=hasApplied && !olderCame && next.count == old+1 && next[old].mine && source?.text == next[old].text && zip(previousRows,next).allSatisfy{$0.0.index == $0.1.index && $0.0.text == $0.1.text}
@@ -4247,7 +4271,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
                 })
             } else if hasApplied && !themeChanged && previousRows.count == next.count && zip(previousRows,next).allSatisfy({$0.0.index == $0.1.index && $0.0.text == $0.1.text && $0.0.call == $0.1.call && $0.0.callSub == $0.1.callSub && ($0.0.photo == $0.1.photo || $0.0.photo.hasPrefix("wait:") && NativePhotoCache.size($0.0.photo) == NativePhotoCache.size($0.1.photo)) && $0.0.quote.isEmpty == $0.1.quote.isEmpty && $0.0.date == $0.1.date}) {
                 rows=next;lastRowsKey=key
-                for p in table.indexPathsForVisibleRows ?? [] where previousRows.indices.contains(p.row) && next.indices.contains(p.row) {let a=previousRows[p.row],b=next[p.row];if a.read != b.read || a.photo != b.photo || a.voice != b.voice || a.wave != b.wave || a.fresh != b.fresh || a.quote != b.quote || a.quoteImage != b.quoteImage || a.time != b.time || a.author != b.author || a.re != b.re {if let cell=table.cellForRow(at:p) as? NativeBubbleCell {configureCell(cell,p.row,animatedRead:true)}}}
+                for p in table.indexPathsForVisibleRows ?? [] where previousRows.indices.contains(p.row) && next.indices.contains(p.row) {let a=previousRows[p.row],b=next[p.row];if a.read != b.read || a.photo != b.photo || a.voice != b.voice || a.wave != b.wave || a.fresh != b.fresh || a.quote != b.quote || a.quoteImage != b.quoteImage || a.post != b.post || a.time != b.time || a.author != b.author || a.re != b.re {if let cell=table.cellForRow(at:p) as? NativeBubbleCell {configureCell(cell,p.row,animatedRead:true)}}}
                 if signed.contains(where:{previousRows[$0].re.isEmpty != next[$0].re.isEmpty}) {
                     stopIncomingFollow();calmJelly()
                     var far:CGFloat=0;if let first=table.indexPathsForVisibleRows?.first?.row {for i in signed where i<first {if next[i].re.isEmpty {far -= NativeBubbleLayout.chipRoom} else if previousRows[i].re.isEmpty {far += NativeBubbleLayout.chipRoom}}}
@@ -5889,7 +5913,7 @@ final class Tones:NSObject,AVAudioPlayerDelegate {
 
 /// The phone's own signs for the page of moments, as pictures the page can colour itself.
 enum PageSigns {
-    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("reply","arrowshape.turn.up.left")].compactMap {k,n in
+    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left")].compactMap {k,n in
         let c=UIImage.SymbolConfiguration(pointSize:26,weight:["arrow.up","arrow.right","checkmark","xmark","chevron.down"].contains(n) ? .semibold : .regular)
         guard let i=UIImage(systemName:n,withConfiguration:c)?.withTintColor(.black,renderingMode:.alwaysOriginal) else {return nil}
         let f=UIGraphicsImageRendererFormat();f.scale=3;f.opaque=false

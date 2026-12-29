@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="492" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="493" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -141,6 +141,24 @@ extension InTouchViewController {
             press("nothing",38,0.5)
             step("C rtl",1.6){js("{const q=specOf('looks');post({type:'sysBars',screen:'looks',depth:1,rtl:true,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
             press("rtl back",364);tell("end")
+            return
+        }
+        if Look.part=="493" {
+            // What the page cannot show here: the signs and faces of the phone, a film of a drawing, and an answer to a moment in the chat.
+            step("T start",2.4){js("look('dark');screenName='list';publish();look('sys','messages')")}
+            func keep492(_ n:String,_ v:UIView?=nil){
+                guard let v=v ?? self.cameraKeys else{return};let f=UIGraphicsImageRendererFormat();f.opaque=false;f.scale=3
+                let i=UIGraphicsImageRenderer(bounds:v.bounds,format:f).image{_ in v.drawHierarchy(in:v.bounds,afterScreenUpdates:true)}
+                try? i.pngData()?.write(to:FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("k492-\(n).png"))
+            }
+            func whole492(_ n:String){step("T shot "+n,0.3){keep492("all-"+n,self.view.window)}}
+            for g in ["000","fff"] {step("T faces \(g)",1){js("(()=>{const d=document.getElementById('sys');d.innerHTML='';d.style.background='#\(g)';const x=document.createElement('div');x.style.cssText='position:absolute;left:20px;top:300px;display:grid;grid-template-columns:repeat(4,90px);z-index:9';for(const e of ['❤️','👍','🔥','😂','😍','😮','😢'])x.innerHTML+='<span style=\"width:90px;height:90px;font:60px/90px -apple-system;text-align:center\">'+e+'</span>';d.append(x)})()")};whole492("faces-\(g)")}
+            step("T film of a drawing",3){js("(()=>{const o=window.rec493=[];try{const c=document.createElement('canvas');c.width=720;c.height=1280;const x=c.getContext('2d');let n=0;const go=()=>{x.fillStyle='hsl('+(n++*4)+' 70% 50%)';x.fillRect(0,0,720,1280);if(n<150)requestAnimationFrame(go)};go();const s=c.captureStream(30);const a=new AudioContext(),d=a.createMediaStreamDestination(),q=a.createOscillator();q.connect(d);q.start();s.addTrack(d.stream.getAudioTracks()[0]);const t=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));o.push(t);const r=new MediaRecorder(s,{mimeType:t,videoBitsPerSecond:3500000});let z=0;r.ondataavailable=e=>z+=e.data.size;r.onerror=e=>o.push('error');r.onstop=()=>o.push('size '+z+' frames '+n);r.start(250);setTimeout(()=>r.stop(),1800)}catch(e){o.push(String(e))}})()")}
+            step("T film told",0.4){self.web.evaluateJavaScript("(window.rec493||[]).join(',')"){v,_ in Look.notes += "FILM 493 \(v ?? "-")\n"}}
+            step("T signs",0.2){for (k,u) in PageSigns.all {if let d=Data(base64Encoded:u.components(separatedBy:",")[1]) {try? d.write(to:FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("k492-sf-\(k).png"))}}}
+            func shot493(_ n:String,_ mode:String){step("T chat \(n)",3.2){js("screenName='chat';document.getElementById('sys')?.remove();post({type:'theme',dark:\(mode=="dark")});look('\(mode)');look('days');{const pic=(a,b)=>{const k=document.createElement('canvas');k.width=264;k.height=422;const x=k.getContext('2d'),g=x.createLinearGradient(0,0,0,422);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,264,422);x.fillStyle='#fffb';x.beginPath();x.arc(150,120,36,0,7);x.fill();x.fillStyle='#2b3a55';x.beginPath();x.moveTo(0,422);x.lineTo(0,300);x.lineTo(90,220);x.lineTo(170,310);x.lineTo(264,240);x.lineTo(264,422);x.fill();return k.toDataURL('image/jpeg',.8)};rows.length=0;add('Как дела?',false,{});add('Ого, где это?',false,{post:'Ответил(а) на вашу публикацию',postText:'',quoteImage:pic('#f3a177','#c9566b')});add('Красиво!',true,{read:true,post:'Вы ответили на публикацию',postText:'',quoteImage:pic('#8fc6f0','#4b7fc0')});add('Спасибо, приезжай в гости летом, покажу все места',true,{read:true,post:'Вы ответили на реакцию ❤️',postText:'Привет всем, кто сегодня гулять?'});add('Это старое',false,{post:'Ответил(а) на вашу публикацию',postText:''});publish()}")};whole492("post-\(n)")}
+            shot493("dark","dark");shot493("light","light")
+            step("T hold post",2){self.nativeChat?.lookHoldLast()};whole492("post-hold");step("T let go",1){self.nativeChat?.lookLetGo()}
             return
         }
         if Look.part=="492" {
