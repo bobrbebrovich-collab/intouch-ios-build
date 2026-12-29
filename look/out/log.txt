@@ -3,13 +3,27 @@
 Device already booted, nothing to do.
 
 Recording started
-10:26:21
-com.intouch.look: 23722
-C ask: 9.45 s, main thread 0.13 s
-C told: 1.07 s, main thread 0.02 s
-end: 0.41 s, main thread 0.00 s
+10:47:29
+com.intouch.look: 22696
+Dropping video frame because pixel transfer failed: -12905C ask: 3.18 s, main thread 0.14 s
+ASKED 1
+CAMERA 1 {"secure":true,"md":"object","rec":"function","types":[true,true,true],"at":"file:","step":"video","audio0":1,"sound":7196,"got":17} 
+C told 1: 4.20 s, main thread 0.06 s
+ASKED 2
+CAMERA 2 {"secure":true,"md":"object","rec":"function","types":[true,true,true],"at":"file:","step":"video","audio0":1,"sound":7196,"got":17,"play":447,"set":{"aspectRatio":1.7777777777777777,"backgroundBlur":true,"deviceId":"73FC050FA38E2D9D6D3B32A7B4119E6CBE911D5C","facingMode":"environment","frameRate":15,"groupId":"ABA82801C5CB0C3AF196FE62CCA3EAA98DA2C532","height":1080,"powerEfficient":true,"torch":false,"whiteBalanceMode":"none","width":1920,"zoom":1},"cap":{"aspectRatio":{"max":3840,"min":0.000462962962962963},"backgroundBlur":[true],"deviceId":"73FC050FA38E2D9D6D3B32A7B4119E6CBE911D5C","facingMode":["environment"],"focusDistance":{"min":0.2},"frameRate":{"max":120,"min":1},"groupId":"ABA82801C5CB0C3AF196FE62CCA3EAA98DA2C532","height":{"max":2160,"min":1},"powerEfficient":[false,true],"torch":true,"whiteBalanceMode":["manual","single-shot","continuous"],"width":{"max":3840,"min":1},"zoom":{"max":4,"min":1}},"audio":1,"size":446730,"mime":"video/mp4; codecs=avc1.42000a,mp4a.40.2","again":[1920,1080,2.5295238095238095]} 
+C told 2: 4.19 s, main thread 0.01 s
+ASKED 3
+CAMERA 3 {"secure":true,"md":"object","rec":"function","types":[true,true,true],"at":"file:","step":"video","audio0":1,"sound":7196,"got":17,"play":447,"set":{"aspectRatio":1.7777777777777777,"backgroundBlur":true,"deviceId":"73FC050FA38E2D9D6D3B32A7B4119E6CBE911D5C","facingMode":"environment","frameRate":15,"groupId":"ABA82801C5CB0C3AF196FE62CCA3EAA98DA2C532","height":1080,"powerEfficient":true,"torch":false,"whiteBalanceMode":"none","width":1920,"zoom":1},"cap":{"aspectRatio":{"max":3840,"min":0.000462962962962963},"backgroundBlur":[true],"deviceId":"73FC050FA38E2D9D6D3B32A7B4119E6CBE911D5C","facingMode":["environment"],"focusDistance":{"min":0.2},"frameRate":{"max":120,"min":1},"groupId":"ABA82801C5CB0C3AF196FE62CCA3EAA98DA2C532","height":{"max":2160,"min":1},"powerEfficient":[false,true],"torch":true,"whiteBalanceMode":["manual","single-shot","continuous"],"width":{"max":3840,"min":1},"zoom":{"max":4,"min":1}},"audio":1,"size":446730,"mime":"video/mp4; codecs=avc1.42000a,mp4a.40.2","again":[1920,1080,2.5295238095238095]} 
+C told 3: 4.18 s, main thread 0.01 s
+ASKED 4
+CAMERA 4 {"secure":true,"md":"object","rec":"function","types":[true,true,true],"at":"file:","step":"video","audio0":1,"sound":7196,"got":17,"play":447,"set":{"aspectRatio":1.7777777777777777,"backgroundBlur":true,"deviceId":"73FC050FA38E2D9D6D3B32A7B4119E6CBE911D5C","facingMode":"environment","frameRate":15,"groupId":"ABA82801C5CB0C3AF196FE62CCA3EAA98DA2C532","height":1080,"powerEfficient":true,"torch":false,"whiteBalanceMode":"none","width":1920,"zoom":1},"cap":{"aspectRatio":{"max":3840,"min":0.000462962962962963},"backgroundBlur":[true],"deviceId":"73FC050FA38E2D9D6D3B32A7B4119E6CBE911D5C","facingMode":["environment"],"focusDistance":{"min":0.2},"frameRate":{"max":120,"min":1},"groupId":"ABA82801C5CB0C3AF196FE62CCA3EAA98DA2C532","height":{"max":2160,"min":1},"powerEfficient":[false,true],"torch":true,"whiteBalanceMode":["manual","single-shot","continuous"],"width":{"max":3840,"min":1},"zoom":{"max":4,"min":1}},"audio":1,"size":446730,"mime":"video/mp4; codecs=avc1.42000a,mp4a.40.2","again":[1920,1080,2.5295238095238095]} 
+C told 4: 4.20 s, main thread 0.01 s
+ASKED 5
+CAMERA 5 {"secure":true,"md":"object","rec":"function","types":[true,true,true],"at":"file:","step":"video","audio0":1,"sound":7196,"got":17,"play":447,"set":{"aspectRatio":1.7777777777777777,"backgroundBlur":true,"deviceId":"73FC050FA38E2D9D6D3B32A7B4119E6CBE911D5C","facingMode":"environment","frameRate":15,"groupId":"ABA82801C5CB0C3AF196FE62CCA3EAA98DA2C532","height":1080,"powerEfficient":true,"torch":false,"whiteBalanceMode":"none","width":1920,"zoom":1},"cap":{"aspectRatio":{"max":3840,"min":0.000462962962962963},"backgroundBlur":[true],"deviceId":"73FC050FA38E2D9D6D3B32A7B4119E6CBE911D5C","facingMode":["environment"],"focusDistance":{"min":0.2},"frameRate":{"max":120,"min":1},"groupId":"ABA82801C5CB0C3AF196FE62CCA3EAA98DA2C532","height":{"max":2160,"min":1},"powerEfficient":[false,true],"torch":true,"whiteBalanceMode":["manual","single-shot","continuous"],"width":{"max":3840,"min":1},"zoom":{"max":4,"min":1}},"audio":1,"size":446730,"mime":"video/mp4; codecs=avc1.42000a,mp4a.40.2","again":[1920,1080,2.5295238095238095]} 
+C told 5: 4.18 s, main thread 0.01 s
+end: 0.42 s, main thread 0.00 s
 DONE
-23722	0	UIKitApplication:com.intouch.look[9da2][rb-legacy]
+22696	0	UIKitApplication:com.intouch.look[9ecc][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -17,10 +31,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 2152
-drwxr-xr-x  6 runner  staff     192 Dec 29 10:28 .
-drwxr-xr-x  9 runner  staff     288 Dec 29 10:13 ..
--rw-r--r--  1 runner  staff    9864 Dec 29 10:13 devices.txt
--rw-r--r--  1 runner  staff  934707 Dec 29 10:28 final.mov
--rw-r--r--@ 1 runner  staff  146282 Dec 29 10:28 final.png
--rw-r--r--  1 runner  staff     526 Dec 29 10:28 log.txt
+total 2256
+drwxr-xr-x  6 runner  staff     192 Dec 29 10:49 .
+drwxr-xr-x  9 runner  staff     288 Dec 29 10:32 ..
+-rw-r--r--  1 runner  staff    9864 Dec 29 10:32 devices.txt
+-rw-r--r--  1 runner  staff  983887 Dec 29 10:49 final.mov
+-rw-r--r--@ 1 runner  staff  146358 Dec 29 10:49 final.png
+-rw-r--r--  1 runner  staff    5085 Dec 29 10:49 log.txt
