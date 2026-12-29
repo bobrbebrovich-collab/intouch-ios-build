@@ -90,7 +90,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
           sync();
         })();
         """
-        config.userContentController.addUserScript(WKUserScript(source:"window.itMelt472=true;window.itPals483=true;window.itView487=true;window.itCam490=true;window.itCam493=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        config.userContentController.addUserScript(WKUserScript(source:"window.itMelt472=true;window.itPals483=true;window.itView487=true;window.itCam490=true;window.itCam493=true;window.itShare494=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         config.userContentController.addUserScript(WKUserScript(source:"window.itSF492={"+PageSigns.all.map {"'\($0)':'\($1)'"}.joined(separator:",")+"}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         let plate=UISwitch().frame.size
         config.userContentController.addUserScript(WKUserScript(source:"window.itTone478=true;window.itPads478={w:\(plate.width),h:\(plate.height)}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
@@ -408,6 +408,16 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         if body["type"] as? String == "pickWall" { pickWall(); return }
         if body["type"] as? String == "contacts" { phonebook(ask:body["ask"] as? Bool == true); return }
         if body["type"] as? String == "appSettings" { if let url=URL(string:UIApplication.openSettingsURLString) {UIApplication.shared.open(url)}; return }
+        if body["type"] as? String == "shareFile" {
+            // A film, a voice or the card of a post, lent to another app as a file.
+            guard presentedViewController == nil,let raw=body["data"] as? String,let cut=raw.firstIndex(of:","),let data=Data(base64Encoded:String(raw[raw.index(after:cut)...])) else{return}
+            let name=(body["name"] as? String ?? "InTouch.jpg").replacingOccurrences(of:"/",with:"_"),home=FileManager.default.temporaryDirectory.appendingPathComponent("share-"+UUID().uuidString,isDirectory:true),file=home.appendingPathComponent(name)
+            do {try FileManager.default.createDirectory(at:home,withIntermediateDirectories:true);try data.write(to:file)} catch {return}
+            let sheet=UIActivityViewController(activityItems:[file],applicationActivities:nil)
+            sheet.completionWithItemsHandler={_,_,_,_ in try? FileManager.default.removeItem(at:home)}
+            sheet.popoverPresentationController?.sourceView=view;sheet.popoverPresentationController?.sourceRect=CGRect(x:view.bounds.midX,y:view.bounds.midY,width:1,height:1)
+            present(sheet,animated:true);return
+        }
         if body["type"] as? String == "share", let text=body["text"] as? String, presentedViewController == nil {
             let sheet=UIActivityViewController(activityItems:[text],applicationActivities:nil)
             sheet.popoverPresentationController?.sourceView=view;sheet.popoverPresentationController?.sourceRect=CGRect(x:view.bounds.midX,y:view.bounds.midY,width:1,height:1)
@@ -1050,13 +1060,13 @@ private struct NativeMessage {
     let voice:String,wave:String,secs:Double,call:String,callSub:String,callMiss:Bool
     let file:String,fileKey:String,fileSub:String,fileSt:String,fileP:Double
     let mine:Bool,read:Bool,quoteOwn:Bool,fresh:Bool
-    let re:[String],reMine:String,can:Bool,to:String,fwd:String
+    let re:[String],reMine:String,can:Bool,to:String,fwd:String,pub:Bool
     let when:String,ext:String,tone:String,clip:String,links:[[String]]
     // An answer to a moment of the feed: the line above it and the words of a moment without a picture.
     let post:String,postText:String
     func parted(from before:NativeMessage)->Bool {date != before.date}
     init(_ d:[String:Any]) {
-        re=d["re"] as? [String] ?? [];reMine=d["reMine"] as? String ?? "";can=d["can"] as? Bool ?? false;to=d["to"] as? String ?? "";fwd=d["fwd"] as? String ?? ""
+        re=d["re"] as? [String] ?? [];reMine=d["reMine"] as? String ?? "";can=d["can"] as? Bool ?? false;to=d["to"] as? String ?? "";fwd=d["fwd"] as? String ?? "";pub=(d["pub"] as? NSNumber)?.boolValue ?? false
         post=d["post"] as? String ?? "";postText=d["postText"] as? String ?? ""
         when=d["when"] as? String ?? "";ext=d["ext"] as? String ?? "";tone=d["tone"] as? String ?? "";clip=d["clip"] as? String ?? "";links=(d["links"] as? [[String]] ?? []).filter{$0.count==6}
         key=d["key"] as? String ?? "";file=d["file"] as? String ?? "";fileKey=d["fileKey"] as? String ?? "";fileSub=d["fileSub"] as? String ?? "";fileSt=d["fileSt"] as? String ?? "";fileP=(d["fileP"] as? NSNumber)?.doubleValue ?? 0
@@ -1135,8 +1145,9 @@ private struct NativeBubbleLayout {
             // The whole picture is shown: a tall one gets narrower instead of losing its top and bottom.
             let limit=min(maxBubble,min(242,w*0.67)),iw=max(1,img.width),ih=max(1,img.height)
             let k=min(limit/iw,max(340/ih,min(460/ih,80/iw)))
-            let pw=max(1,(iw*k).rounded()),ph=max(1,(ih*k).rounded())
             let edge:CGFloat=2
+            // A forwarded post is a card: its picture goes from edge to edge.
+            let pw=m.pub ? limit-edge*2:max(1,(iw*k).rounded()),ph=m.pub ? min(pw*1.3,pw*ih/iw).rounded():max(1,(ih*k).rounded())
             bw=max(pw+edge*2,timeW+26)
             if quoteH>0 {bw=max(bw,min(limit,least))}
             if !value.isEmpty {bw=max(bw,min(limit,max(textNatural,timeW)+20))}
@@ -4740,7 +4751,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private func makeReplyGhost(frame:CGRect)->UIView {
         let ghost=UIView(frame:frame);ghost.backgroundColor=field.backgroundColor;ghost.layer.cornerRadius=20;ghost.layer.borderWidth=replyBar.layer.borderWidth;ghost.layer.borderColor=replyBar.layer.borderColor;ghost.clipsToBounds=true
         let rail=UIView(frame:CGRect(x:0,y:0,width:6,height:frame.height));rail.tag=901;rail.backgroundColor=replyRail.backgroundColor;ghost.addSubview(rail)
-        for (i,label) in [replyTitle,replyText].enumerated() {let copy=UILabel(frame:label.frame);copy.tag=902+i;copy.text=label.text;copy.font=label.font;copy.textColor=label.textColor;copy.lineBreakMode=label.lineBreakMode;ghost.addSubview(copy)}
+        for (i,label) in [replyTitle,replyText].enumerated() {let copy=UILabel(frame:label.frame);copy.tag=902+i;copy.font=label.font;copy.textColor=label.textColor;copy.attributedText=label.attributedText;copy.lineBreakMode=label.lineBreakMode;ghost.addSubview(copy)}
         return ghost
     }
     private func clearFlyingRow(growing:Bool=false){
@@ -5247,6 +5258,9 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         let key="\(data["id"] ?? "")|\(n)";guard key != answerKey else{return}
         answerKey=key;replying=true;answerPost=a["post"] as? String ?? "";answerWords=a["postText"] as? String ?? ""
         replyTitle.text=a["name"] as? String ?? "";replyText.text=(a["text"] as? String ?? "").trimmingCharacters(in:.whitespaces)
+        if !answerPost.isEmpty,let sign=UIImage(systemName:"arrowshape.turn.up.left.circle",withConfiguration:UIImage.SymbolConfiguration(pointSize:14.5,weight:.regular))?.withRenderingMode(.alwaysTemplate) {
+            let line=NSMutableAttributedString(attachment:NSTextAttachment(image:sign));line.append(NSAttributedString(string:" "+(replyText.text ?? "")));line.addAttributes([.font:replyText.font as Any,.foregroundColor:replyText.textColor as Any],range:NSRange(location:0,length:line.length));replyText.attributedText=line
+        }
         exactReplyQuote="";exactReplyImage=NativePhotoCache.keep(a["image"] as? String ?? "");replyThumbnail.image=NativePhotoCache.image(exactReplyImage);replyThumbnail.isHidden=replyThumbnail.image==nil
         UIView.performWithoutAnimation {self.replyBar.layoutIfNeeded()}
         replyHeight.constant=45;replyTop.constant=4;view.setNeedsLayout()
@@ -5932,7 +5946,7 @@ final class Tones:NSObject,AVAudioPlayerDelegate {
 
 /// The phone's own signs for the page of moments, as pictures the page can colour itself.
 enum PageSigns {
-    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right")].compactMap {k,n in
+    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right"),("dots","ellipsis"),("note","music.note"),("fwd","arrowshape.turn.up.right"),("share","square.and.arrow.up"),("hide","eye.slash"),("flag","exclamationmark.bubble"),("plus","plus"),("folder","folder")].compactMap {k,n in
         let c=UIImage.SymbolConfiguration(pointSize:26,weight:["arrow.up","arrow.right","checkmark","xmark","chevron.down"].contains(n) ? .semibold : .regular)
         guard let i=UIImage(systemName:n,withConfiguration:c)?.withTintColor(.black,renderingMode:.alwaysOriginal) else {return nil}
         let f=UIGraphicsImageRendererFormat();f.scale=3;f.opaque=false
