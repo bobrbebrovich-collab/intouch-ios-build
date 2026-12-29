@@ -3,69 +3,87 @@
 Device already booted, nothing to do.
 
 Recording started
-16:27:15
-com.intouch.look: 36489
-T start: 2.79 s, main thread 1.16 s
-T faces 000: 1.06 s, main thread 0.20 s
-T shot faces-000: 3.99 s, main thread 1.83 s
-T faces fff: 1.05 s, main thread 0.16 s
-T shot faces-fff: 1.43 s, main thread 0.51 s
-T film of a drawing: 3.15 s, main thread 0.14 s
+19:07:51
+com.intouch.look: 23916
+T start: 2.73 s, main thread 0.97 s
+T faces 000: 1.05 s, main thread 0.10 s
+T shot faces-000: 3.90 s, main thread 1.31 s
+T faces fff: 1.02 s, main thread 0.06 s
+T shot faces-fff: 1.20 s, main thread 0.36 s
+T film of a drawing: 3.15 s, main thread 0.11 s
 FILM 493 video/mp4;codecs=avc1.42E01E,mp4a.40.2
-T film told: 0.43 s, main thread 0.03 s
+T film told: 0.42 s, main thread 0.02 s
 T signs: 0.26 s, main thread 0.05 s
-T bars: 0.42 s, main thread 0.02 s
-T bars more: 0.42 s, main thread 0.01 s
-T bar camera 000: 1.45 s, main thread 0.26 s
-T shot bar-camera-000: 0.98 s, main thread 0.41 s
-T bar camera fff: 1.46 s, main thread 0.06 s
-T shot bar-camera-fff: 1.06 s, main thread 0.43 s
-T bar feed 000: 1.47 s, main thread 0.26 s
-T shot bar-feed-000: 1.08 s, main thread 0.42 s
-T bar feed fff: 1.45 s, main thread 0.12 s
-T shot bar-feed-fff: 1.06 s, main thread 0.45 s
-T bar activity 000: 1.46 s, main thread 0.18 s
-T shot bar-activity-000: 1.02 s, main thread 0.40 s
-T bar activity fff: 1.46 s, main thread 0.04 s
-T shot bar-activity-fff: 0.98 s, main thread 0.44 s
-T bar target 000: 1.46 s, main thread 0.05 s
-T shot bar-target-000: 0.97 s, main thread 0.41 s
-T bar target fff: 1.46 s, main thread 0.03 s
-T shot bar-target-fff: 1.07 s, main thread 0.48 s
-T chat dark: 3.35 s, main thread 1.55 s
-T shot post-dark: 1.27 s, main thread 0.50 s
-T chat light: 3.37 s, main thread 0.94 s
-T shot post-light: 1.06 s, main thread 0.49 s
-T posts dark: 3.35 s, main thread 1.05 s
-T shot sent-dark: 1.25 s, main thread 0.47 s
-T posts up dark: 1.08 s, main thread 0.08 s
-T shot sentup-dark: 1.31 s, main thread 0.48 s
-T posts light: 3.36 s, main thread 1.26 s
-T shot sent-light: 1.45 s, main thread 0.50 s
-T posts up light: 1.10 s, main thread 0.10 s
-T shot sentup-light: 1.15 s, main thread 0.49 s
-T hold post: 2.21 s, main thread 0.20 s
-T shot post-hold: 1.80 s, main thread 0.74 s
-T let go: 1.09 s, main thread 0.08 s
-T away: 1.27 s, main thread 0.47 s
-T answer: 3.32 s, main thread 1.45 s
-T shot answer: 2.72 s, main thread 0.99 s
-T answer goes: 0.87 s, main thread 0.23 s
-T shot answer-goes: 4.75 s, main thread 2.04 s
-T answer went: 1.24 s, main thread 0.06 s
-T shot answer-went: 1.48 s, main thread 0.48 s
-T pals: 1.81 s, main thread 0.41 s
-T shot pals: 1.79 s, main thread 0.54 s
-T pals some: 1.02 s, main thread 0.01 s
-T shot pals-some: 1.28 s, main thread 0.47 s
-T pals away: 1.71 s, main thread 0.53 s
-T lend: 3.15 s, main thread 0.66 s
-SHARE nil
-T lent: 0.33 s, main thread 0.03 s
-T shot lend: 2.71 s, main thread 1.05 s
-T lend away: 2.60 s, main thread 0.80 s
+T bars: 0.58 s, main thread 0.03 s
+T bars more: 0.42 s, main thread 0.00 s
+T bar camera 000: 1.45 s, main thread 0.19 s
+T shot bar-camera-000: 0.75 s, main thread 0.29 s
+T bar camera fff: 1.47 s, main thread 0.04 s
+T shot bar-camera-fff: 0.87 s, main thread 0.38 s
+T bar feed 000: 1.47 s, main thread 0.21 s
+T shot bar-feed-000: 0.93 s, main thread 0.35 s
+T bar feed fff: 1.47 s, main thread 0.05 s
+T shot bar-feed-fff: 0.87 s, main thread 0.33 s
+T bar activity 000: 1.47 s, main thread 0.16 s
+T shot bar-activity-000: 0.86 s, main thread 0.38 s
+T bar activity fff: 1.47 s, main thread 0.01 s
+T shot bar-activity-fff: 0.96 s, main thread 0.36 s
+T bar target 000: 1.45 s, main thread 0.05 s
+T shot bar-target-000: 0.78 s, main thread 0.34 s
+T bar target fff: 1.47 s, main thread 0.02 s
+T shot bar-target-fff: 0.95 s, main thread 0.37 s
+T bar messages 000: 1.47 s, main thread 0.27 s
+T shot bar-messages-000: 1.06 s, main thread 0.33 s
+T bar messages fff: 1.46 s, main thread 0.07 s
+T shot bar-messages-fff: 1.01 s, main thread 0.36 s
+U heap: 0.62 s, main thread 0.01 s
+U bar tales 000: 1.67 s, main thread 0.23 s
+T shot bar7-tales-000: 0.99 s, main thread 0.35 s
+U bar tales fff: 1.68 s, main thread 0.14 s
+T shot bar7-tales-fff: 0.93 s, main thread 0.35 s
+U bar messages fff: 1.66 s, main thread 0.03 s
+T shot bar7-messages-fff: 0.99 s, main thread 0.38 s
+U bar messages 000: 1.67 s, main thread 0.09 s
+T shot bar7-messages-000: 0.82 s, main thread 0.33 s
+U bar again: 1.23 s, main thread 0.03 s
+U press heap: 0.87 s, main thread 0.03 s
+UNROLLED 1
+U told: 0.42 s, main thread 0.00 s
+U chat dark: 3.36 s, main thread 1.61 s
+T shot said-dark: 1.52 s, main thread 0.50 s
+U chat light: 3.34 s, main thread 0.87 s
+T shot said-light: 0.92 s, main thread 0.36 s
+SAID 3.0 24044
+U open: 1.69 s, main thread 0.19 s
+T shot said-open: 1.13 s, main thread 0.40 s
+U later: 1.25 s, main thread 0.04 s
+T shot said-later: 0.98 s, main thread 0.31 s
+U end: 1.57 s, main thread 0.00 s
+T shot said-end: 1.01 s, main thread 0.33 s
+KEY back UIButton
+U shut: 0.86 s, main thread 0.11 s
+T shot said-shut: 1.16 s, main thread 0.39 s
+U edit: 2.14 s, main thread 0.46 s
+T shot edit-on: 0.82 s, main thread 0.37 s
+U edit back: 2.71 s, main thread 0.26 s
+T shot edit-sent: 1.05 s, main thread 0.45 s
+EDIT true|Привет|Alex
+U edit told: 0.42 s, main thread 0.00 s
+U shield: 1.14 s, main thread 0.48 s
+U shielded: 0.87 s, main thread 0.04 s
+T shot shield: 1.31 s, main thread 0.47 s
+U shield off: 0.82 s, main thread 0.01 s
+T shot shield-off: 0.99 s, main thread 0.36 s
+TONE out 2.6
+TONE ring 3.2
+TONE link 1.5
+TONE live 0.8
+TONE end 1.0
+TONE busy 2.0
+TONE in 3.6
+U call: 0.48 s, main thread 0.07 s
 DONE
-36489	0	UIKitApplication:com.intouch.look[e3cd][rb-legacy]
+23916	0	UIKitApplication:com.intouch.look[687f][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -73,11 +91,11 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 17384
-drwxr-xr-x   7 runner  staff      224 Dec 29 16:34 .
-drwxr-xr-x   9 runner  staff      288 Dec 29 16:03 ..
--rw-r--r--   1 runner  staff     9864 Dec 29 16:05 devices.txt
--rw-r--r--   1 runner  staff  8517018 Dec 29 16:34 final.mov
--rw-r--r--@  1 runner  staff   362678 Dec 29 16:34 final.png
-drwxr-xr-x  66 runner  staff     2112 Dec 29 16:29 k492
--rw-r--r--   1 runner  staff     2942 Dec 29 16:34 log.txt
+total 6576
+drwxr-xr-x   7 runner  staff      224 Dec 29 19:09 .
+drwxr-xr-x   9 runner  staff      288 Dec 29 18:52 ..
+-rw-r--r--   1 runner  staff     9864 Dec 29 18:52 devices.txt
+-rw-r--r--   1 runner  staff  2959439 Dec 29 19:09 final.mov
+-rw-r--r--@  1 runner  staff   388491 Dec 29 19:09 final.png
+drwxr-xr-x  81 runner  staff     2592 Dec 29 19:09 k492
+-rw-r--r--   1 runner  staff     3476 Dec 29 19:09 log.txt
