@@ -1,0 +1,2 @@
+/tmp/rtc.zip: OK
+/tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
