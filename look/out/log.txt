@@ -1,2 +1,124 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
+Device already booted, nothing to do.
+
+21:10:11
+Recording started
+com.intouch.look: 27701
+T start: 3.20 s, main thread 1.21 s
+T faces 000: 1.06 s, main thread 0.13 s
+T shot faces-000: 4.46 s, main thread 1.44 s
+T faces fff: 1.07 s, main thread 0.15 s
+T shot faces-fff: 1.27 s, main thread 0.52 s
+T film of a drawing: 3.13 s, main thread 0.11 s
+FILM 493 video/mp4;codecs=avc1.42E01E,mp4a.40.2
+T film told: 0.42 s, main thread 0.04 s
+T signs: 0.27 s, main thread 0.06 s
+T bars: 0.42 s, main thread 0.02 s
+T bars more: 0.42 s, main thread 0.03 s
+T bar camera 000: 1.46 s, main thread 0.19 s
+T shot bar-camera-000: 1.12 s, main thread 0.40 s
+T bar camera fff: 1.46 s, main thread 0.06 s
+T shot bar-camera-fff: 1.34 s, main thread 0.51 s
+T bar feed 000: 1.47 s, main thread 0.27 s
+T shot bar-feed-000: 1.04 s, main thread 0.38 s
+T bar feed fff: 1.46 s, main thread 0.05 s
+T shot bar-feed-fff: 0.80 s, main thread 0.34 s
+T bar activity 000: 1.47 s, main thread 0.18 s
+T shot bar-activity-000: 1.27 s, main thread 0.48 s
+T bar activity fff: 1.44 s, main thread 0.02 s
+T shot bar-activity-fff: 0.89 s, main thread 0.35 s
+T bar target 000: 1.45 s, main thread 0.04 s
+T shot bar-target-000: 1.10 s, main thread 0.44 s
+T bar target fff: 1.47 s, main thread 0.02 s
+T shot bar-target-fff: 0.89 s, main thread 0.36 s
+T bar messages 000: 1.47 s, main thread 0.29 s
+T shot bar-messages-000: 1.09 s, main thread 0.37 s
+T bar messages fff: 1.46 s, main thread 0.09 s
+T shot bar-messages-fff: 0.95 s, main thread 0.37 s
+V name: 0.31 s, main thread 0.00 s
+V heap: 0.62 s, main thread 0.01 s
+V bars: 0.63 s, main thread 0.01 s
+V bar messages 000: 3.50 s, main thread 0.42 s
+T shot bar8-messages-000: 1.09 s, main thread 0.44 s
+V bar messages fff: 3.55 s, main thread 0.12 s
+T shot bar8-messages-fff: 0.99 s, main thread 0.44 s
+V bar tales2 000: 3.57 s, main thread 0.15 s
+T shot bar8-tales2-000: 0.87 s, main thread 0.35 s
+V bar tales2 fff: 3.55 s, main thread 0.08 s
+T shot bar8-tales2-fff: 1.19 s, main thread 0.48 s
+V bar low2 000: 3.55 s, main thread 0.28 s
+T shot bar8-low2-000: 0.82 s, main thread 0.31 s
+V bar low2 fff: 3.56 s, main thread 0.07 s
+T shot bar8-low2-fff: 0.84 s, main thread 0.30 s
+V bar low0 000: 3.56 s, main thread 0.09 s
+T shot bar8-low0-000: 0.73 s, main thread 0.28 s
+V bar low0 fff: 3.54 s, main thread 0.07 s
+T shot bar8-low0-fff: 0.82 s, main thread 0.30 s
+V bar done 000: 3.57 s, main thread 0.31 s
+T shot bar8-done-000: 0.93 s, main thread 0.39 s
+V bar done fff: 3.57 s, main thread 0.11 s
+T shot bar8-done-fff: 0.96 s, main thread 0.41 s
+V bar settings 000: 3.57 s, main thread 0.28 s
+T shot bar8-settings-000: 0.93 s, main thread 0.37 s
+V bar settings fff: 3.56 s, main thread 0.09 s
+T shot bar8-settings-fff: 0.97 s, main thread 0.44 s
+V bar editme 000: 3.54 s, main thread 0.28 s
+T shot bar8-editme-000: 0.85 s, main thread 0.37 s
+V bar editme fff: 3.57 s, main thread 0.07 s
+T shot bar8-editme-fff: 0.90 s, main thread 0.40 s
+V bar feed 000: 3.55 s, main thread 0.23 s
+T shot bar8-feed-000: 0.90 s, main thread 0.38 s
+V bar feed fff: 3.57 s, main thread 0.08 s
+T shot bar8-feed-fff: 0.93 s, main thread 0.40 s
+V bar arab 000: 3.56 s, main thread 0.31 s
+T shot bar8-arab-000: 0.91 s, main thread 0.37 s
+V bar arab fff: 3.56 s, main thread 0.10 s
+T shot bar8-arab-fff: 1.01 s, main thread 0.43 s
+V small first: 1.68 s, main thread 0.32 s
+V grows: 0.16 s, main thread 0.10 s
+T shot bar8-grows: 1.29 s, main thread 0.50 s
+V large: 1.06 s, main thread 0.03 s
+V shrinks: 0.15 s, main thread 0.08 s
+T shot bar8-shrinks: 1.33 s, main thread 0.52 s
+V bare: 1.25 s, main thread 0.14 s
+T shot bar8-bare: 0.97 s, main thread 0.35 s
+V bare back: 0.14 s, main thread 0.05 s
+T shot bar8-bare-half: 1.08 s, main thread 0.41 s
+V bare done: 1.04 s, main thread 0.01 s
+T shot bar8-bare-back: 0.96 s, main thread 0.39 s
+V chat dark: 3.35 s, main thread 1.57 s
+T shot tale-dark: 1.68 s, main thread 0.48 s
+V chat light: 3.36 s, main thread 0.90 s
+T shot tale-light: 1.17 s, main thread 0.51 s
+V answer: 3.11 s, main thread 1.31 s
+T shot tale-answer: 2.33 s, main thread 0.59 s
+V answer goes: 0.54 s, main thread 0.18 s
+T shot tale-goes: 1.88 s, main thread 0.70 s
+V answer went: 1.26 s, main thread 0.03 s
+T shot tale-went: 1.29 s, main thread 0.39 s
+V arab dark: 2.69 s, main thread 0.06 s
+T shot arab-dark: 1.55 s, main thread 0.46 s
+V arab light: 2.71 s, main thread 0.48 s
+T shot arab-light: 1.51 s, main thread 0.52 s
+V arab typing: 1.68 s, main thread 0.02 s
+T shot arab-typing: 1.36 s, main thread 0.48 s
+V back: 1.68 s, main thread 0.02 s
+T shot arab-back: 1.36 s, main thread 0.48 s
+DONE
+27701	0	UIKitApplication:com.intouch.look[ff09][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 12336
+drwxr-xr-x    7 runner  staff      224 Dec 29 21:14 .
+drwxr-xr-x    9 runner  staff      288 Dec 29 20:52 ..
+-rw-r--r--    1 runner  staff     9864 Dec 29 20:52 devices.txt
+-rw-r--r--    1 runner  staff  5135292 Dec 29 21:14 final.mov
+-rw-r--r--@   1 runner  staff  1157963 Dec 29 21:14 final.png
+drwxr-xr-x  100 runner  staff     3200 Dec 29 21:13 k492
+-rw-r--r--    1 runner  staff     4922 Dec 29 21:14 log.txt
