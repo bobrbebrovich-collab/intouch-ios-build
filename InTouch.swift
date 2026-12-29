@@ -1606,7 +1606,7 @@ private final class NativePostFace:UIView {
     override init(frame:CGRect){
         super.init(frame:frame);isUserInteractionEnabled=false;layer.cornerRadius=20;layer.cornerCurve = .continuous;clipsToBounds=true
         top.colors=[UIColor(white:0,alpha:0.62).cgColor,UIColor(white:0,alpha:0.3).cgColor,UIColor(white:0,alpha:0).cgColor];top.locations=[0,0.55,1]
-        low.colors=[UIColor(white:0,alpha:0).cgColor,UIColor(white:0,alpha:0.5).cgColor,UIColor(white:0,alpha:0.7).cgColor];low.locations=[0,0.55,1]
+        low.colors=[UIColor(white:0,alpha:0).cgColor,UIColor(white:0,alpha:0.47).cgColor,UIColor(white:0,alpha:0.6).cgColor];low.locations=[0,0.42,1]
         layer.addSublayer(top);layer.addSublayer(low)
         avatar.contentMode = .scaleAspectFill;avatar.clipsToBounds=true;avatar.layer.cornerRadius=14
         letter.font = .systemFont(ofSize:12,weight:.semibold);letter.textColor = .white;letter.textAlignment = .center;avatar.addSubview(letter)
@@ -1635,7 +1635,7 @@ private final class NativePostFace:UIView {
         let bare=high(NSAttributedString(string:t,attributes:ink)),right=t.unicodeScalars.contains{(0x590...0x8ff).contains($0.value)}
         if bare<line*3.5 && !right {
             let gap=NSTextAttachment();gap.image=UIImage();gap.bounds=CGRect(x:0,y:0,width:time,height:1);let s=NSMutableAttributedString(string:t+"\u{200B}",attributes:ink);s.append(NSAttributedString(attachment:gap))
-            let full=high(s);if full>bare+line*0.5 {return (bare,7+line)};return (bare,7)
+            let full=high(s);if full>bare+line*0.5 {return (bare,32)};return (bare,17)
         }
         return (min(line*3+1,bare),32)
     }
