@@ -90,7 +90,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
           sync();
         })();
         """
-        config.userContentController.addUserScript(WKUserScript(source:"window.itMelt472=true;window.itPals483=true;window.itView487=true;window.itCam490=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        config.userContentController.addUserScript(WKUserScript(source:"window.itMelt472=true;window.itPals483=true;window.itView487=true;window.itCam490=true;window.itCam492=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         let plate=UISwitch().frame.size
         config.userContentController.addUserScript(WKUserScript(source:"window.itTone478=true;window.itPads478={w:\(plate.width),h:\(plate.height)}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         if nativeSystemBars {config.userContentController.addUserScript(WKUserScript(source:"window.itSystemBars=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))}
@@ -135,6 +135,8 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             web.topAnchor.constraint(equalTo: view.topAnchor),
             webBottom
         ])
+        let keys=CameraKeys(frame:view.bounds);keys.autoresizingMask=[.flexibleWidth,.flexibleHeight];view.insertSubview(keys,aboveSubview:web);cameraKeys=keys
+        keys.say={[weak self] what,id in self?.web.evaluateJavaScript("window.it492&&it492('\(what)','\(id)');0",completionHandler:nil)}
         if nativeSystemBars {bars=SystemBars(web:web,host:view);bars?.tap={[weak self] what,at in self?.meltAway();self?.web.evaluateJavaScript("window.it461&&it461('\(what)',\(at));0",completionHandler:nil)}}
         removeFormAccessory(in: web)
         let center = NotificationCenter.default
@@ -416,7 +418,9 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             return
         }
         if body["type"] as? String == "sysBars" {bars?.show(body,still:nativeChat != nil || !web.transform.isIdentity || retainedProfileChat != nil);return}
-        if body["type"] as? String == "sysDrag" {bars?.drag(body);return}
+        if body["type"] as? String == "sysDrag" {bars?.drag(body);cameraKeys?.drag(body);return}
+        if body["type"] as? String == "cam492" {cameraKeys?.show(body);return}
+        if body["type"] as? String == "cam492pop" {UIImpactFeedbackGenerator(style:.soft).impactOccurred();return}
         if body["type"] as? String == "sysAsk" {ask(body);return}
         if body["type"] as? String == "tilt" { tilt(body["on"] as? Bool == true); return }
         if body["type"] as? String == "ownWall" {
@@ -586,6 +590,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         }
     }
     fileprivate var bars:SystemBars?
+    fileprivate var cameraKeys:CameraKeys?
     private let files=FileDesk()
     // x: where the chat is, on: how much of its own bar is seen. The bar of the list is the rest.
     private func pose(_ chat:NativeChatController,_ x:CGFloat,_ on:CGFloat){
@@ -2378,6 +2383,233 @@ private let nativeSystemBars=Bundle.main.object(forInfoDictionaryKey:"ITSystem")
 private class LetThrough:UIView {
     override func hitTest(_ point:CGPoint,with event:UIEvent?)->UIView? {let hit=super.hitTest(point,with:event);return hit===self ? nil:hit}
 }
+// The signs of the camera are the phone's own, and so is the way they move: a wheel that clicks under the finger, buttons that spring back. The page says what stands where; a touch goes back to it.
+private final class CameraKeys:LetThrough {
+    var say:((String,String)->Void)?
+    static let red=UIColor(red:0.96,green:0.23,blue:0.24,alpha:1)
+    private static let signs=["flash":("bolt","bolt.fill"),"grid":("grid","grid"),"access":("timer","timer"),"voiceonce":("flame","flame.fill"),"font":("textformat","textformat"),"size":("textformat.size","textformat.size"),"color":("circle.inset.filled","circle.inset.filled"),"brush":("lineweight","lineweight"),"undo":("arrow.uturn.backward","arrow.uturn.backward"),"clear":("trash","trash"),"file":("photo.on.rectangle","photo.on.rectangle"),"retrycamera":("arrow.triangle.2.circlepath","arrow.triangle.2.circlepath"),"retake":("xmark","xmark"),"keep491":("arrow.down.to.line","arrow.down.to.line"),"choose":("arrow.right","arrow.right")]
+    private static func image(_ name:String,_ size:CGFloat,_ w:UIImage.SymbolWeight = .medium)->UIImage? {UIImage(systemName:name,withConfiguration:UIImage.SymbolConfiguration(pointSize:size,weight:w))}
+    // The old sign turns into the new one the way the system does it.
+    private static func turn(_ v:UIImageView,_ image:UIImage?){
+        guard let image=image,v.image != image else{return}
+        if v.image != nil,v.window != nil,!UIAccessibility.isReduceMotionEnabled {
+            if #available(iOS 17.0,*) {v.setSymbolImage(image,contentTransition:.replace);return}
+            UIView.transition(with:v,duration:0.2,options:[.transitionCrossDissolve,.allowUserInteraction],animations:{v.image=image});return
+        }
+        v.image=image
+    }
+    private static func rect(_ v:Any?)->CGRect? {guard let a=(v as? [NSNumber])?.map({CGFloat($0.doubleValue)}),a.count==4 else{return nil};return CGRect(x:a[0],y:a[1],width:a[2],height:a[3])}
+    private static func colour(_ s:String)->UIColor? {
+        var t=s.trimmingCharacters(in:.whitespaces);guard t.hasPrefix("#") else{return nil};t.removeFirst();if t.count==3 {t=t.map{"\($0)\($0)"}.joined()}
+        guard t.count==6,let n=UInt32(t,radix:16) else{return nil};return UIColor(red:CGFloat(n>>16&255)/255,green:CGFloat(n>>8&255)/255,blue:CGFloat(n&255)/255,alpha:1)
+    }
+    // ---- one button
+    private final class Key:UIControl {
+        let sign=UIImageView(),count=UILabel();var id="",main=false
+        init(_ id:String,_ go:@escaping(Key)->Void){
+            super.init(frame:.zero);self.id=id;sign.contentMode = .center;sign.layer.shadowColor=UIColor.black.cgColor;sign.layer.shadowRadius=3;sign.layer.shadowOffset=CGSize(width:0,height:1);addSubview(sign);count.font = .systemFont(ofSize:11,weight:.bold);count.textAlignment = .center;count.textColor = .white;count.layer.masksToBounds=true;count.isHidden=true;addSubview(count)
+            isAccessibilityElement=true;accessibilityTraits = .button;addAction(UIAction{[weak self] _ in if let s=self {go(s)}},for:.touchUpInside)
+        }
+        required init?(coder:NSCoder){nil}
+        override var isHighlighted:Bool {didSet{guard isHighlighted != oldValue else{return};UIView.animate(withDuration:isHighlighted ? 0.08:0.3,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.sign.alpha=self.isHighlighted && !self.plated ? 0.55:1});
+            UIView.animate(withDuration:isHighlighted ? 0.14:0.42,delay:0,usingSpringWithDamping:isHighlighted ? 1:0.5,initialSpringVelocity:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{if !self.plated {self.sign.transform=self.isHighlighted ? CGAffineTransform(scaleX:0.82,y:0.82):.identity}});(superview as? Plate)?.press(isHighlighted)}}
+        private var plated:Bool {main || id=="retake" || id=="keep491"}
+        override func layoutSubviews(){super.layoutSubviews();sign.bounds=CGRect(x:0,y:0,width:bounds.width,height:bounds.height);sign.center=CGPoint(x:bounds.midX,y:bounds.midY);let w=max(17,count.intrinsicContentSize.width+8);count.frame=CGRect(x:bounds.maxX-w-3,y:bounds.maxY-20,width:w,height:17);count.layer.cornerRadius=8.5}
+        override func point(inside p:CGPoint,with e:UIEvent?)->Bool {bounds.insetBy(dx:-3,dy:0).contains(p)}
+        func wear(_ v:[String:Any],_ blue:UIColor,_ pale:Bool){
+            let on=v["on"] as? Bool == true,pair=CameraKeys.signs[id] ?? ("circle","circle"),n=v["badge"] as? String ?? "";main=v["main"] as? Bool == true
+            CameraKeys.turn(sign,CameraKeys.image(on ? pair.1:pair.0,main ? 21:id=="file" || id=="retrycamera" ? 24:plated ? 18:22,main ? .bold:plated ? .semibold:.medium))
+            let ink:UIColor=plated ? .white:CameraKeys.colour(v["ink"] as? String ?? "") ?? (on && id != "access" ? (id=="flash" ? .systemYellow:id=="voiceonce" ? .systemOrange:blue):.label);if sign.tintColor != ink {UIView.animate(withDuration:0.2){self.sign.tintColor=ink}}
+            sign.layer.shadowOpacity=plated || pale ? 0:0.4;count.text=n;count.isHidden=n.isEmpty;count.backgroundColor=blue;accessibilityLabel=v["say"] as? String;accessibilityTraits=on ? [.button,.selected]:.button;setNeedsLayout()
+        }
+    }
+    // ---- where the signs stand. Beside the camera they stand on the picture itself; over a finished picture each has its round ground, as before.
+    private final class Plate:UIView {
+        var keys:[Key]=[];private var look="",ground:UIView?
+        func dress(_ id:String,_ blue:UIColor){
+            let round=id=="retake" || id=="keep491",main=id=="choose",k="\(round) \(main) \(blue)";guard k != look else{return};look=k;ground?.removeFromSuperview();ground=nil;guard round || main else{return}
+            let g:UIView=main ? UIView():UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterialDark));if main {g.backgroundColor=blue};g.isUserInteractionEnabled=false;g.clipsToBounds=true;insertSubview(g,at:0);ground=g;setNeedsLayout()
+        }
+        override func layoutSubviews(){super.layoutSubviews();if let g=ground {g.bounds=CGRect(origin:.zero,size:bounds.size);g.center=CGPoint(x:bounds.midX,y:bounds.midY);g.layer.cornerRadius=bounds.height/2}}
+        // A press: the button gives way under the finger and springs back.
+        func press(_ down:Bool){
+            guard ground != nil else{return}
+            UIView.animate(withDuration:down ? 0.16:0.42,delay:0,usingSpringWithDamping:down ? 1:0.55,initialSpringVelocity:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.transform=down ? CGAffineTransform(scaleX:0.86,y:0.86):.identity})
+        }
+    }
+    // ---- the wheel seen from the front: the chosen sign faces you, its neighbours turn away
+    private final class Wheel:UIView,UIGestureRecognizerDelegate {
+        private final class Sign:UIImageView {var press:(()->Void)?;override func accessibilityActivate()->Bool {press?();return true}}
+        private static let faces=["voice":("mic","mic.fill"),"photo":("camera","camera.fill"),"graffiti":("paintbrush.pointed","paintbrush.pointed.fill"),"text":("textformat","textformat")]
+        var pick:((String)->Void)?,locked=false
+        private(set) var list:[String]=[];private var signs:[Sign]=[],pos:CGFloat=0,goal:CGFloat=0,speed:CGFloat=0,from:CGFloat=0,near = -1,link:CADisplayLink?,held=false
+        private let click=UISelectionFeedbackGenerator()
+        override init(frame:CGRect){
+            super.init(frame:frame);var t=CATransform3DIdentity;t.m34 = -1/720;layer.sublayerTransform=t
+            let pan=UIPanGestureRecognizer(target:self,action:#selector(pull(_:)));pan.maximumNumberOfTouches=1;addGestureRecognizer(pan);addGestureRecognizer(UITapGestureRecognizer(target:self,action:#selector(tap(_:))))
+        }
+        required init?(coder:NSCoder){nil}
+        override func gestureRecognizerShouldBegin(_ g:UIGestureRecognizer)->Bool {!locked}
+        override func point(inside p:CGPoint,with e:UIEvent?)->Bool {bounds.insetBy(dx:0,dy:-4).contains(p)}
+        func set(_ given:[[String:Any]],_ now:Int,_ pale:Bool){
+            let names=given.compactMap{$0["k"] as? String}
+            if names != list {
+                signs.forEach{$0.removeFromSuperview()};list=names;near = -1
+                signs=names.enumerated().map{i,_ in let s=Sign();s.contentMode = .center;s.bounds=CGRect(x:0,y:0,width:54,height:54);s.isAccessibilityElement=true;s.layer.shadowColor=UIColor.black.cgColor;s.layer.shadowRadius=3;s.layer.shadowOffset=CGSize(width:0,height:1);s.press={[weak self] in self?.choose(i)};addSubview(s);return s}
+                pos=CGFloat(now);goal=pos;paint()
+            }
+            for (s,v) in zip(signs,given) {s.accessibilityLabel=v["say"] as? String;s.tintColor=pale ? UIColor(white:0.12,alpha:1):.white;s.layer.shadowOpacity=pale ? 0:0.45}
+            if !held,CGFloat(now) != goal {run(CGFloat(now))}
+        }
+        override func layoutSubviews(){super.layoutSubviews();paint()}
+        // For the pictures of the simulator as well: any place between two signs.
+        func paint(_ at:CGFloat? = nil){
+            let p=at ?? pos;let n=min(signs.count-1,max(0,Int(p.rounded())))
+            for (i,s) in signs.enumerated() {
+                let d=CGFloat(i)-p,a=abs(d),t=d*0.88,front=max(0,cos(t)),seen=a<1.78
+                s.center=CGPoint(x:bounds.midX,y:bounds.midY);s.alpha=seen ? (0.45+0.55*front)*max(0,min(1,(1.78-a)/0.45)):0
+                var m=CATransform3DMakeTranslation(sin(t)*91,0,0);m=CATransform3DRotate(m,-sin(t)*36 * .pi/180,0,1,0);let k=0.72+0.4*front;m=CATransform3DScale(m,k,k,1);s.layer.transform=m;s.layer.zPosition=front*10;s.isUserInteractionEnabled=false
+            }
+            guard n != near,!signs.isEmpty else{return};if near>=0,held {click.selectionChanged();click.prepare()}
+            near=n;for (i,s) in signs.enumerated() {let f=Self.faces[list[i]] ?? ("circle","circle");CameraKeys.turn(s,CameraKeys.image(i==n ? f.1:f.0,24));s.accessibilityTraits=i==n ? [.button,.selected]:.button}
+        }
+        private func run(_ to:CGFloat,_ v:CGFloat=0){
+            goal=to;speed=v;if UIAccessibility.isReduceMotionEnabled {pos=to;speed=0;paint();return}
+            if link==nil {let l=CADisplayLink(target:Weak(self),selector:#selector(Weak.step(_:)));if #available(iOS 15.0,*) {l.preferredFrameRateRange=CAFrameRateRange(minimum:60,maximum:120,preferred:120)};l.add(to:.main,forMode:.common);link=l}
+        }
+        private final class Weak:NSObject {weak var w:Wheel?;init(_ w:Wheel){self.w=w};@objc func step(_ l:CADisplayLink){if let w=w {w.step(l)} else {l.invalidate()}}}
+        private func rest(){link?.invalidate();link=nil}
+        private func step(_ l:CADisplayLink){
+            var dt=CGFloat(min(0.034,max(0.001,l.targetTimestamp-l.timestamp)));let stiff:CGFloat=300,damp:CGFloat=30
+            while dt>0 {let h=min(dt,0.004);speed += (-stiff*(pos-goal)-damp*speed)*h;pos += speed*h;dt -= h}
+            if abs(pos-goal)<0.002,abs(speed)<0.02 {pos=goal;speed=0;rest()};paint()
+        }
+        private func choose(_ i:Int){guard !locked,list.indices.contains(i) else{return};run(CGFloat(i),speed);pick?(list[i])}
+        @objc private func tap(_ g:UITapGestureRecognizer){
+            let x=g.location(in:self).x-bounds.midX,i=Int(goal)+(x>34 ? 1:x < -34 ? -1:0);if list.indices.contains(i),i != Int(goal) {click.selectionChanged();choose(i)}
+        }
+        @objc private func pull(_ g:UIPanGestureRecognizer){
+            let last=CGFloat(max(0,list.count-1))
+            switch g.state {
+            case .began:rest();held=true;from=pos+g.translation(in:self).x/68;click.prepare()
+            case .changed:let p=from-g.translation(in:self).x/68;pos=p<0 ? p*0.14:p>last ? last+(p-last)*0.14:p;paint()
+            case .ended,.cancelled,.failed:
+                held=false;let v = -g.velocity(in:self).x/68,to=min(last,max(0,g.state == .ended ? (pos+max(-0.6,min(0.6,v*0.09))).rounded():goal));speed=max(-14,min(14,v))
+                if to != pos.rounded() {click.selectionChanged()};choose(Int(to))
+            default:break
+            }
+        }
+    }
+    // ---- the button that takes the picture. While it records: a red circle and a stripe of the same red that runs along its edge.
+    private final class Shutter:UIView {
+        var touch:((String)->Void)?
+        private let ring=CAShapeLayer(),lap=CAShapeLayer(),disc=UIView(),sign=UIImageView();private(set) var face="",on=false,pale=false;private var down=false
+        private let knock=UIImpactFeedbackGenerator(style:.light)
+        override init(frame:CGRect){
+            super.init(frame:frame);let c=CGPoint(x:39,y:39),p=UIBezierPath(arcCenter:c,radius:36.5,startAngle:-.pi/2,endAngle:1.5 * .pi,clockwise:true).cgPath
+            for l in [ring,lap] {l.path=p;l.frame=CGRect(x:0,y:0,width:78,height:78);l.fillColor=nil;l.lineWidth=5;layer.addSublayer(l)}
+            lap.strokeColor=CameraKeys.red.cgColor;lap.lineCap = .round;lap.strokeEnd=0;lap.opacity=0
+            disc.bounds=CGRect(x:0,y:0,width:58,height:58);disc.center=c;disc.layer.cornerRadius=29;disc.isUserInteractionEnabled=false;addSubview(disc);sign.contentMode = .center;sign.bounds=disc.bounds;sign.center=c;sign.tintColor=UIColor(white:0.08,alpha:1);addSubview(sign)
+            isAccessibilityElement=true;accessibilityTraits = .button
+        }
+        required init?(coder:NSCoder){nil}
+        override func accessibilityActivate()->Bool {touch?("down");DispatchQueue.main.asyncAfter(deadline:.now()+0.06){self.touch?("up")};return true}
+        override func point(inside p:CGPoint,with e:UIEvent?)->Bool {bounds.insetBy(dx:-8,dy:-8).contains(p)}
+        private func pose(){
+            disc.backgroundColor=on ? CameraKeys.red:face=="photo" ? CameraKeys.red:pale ? UIColor(white:0.17,alpha:0.08):.white
+            let small=face=="photo" && !on;disc.alpha=small ? 0:1;disc.transform=small ? CGAffineTransform(scaleX:0.5,y:0.5):.identity;sign.alpha=on || face=="photo" ? 0:1
+            transform=on ? CGAffineTransform(scaleX:1.1,y:1.1):down ? CGAffineTransform(scaleX:0.92,y:0.92):.identity
+        }
+        private func soft(_ s:Double,_ bounce:CGFloat){UIView.animate(withDuration:s,delay:0,usingSpringWithDamping:bounce,initialSpringVelocity:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:pose)}
+        func set(_ f:String,_ rec:Bool,_ light:Bool,_ calm:Bool){
+            if f != face {if f != "photo" {CameraKeys.turn(sign,CameraKeys.image(f=="voice" ? "mic.fill":"checkmark",f=="voice" ? 21:20,.semibold))}}
+            guard f != face || rec != on || light != pale else{return};let began=rec && !on,ended = !rec && on;face=f;on=rec;pale=light
+            CATransaction.begin();CATransaction.setAnimationDuration(calm ? 0:0.3)
+            ring.strokeColor=(on ? CameraKeys.red.withAlphaComponent(0.3):pale ? UIColor(red:0.17,green:0.21,blue:0.27,alpha:1):.white).cgColor
+            if began {
+                lap.opacity=1;let e=CAKeyframeAnimation(keyPath:"strokeEnd"),s=CAKeyframeAnimation(keyPath:"strokeStart");e.values=[0,1,1];s.values=[0,0,1]
+                for a in [e,s] {a.keyTimes=[0,0.5,1];a.calculationMode = .linear};let both=CAAnimationGroup();both.animations=[e,s];both.duration=30;both.repeatCount = .infinity;both.isRemovedOnCompletion=false;lap.add(both,forKey:"run")
+            }
+            if ended {lap.opacity=0;CATransaction.setCompletionBlock{[weak self] in if let s=self,!s.on {s.lap.removeAnimation(forKey:"run")}}}
+            CATransaction.commit();if calm {pose()} else {soft(on ? 0.42:0.36,on ? 0.66:0.8)}
+        }
+        override func touchesBegan(_ t:Set<UITouch>,with e:UIEvent?){guard !down else{return};down=true;knock.impactOccurred();soft(0.18,1);touch?("down")}
+        override func touchesEnded(_ t:Set<UITouch>,with e:UIEvent?){guard down else{return};down=false;soft(0.34,0.6);let at=t.first?.location(in:self) ?? .zero;touch?(on || face=="photo" || face=="voice" || point(inside:at,with:nil) ? "up":"cancel")}
+        override func touchesCancelled(_ t:Set<UITouch>,with e:UIEvent?){guard down else{return};down=false;soft(0.3,1);touch?("cancel")}
+    }
+    // ---- all of it together
+    private var plates:[String:Plate]=[:],screen="",on=false,pulled:(Bool,Bool)?
+    private let wheel=Wheel(),shutter=Shutter()
+    override init(frame:CGRect){
+        super.init(frame:frame);alpha=0;isUserInteractionEnabled=false;overrideUserInterfaceStyle = .dark;backgroundColor = .clear
+        wheel.alpha=0;shutter.alpha=0;addSubview(wheel);addSubview(shutter);wheel.pick={[weak self] k in self?.say?("mode",k)};shutter.touch={[weak self] k in self?.say?(k,"")}
+    }
+    required init?(coder:NSCoder){nil}
+    private func seen(_ to:Bool,_ s:Double){
+        on=to;isUserInteractionEnabled=to;guard pulled==nil else{return}
+        UIView.animate(withDuration:s,delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.curveEaseOut],animations:{self.alpha=to ? 1:0})
+    }
+    func show(_ v:[String:Any]){
+        guard v["on"] as? Bool == true else{if on {seen(false,0.16)};return}
+        let name=v["screen"] as? String ?? "",calm = !on || alpha<0.05 || UIAccessibility.isReduceMotionEnabled,pale=v["pale"] as? Bool == true,rec=v["rec"] as? Bool == true,blue=Self.colour(v["blue"] as? String ?? "") ?? .systemBlue
+        let style:UIUserInterfaceStyle=pale ? .light:.dark;if overrideUserInterfaceStyle != style {if calm {overrideUserInterfaceStyle=style} else {UIView.transition(with:self,duration:0.2,options:[.transitionCrossDissolve,.allowUserInteraction],animations:{self.overrideUserInterfaceStyle=style})}}
+        screen=name;let given=v["keys"] as? [[String:Any]] ?? [],tools=given.filter{$0["tool"] as? Bool == true},alone=given.filter{$0["tool"] as? Bool != true}
+        var left=Set(plates.keys)
+        if !tools.isEmpty,let a=Self.rect(tools.first?["at"]),let z=Self.rect(tools.last?["at"]) {left.remove("tools");lay("tools",tools,a.union(z),blue,calm)}
+        for k in alone {
+            guard let id=k["id"] as? String,var r=Self.rect(k["at"]) else{continue};left.remove(id)
+            let side:CGFloat=id=="retake" || id=="keep491" ? 44:id=="choose" ? r.width:50;r=CGRect(x:r.midX-side/2,y:r.midY-side/2,width:side,height:side)
+            lay(id,[k],r,blue,calm);if let p=plates[id] {let hide=rec && (id=="file" || id=="retrycamera");p.isUserInteractionEnabled = !hide;fade(p,hide ? 0:1,calm)}
+        }
+        for id in left {if let p=plates.removeValue(forKey:id) {p.isUserInteractionEnabled=false;UIView.animate(withDuration:calm ? 0:0.18,delay:0,options:[.beginFromCurrentState],animations:{p.alpha=0;p.transform=CGAffineTransform(scaleX:0.8,y:0.8)}){_ in p.removeFromSuperview()}}}
+        if let w=v["wheel"] as? [String:Any],let r=Self.rect(w["at"]) {
+            wheel.bounds.size=CGSize(width:min(r.width,260),height:r.height);wheel.center=CGPoint(x:r.midX,y:r.midY);wheel.locked=rec;wheel.set(w["list"] as? [[String:Any]] ?? [],(w["now"] as? NSNumber)?.intValue ?? 0,pale);wheel.isUserInteractionEnabled = !rec;fade(wheel,rec ? 0:1,calm)
+        } else {wheel.isUserInteractionEnabled=false;fade(wheel,0,calm)}
+        if let s=v["shutter"] as? [String:Any],let r=Self.rect(s["at"]) {
+            let go={self.shutter.bounds.size=CGSize(width:78,height:78);self.shutter.center=CGPoint(x:r.midX,y:r.midY)};if calm {go()} else {UIView.animate(withDuration:0.22,delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.curveEaseOut],animations:go)}
+            shutter.set(s["face"] as? String ?? "photo",rec,pale,calm);shutter.accessibilityLabel=s["say"] as? String;shutter.isUserInteractionEnabled=true;fade(shutter,1,calm)
+        } else {shutter.isUserInteractionEnabled=false;fade(shutter,0,calm)}
+        if !on || alpha<1 {seen(true,0.24)}
+    }
+    private func fade(_ v:UIView,_ to:CGFloat,_ calm:Bool){guard v.alpha != to else{return};if calm {v.alpha=to} else {UIView.animate(withDuration:0.22,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{v.alpha=to})}}
+    private func lay(_ id:String,_ keys:[[String:Any]],_ r:CGRect,_ blue:UIColor,_ calm:Bool){
+        let fresh=plates[id]==nil,p=plates[id] ?? {let p=Plate();p.alpha=0;insertSubview(p,at:0);plates[id]=p;return p}();p.dress(id,blue)
+        let names=keys.compactMap{$0["id"] as? String};var kept:[Key]=[]
+        for n in names {
+            if let k=p.keys.first(where:{$0.id==n}) {kept.append(k);continue}
+            let k=Key(n){[weak self] k in
+                if k.id=="retrycamera",!UIAccessibility.isReduceMotionEnabled {let a=CASpringAnimation(keyPath:"transform.rotation.z");a.fromValue=0;a.toValue = -Double.pi;a.damping=15;a.stiffness=150;a.duration=min(0.9,a.settlingDuration);k.sign.layer.add(a,forKey:"turn")}
+                self?.say?("tap",k.id)
+            }
+            k.alpha=fresh ? 1:0;p.addSubview(k);kept.append(k)
+        }
+        let gone=p.keys.filter{k in !kept.contains{$0===k}};p.keys=kept
+        for (k,v) in zip(kept,keys) {
+            k.wear(v,blue,overrideUserInterfaceStyle == .light);let a=Self.rect(v["at"]) ?? r,box=keys.count>1 || id=="tools" ? CGRect(x:0,y:a.minY-r.minY,width:r.width,height:a.height):CGRect(origin:.zero,size:r.size)
+            if k.alpha==0 {k.frame=box;UIView.animate(withDuration:calm ? 0:0.24,delay:calm ? 0:0.06,options:[.allowUserInteraction],animations:{k.alpha=1})} else {k.frame=box}
+        }
+        for k in gone {UIView.animate(withDuration:calm ? 0:0.14,animations:{k.alpha=0}){_ in k.removeFromSuperview()}}
+        let put={p.bounds=CGRect(origin:.zero,size:r.size);p.center=CGPoint(x:r.midX,y:r.midY)}
+        if fresh {put();if calm {p.alpha=1} else {p.transform=CGAffineTransform(scaleX:id=="tools" ? 0.94:0.4,y:id=="tools" ? 0.94:0.4);UIView.animate(withDuration:0.46,delay:id=="choose" ? 0.04:0,usingSpringWithDamping:0.68,initialSpringVelocity:0,options:[.allowUserInteraction],animations:{p.transform = .identity});UIView.animate(withDuration:0.18,delay:0,options:[.allowUserInteraction],animations:{p.alpha=1})}}
+        else if p.center != CGPoint(x:r.midX,y:r.midY) || p.bounds.size != r.size {if calm {put()} else {UIView.animate(withDuration:0.34,delay:0,usingSpringWithDamping:0.86,initialSpringVelocity:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:put)}}
+    }
+    // The page is turned by a finger: the buttons come and go with it.
+    func drag(_ v:[String:Any]){
+        let phase=v["phase"] as? String ?? "",p=CGFloat((v["p"] as? NSNumber)?.doubleValue ?? 0)
+        if phase=="start" {
+            let a=(v["from"] as? [String:Any])?["screen"] as? String ?? "",b=(v["to"] as? [String:Any])?["screen"] as? String ?? "",first=on && a==screen && alpha>0.5,second = !first && b=="hmcamera" && screen==b && !plates.isEmpty
+            guard first || second else{pulled=nil;return};pulled=(first,second);if second {shutter.set("photo",false,false,true)};isUserInteractionEnabled=false
+        }
+        guard let d=pulled else{return}
+        if phase=="end" {
+            let done=v["done"] as? Bool == true,ms=((v["ms"] as? NSNumber)?.doubleValue ?? 250)/1000;pulled=nil;let stay=d.0 ? !done:done
+            UIView.animate(withDuration:max(0.12,ms*0.7),delay:0,options:[.beginFromCurrentState,.allowUserInteraction,.curveEaseOut],animations:{self.alpha=stay ? 1:0});isUserInteractionEnabled=stay;on=stay;return
+        }
+        layer.removeAnimation(forKey:"opacity");alpha=d.0 ? max(0,1-p*2):max(0,p*2-1)
+    }
+    // Only for the look in the simulator.
+    func still(_ at:CGFloat)->(UIView,UIView){wheel.paint(at);return (wheel,shutter)}
+}
 // A breath of the page's own ground over the blur. It knows the theme by itself, whenever that changes.
 private final class Ground:UIView {
     override class var layerClass:AnyClass {CAGradientLayer.self}
@@ -3282,7 +3514,7 @@ private final class NativePals:UIViewController,NativeEdged,UICollectionViewData
     private static let pictures:NSCache<NSString,UIImage>={let c=NSCache<NSString,UIImage>();c.countLimit=200;return c}()
     private var all:[Pal]=[],seen:[Pal]=[],on:[Int]=[]
     private let words:[String:String],tint:UIColor,find=UISearchTextField(),note=UITextField(),send=UIButton(type:.system),foot=UIView(),heading=UILabel(),none=UILabel()
-    private var grid:UICollectionView!,footHeight:NSLayoutConstraint!
+    private var grid:UICollectionView!,footHeight:NSLayoutConstraint!;private let every=UIButton(type:.system)
     var sent:(([Int],String)->Void)?
     init(_ v:[String:Any]){
         words=v.compactMapValues{$0 as? String};tint=nativeColor(v["tint"] as? String,.systemBlue)
@@ -3309,7 +3541,9 @@ private final class NativePals:UIViewController,NativeEdged,UICollectionViewData
         send.setContentCompressionResistancePriority(.required,for:.horizontal);send.setContentHuggingPriority(.required,for:.horizontal)
         send.addAction(UIAction{[weak self] _ in self?.go()},for:.touchUpInside)
         foot.alpha=0;foot.clipsToBounds=true
-        for v in [heading,find,grid,none,foot] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(v)}
+        every.setTitle(words["every"],for:.normal);every.titleLabel?.font = .systemFont(ofSize:16);every.isHidden=(words["every"] ?? "").isEmpty;every.addAction(UIAction{[weak self] _ in self?.whole()},for:.touchUpInside)
+        let silent=(words["hint"] ?? "").isEmpty;note.isHidden=silent
+        for v in [heading,find,grid,none,foot,every] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;view.addSubview(v)}
         for v in [note,send] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;foot.addSubview(v)}
         footHeight=foot.heightAnchor.constraint(equalToConstant:0)
         NSLayoutConstraint.activate([
@@ -3318,7 +3552,8 @@ private final class NativePals:UIViewController,NativeEdged,UICollectionViewData
             grid.topAnchor.constraint(equalTo:find.bottomAnchor,constant:8),grid.leadingAnchor.constraint(equalTo:view.leadingAnchor),grid.trailingAnchor.constraint(equalTo:view.trailingAnchor),grid.bottomAnchor.constraint(equalTo:foot.topAnchor),
             none.topAnchor.constraint(equalTo:grid.topAnchor,constant:36),none.centerXAnchor.constraint(equalTo:view.centerXAnchor),
             foot.leadingAnchor.constraint(equalTo:view.leadingAnchor),foot.trailingAnchor.constraint(equalTo:view.trailingAnchor),foot.bottomAnchor.constraint(equalTo:view.keyboardLayoutGuide.topAnchor),footHeight,
-            note.leadingAnchor.constraint(equalTo:foot.leadingAnchor,constant:16),note.topAnchor.constraint(equalTo:foot.topAnchor,constant:8),note.heightAnchor.constraint(equalToConstant:42),note.trailingAnchor.constraint(equalTo:send.leadingAnchor,constant:-10),
+            note.leadingAnchor.constraint(equalTo:foot.leadingAnchor,constant:16),note.topAnchor.constraint(equalTo:foot.topAnchor,constant:8),note.heightAnchor.constraint(equalToConstant:42),silent ? send.leadingAnchor.constraint(equalTo:foot.leadingAnchor,constant:16):note.trailingAnchor.constraint(equalTo:send.leadingAnchor,constant:-10),
+            every.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-16),every.centerYAnchor.constraint(equalTo:heading.centerYAnchor),
             send.trailingAnchor.constraint(equalTo:foot.trailingAnchor,constant:-16),send.topAnchor.constraint(equalTo:note.topAnchor),send.heightAnchor.constraint(equalToConstant:42)
         ])
     }
@@ -3346,11 +3581,20 @@ private final class NativePals:UIViewController,NativeEdged,UICollectionViewData
         c.deselectItem(at:p,animated:false);guard seen.indices.contains(p.item) else{return};let id=seen[p.item].id,was=on.isEmpty
         if let i=on.firstIndex(of:id) {on.remove(at:i)} else {on.append(id)}
         (c.cellForItem(at:p) as? Face)?.choose(on.contains(id),true);UISelectionFeedbackGenerator().selectionChanged()
-        guard was != on.isEmpty else{return};footHeight.constant=on.isEmpty ? 0:58
+        if was != on.isEmpty {footed()}
+    }
+    private func whole(){
+        let full=all.allSatisfy{on.contains($0.id)},was=on.isEmpty;on=full ? []:all.map{$0.id};UISelectionFeedbackGenerator().selectionChanged()
+        for p in grid.indexPathsForVisibleItems where seen.indices.contains(p.item) {(grid.cellForItem(at:p) as? Face)?.choose(on.contains(seen[p.item].id),true)}
+        if was != on.isEmpty {footed()}
+    }
+    private func footed(){
+        footHeight.constant=on.isEmpty ? 0:58
         UIView.animate(withDuration:0.32,delay:0,usingSpringWithDamping:0.9,initialSpringVelocity:0,options:[.allowUserInteraction,.beginFromCurrentState]){self.foot.alpha=self.on.isEmpty ? 0:1;self.view.layoutIfNeeded()}
     }
     private func go(){
         guard !on.isEmpty,let sent=sent else{return};let list=on,text=note.text ?? "",done=words["sent"] ?? "",over=view.window,dark=overrideUserInterfaceStyle;self.sent=nil;view.endEditing(true)
+        if done.isEmpty {sent(list,text);UINotificationFeedbackGenerator().notificationOccurred(.success);dismiss(animated:true);return}
         dismiss(animated:true){sent(list,text);UINotificationFeedbackGenerator().notificationOccurred(.success);if let w=over {Self.say(done,w,dark)}}
     }
     // A short word that it is done.
