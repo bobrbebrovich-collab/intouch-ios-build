@@ -2897,7 +2897,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         #if compiler(>=6.2)
         // The sign of a story almost fills its button: the system would make a wide plate of it, here it is even and round as the others.
         if k.story,#available(iOS 26.0,*) {
-            var c:UIButton.Configuration = .glass();c.cornerStyle = .capsule;c.contentInsets = .zero;c.image=Self.picture("intouch.story");c.baseForegroundColor=tint
+            var c:UIButton.Configuration = .glass();c.cornerStyle = .capsule;c.contentInsets = .zero;c.image=Self.picture("intouch.story")?.withTintColor(tint,renderingMode:.alwaysOriginal)
             let w=WordButton(configuration:c,primaryAction:UIAction{[weak self] _ in self?.hit(side)}),room=UIView();w.accessibilityLabel=k.say;w.translatesAutoresizingMaskIntoConstraints=false;room.addSubview(w)
             NSLayoutConstraint.activate([w.heightAnchor.constraint(equalToConstant:44),w.widthAnchor.constraint(equalToConstant:44),w.centerYAnchor.constraint(equalTo:room.centerYAnchor),w.leadingAnchor.constraint(equalTo:room.leadingAnchor),w.trailingAnchor.constraint(equalTo:room.trailingAnchor),room.heightAnchor.constraint(equalToConstant:44)])
             let b=UIBarButtonItem(customView:room);b.hidesSharedBackground=true;return b
