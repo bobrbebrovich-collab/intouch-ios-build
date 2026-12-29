@@ -91,6 +91,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         })();
         """
         config.userContentController.addUserScript(WKUserScript(source:"window.itMelt472=true;window.itPals483=true;window.itView487=true;window.itCam490=true;window.itCam492=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        config.userContentController.addUserScript(WKUserScript(source:"window.itSF492={"+PageSigns.all.map {"'\($0)':'\($1)'"}.joined(separator:",")+"}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         let plate=UISwitch().frame.size
         config.userContentController.addUserScript(WKUserScript(source:"window.itTone478=true;window.itPads478={w:\(plate.width),h:\(plate.height)}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         if nativeSystemBars {config.userContentController.addUserScript(WKUserScript(source:"window.itSystemBars=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))}
@@ -5883,5 +5884,16 @@ final class Tones:NSObject,AVAudioPlayerDelegate {
     func audioPlayerDidFinishPlaying(_ p:AVAudioPlayer,successfully:Bool){
         guard p===player else{return};player=nil;guard mine,!CallDesk.on,!NativeVoicePlayer.shared.going else{return}
         try? AVAudioSession.sharedInstance().setCategory(.ambient,mode:.default)
+    }
+}
+
+/// The phone's own signs for the page of moments, as pictures the page can colour itself.
+enum PageSigns {
+    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up")].compactMap {k,n in
+        let c=UIImage.SymbolConfiguration(pointSize:26,weight:n=="arrow.up" ? .bold : .regular)
+        guard let i=UIImage(systemName:n,withConfiguration:c)?.withTintColor(.black,renderingMode:.alwaysOriginal) else {return nil}
+        let f=UIGraphicsImageRendererFormat();f.scale=3;f.opaque=false
+        let d=UIGraphicsImageRenderer(size:i.size,format:f).pngData {_ in i.draw(at:.zero)}
+        return (k,"data:image/png;base64,"+d.base64EncodedString())
     }
 }
