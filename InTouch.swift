@@ -2442,7 +2442,7 @@ private final class CameraKeys:LetThrough {
         private final class Sign:UIImageView {var press:(()->Void)?;override func accessibilityActivate()->Bool {press?();return true}}
         private static let faces=["voice":("mic","mic.fill"),"photo":("camera","camera.fill"),"graffiti":("paintbrush.pointed","paintbrush.pointed.fill"),"text":("textformat","textformat")]
         var pick:((String)->Void)?,locked=false
-        private(set) var list:[String]=[];private var signs:[Sign]=[],pos:CGFloat=0,goal:CGFloat=0,speed:CGFloat=0,from:CGFloat=0,near = -1,link:CADisplayLink?,held=false
+        private(set) var list:[String]=[];private var signs:[Sign]=[],pos:CGFloat=0,goal:CGFloat=0,speed:CGFloat=0,from:CGFloat=0,near = -1,link:CADisplayLink?,held=false,chosen=0.0
         private let click=UISelectionFeedbackGenerator()
         override init(frame:CGRect){
             super.init(frame:frame);var t=CATransform3DIdentity;t.m34 = -1/720;layer.sublayerTransform=t
@@ -2459,7 +2459,7 @@ private final class CameraKeys:LetThrough {
                 pos=CGFloat(now);goal=pos;paint()
             }
             for (s,v) in zip(signs,given) {s.accessibilityLabel=v["say"] as? String;s.tintColor=pale ? UIColor(white:0.12,alpha:1):.white;s.layer.shadowOpacity=pale ? 0:0.45}
-            if !held,CGFloat(now) != goal {run(CGFloat(now))}
+            if !held,CGFloat(now) != goal,CACurrentMediaTime()-chosen>0.55 {run(CGFloat(now))}
         }
         override func layoutSubviews(){super.layoutSubviews();paint()}
         // For the pictures of the simulator as well: any place between two signs.
@@ -2484,7 +2484,7 @@ private final class CameraKeys:LetThrough {
             while dt>0 {let h=min(dt,0.004);speed += (-stiff*(pos-goal)-damp*speed)*h;pos += speed*h;dt -= h}
             if abs(pos-goal)<0.002,abs(speed)<0.02 {pos=goal;speed=0;rest()};paint()
         }
-        private func choose(_ i:Int){guard !locked,list.indices.contains(i) else{return};run(CGFloat(i),speed);pick?(list[i])}
+        private func choose(_ i:Int){guard !locked,list.indices.contains(i) else{return};chosen=CACurrentMediaTime();run(CGFloat(i),speed);pick?(list[i])}
         @objc private func tap(_ g:UITapGestureRecognizer){
             let x=g.location(in:self).x-bounds.midX,i=Int(goal)+(x>34 ? 1:x < -34 ? -1:0);if list.indices.contains(i),i != Int(goal) {click.selectionChanged();choose(i)}
         }
@@ -2598,7 +2598,7 @@ private final class CameraKeys:LetThrough {
         let phase=v["phase"] as? String ?? "",p=CGFloat((v["p"] as? NSNumber)?.doubleValue ?? 0)
         if phase=="start" {
             let a=(v["from"] as? [String:Any])?["screen"] as? String ?? "",b=(v["to"] as? [String:Any])?["screen"] as? String ?? "",first=on && a==screen && alpha>0.5,second = !first && b=="hmcamera" && screen==b && !plates.isEmpty
-            guard first || second else{pulled=nil;return};pulled=(first,second);if second {shutter.set("photo",false,false,true)};isUserInteractionEnabled=false
+            guard first || second else{pulled=nil;return};pulled=(first,second);if second {shutter.set(shutter.face,false,shutter.pale,true)};isUserInteractionEnabled=false
         }
         guard let d=pulled else{return}
         if phase=="end" {
