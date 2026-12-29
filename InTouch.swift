@@ -1144,8 +1144,9 @@ private struct NativeBubbleLayout {
             if quoteH>0 {qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
             vr=CGRect(x:0,y:quoteH,width:bw,height:66);mr=CGRect(x:bw-10-timeW,y:bh-22,width:timeW,height:16)
         } else if !m.pub.isEmpty,let img=photo {
-            // A post of the feed stands by itself, without a bubble: only its picture, as wide as the others.
-            bw=min(224,(w*0.62).rounded());bh=m.pub=="photo" ? max(128,min(300,(bw*img.height/max(1,img.width)).rounded())):(bw*1.25).rounded()
+            // A post of the feed stands by itself, without a bubble, in its own shape: tall ones narrower and higher, wide ones wider and lower.
+            let r=max(0.56,min(1.9,img.width/max(1,img.height)))
+            bw=min(264,(w*0.68).rounded(),sqrt(60000*r).rounded());bh=(bw/r).rounded()
             pr=CGRect(x:0,y:0,width:bw,height:bh);mr=CGRect(x:bw-13-timeW,y:bh-25,width:timeW,height:16)
         } else if let img=photo {
             // The whole picture is shown: a tall one gets narrower instead of losing its top and bottom.
