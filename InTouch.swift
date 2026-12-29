@@ -2950,7 +2950,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         tabs.translatesAutoresizingMaskIntoConstraints=false;host.addSubview(tabs);tools.translatesAutoresizingMaskIntoConstraints=false;tools.alpha=0;tools.isUserInteractionEnabled=false;host.addSubview(tools);box.frame=host.bounds;box.autoresizingMask=[.flexibleWidth,.flexibleHeight];host.addSubview(box);head.translatesAutoresizingMaskIntoConstraints=false;box.addSubview(head)
         for v in [head,tabs] as [UIView] {v.alpha=0;v.isUserInteractionEnabled=false}
         for v in [still,veil,shade,plates] as [UIView] {v.translatesAutoresizingMaskIntoConstraints=false;head.addSubview(v)}
-        plates.addSubview(now);now.left.go={[weak self] in self?.tap?("left",0)};now.right.go={[weak self] in self?.tap?("right",0)};now.more.go={[weak self] in self?.tap?("more",0)};now.words.opened={[weak web] in web?.evaluateJavaScript("window.tale495&&tale495.unroll();0",completionHandler:nil)}
+        plates.addSubview(now);now.left.go={[weak self] in self?.tap?("left",0)};now.right.go={[weak self] in self?.tap?("right",0)};now.more.go={[weak self] in self?.tap?("more",0)};now.pick.go={[weak self] i in self?.tap?("seg",i)};now.words.opened={[weak web] in web?.evaluateJavaScript("window.tale495&&tale495.unroll();0",completionHandler:nil)}
         // The system draws its blur around what stands in the bar. The real words and buttons come and go, so it is given words that are always there and are never seen.
         still.isUserInteractionEnabled=false;still.accessibilityElementsHidden=true
         for i in 0..<3 {let l=UILabel();l.text="InTouch InTouch";l.font = .systemFont(ofSize:17,weight:.semibold);l.textColor = .clear;l.textAlignment = .center;l.translatesAutoresizingMaskIntoConstraints=false;still.addSubview(l);words.append(l)
@@ -3087,18 +3087,41 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         }
         func fit(){pose(at)}
     }
+    // The head of the feed is a switch of the system: the feed or what is kept. It goes up and away while one reads on.
+    private final class Pick:LetThrough {
+        private let row=UISegmentedControl();private var a:[String:Any]?,b:[String:Any]?,moving=false;var go:((Int)->Void)?
+        init(){super.init(frame:.zero);row.apportionsSegmentWidthsByContent=false;for s in [UIControl.State.normal,.selected] {row.setTitleTextAttributes([.font:UIFont.systemFont(ofSize:15,weight:s == .selected ? .semibold:.medium)],for:s)};row.addAction(UIAction{[weak self] _ in guard let self=self else{return};self.a?["at"]=NSNumber(value:self.row.selectedSegmentIndex);self.go?(self.row.selectedSegmentIndex)},for:.valueChanged);addSubview(row);show(0,0)}
+        required init?(coder:NSCoder){nil}
+        private func seen(_ v:[String:Any]?)->CGFloat {v==nil ? 0:v?["gone"] as? Bool == true ? 0:1}
+        private func fill(_ v:[String:Any]?){
+            guard let v=v,let names=v["items"] as? [String] else{return};let at=(v["at"] as? NSNumber)?.intValue ?? 0
+            if row.numberOfSegments != names.count || names.indices.contains(where:{row.titleForSegment(at:$0) != names[$0]}) {row.removeAllSegments();for (i,n) in names.enumerated() {row.insertSegment(withTitle:n,at:i,animated:false)}}
+            if row.selectedSegmentIndex != at {row.selectedSegmentIndex=at}
+        }
+        // Over another page it only melts; on its own page it goes up.
+        private func show(_ on:CGFloat,_ up:CGFloat){row.transform=CGAffineTransform(translationX:0,y:-46*up);row.alpha=on;isUserInteractionEnabled=on>0.9}
+        func set(_ v:[String:Any]?){moving=false;a=v;b=v;fill(v);show(seen(v),1-seen(v))}
+        func aim(_ v:[String:Any]?){
+            b=v;moving=true;fill(v)
+            if a != nil,v != nil {let on=seen(v);moving=false;a=v;UIView.animate(withDuration:UIAccessibility.isReduceMotionEnabled ? 0:0.34,delay:0,usingSpringWithDamping:0.95,initialSpringVelocity:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.show(on,1-on)})} else {pose(0)}
+        }
+        func pose(_ p:CGFloat){guard moving else{return};let x=seen(a),y=seen(b);show(max(0,min(1,p<0.5 ? x*(1-p/0.45):y*(p-0.55)/0.45)),0)}
+        func land(_ done:Bool){guard moving else{return};set(done ? b:a)}
+        func fit(){let w=min(264,max(120,bounds.width-136));row.bounds=CGRect(x:0,y:0,width:w,height:nativeHasGlass ? 38:32);row.center=CGPoint(x:bounds.midX,y:bounds.midY)}
+        override func layoutSubviews(){super.layoutSubviews();fit()}
+    }
     // A whole header: its two buttons and its words. Between the sections it goes away together with the page and the next one comes with the next page.
     private final class Sheet:LetThrough {
-        let left=Slot(),right=Slot(),more=Slot(),words=SoftTitle()
-        init(){super.init(frame:CGRect(x:0,y:0,width:390,height:44));right.right=true;more.right=true;more.inset=68;for v in [words,left,right,more] as [UIView] {addSubview(v)};if nativeTopBar {left.isHidden=true;right.isHidden=true;more.isHidden=true}}
+        let left=Slot(),right=Slot(),more=Slot(),words=SoftTitle(),pick=Pick()
+        init(){super.init(frame:CGRect(x:0,y:0,width:390,height:44));right.right=true;more.right=true;more.inset=68;for v in [words,pick,left,right,more] as [UIView] {addSubview(v)};if nativeTopBar {left.isHidden=true;right.isHidden=true;more.isHidden=true}}
         required init?(coder:NSCoder){nil}
-        override func layoutSubviews(){super.layoutSubviews();words.frame=bounds;left.fit();right.fit();more.fit()}
+        override func layoutSubviews(){super.layoutSubviews();words.frame=bounds;pick.frame=bounds;left.fit();right.fit();more.fit()}
         private func room(_ v:[String:Any])->(left:CGFloat,right:CGFloat) {func side(_ k:String)->CGFloat {16+(Key(v[k]).map{$0.width+10} ?? 0)};let l=side("left"),r=side("right")+(v["more"] is [String:Any] ? 52:0),faces=((v["heap"] as? [String:Any])?["w"] as? NSNumber).map{CGFloat($0.doubleValue)+7} ?? 0;more.inset=side("right")-2;return left.right ? (r+faces,l):(l+faces,r)}
         func turn(_ rtl:Bool){words.mirror=rtl;words.setNeedsLayout();left.right=rtl;right.right = !rtl;more.right = !rtl;left.fit();right.fit();more.fit()}
-        func set(_ v:[String:Any],_ tint:UIColor){left.set(Key(v["left"]),tint);right.set(Key(v["right"]),tint);more.set(Key(v["more"]),tint);words.say(v["title"] as? String ?? "",room(v),v["big"] as? Bool == true);words.pile(v["heap"],now:true)}
-        func aim(_ v:[String:Any]){left.aim(Key(v["left"]));right.aim(Key(v["right"]));more.aim(Key(v["more"]));words.begin(v["title"] as? String ?? "",room(v),v["big"] as? Bool == true);words.pile(v["heap"],now:false)}
-        func pose(_ p:CGFloat){left.pose(p);right.pose(p);more.pose(p);words.move(p)}
-        func land(_ done:Bool){left.land(done);right.land(done);more.land(done);words.finish(done)}
+        func set(_ v:[String:Any],_ tint:UIColor){left.set(Key(v["left"]),tint);right.set(Key(v["right"]),tint);more.set(Key(v["more"]),tint);words.say(v["title"] as? String ?? "",room(v),v["big"] as? Bool == true);words.pile(v["heap"],now:true);pick.set(v["seg"] as? [String:Any])}
+        func aim(_ v:[String:Any]){left.aim(Key(v["left"]));right.aim(Key(v["right"]));more.aim(Key(v["more"]));words.begin(v["title"] as? String ?? "",room(v),v["big"] as? Bool == true);words.pile(v["heap"],now:false);pick.aim(v["seg"] as? [String:Any])}
+        func pose(_ p:CGFloat){left.pose(p);right.pose(p);more.pose(p);words.move(p);pick.pose(p)}
+        func land(_ done:Bool){left.land(done);right.land(done);more.land(done);words.finish(done);pick.land(done)}
     }
     private struct Drag {var from:[String:Any],to:[String:Any],row:Bool,underA:CGFloat,underB:CGFloat,tabsA:CGFloat,tabsB:CGFloat,ending=false,past=false,headA:CGFloat=1,headB:CGFloat=1}
     private var pull:Drag?,later:[String:Any]?
@@ -6232,8 +6255,8 @@ enum LastPhoto {
 
 /// The phone's own signs for the page of moments, as pictures the page can colour itself.
 enum PageSigns {
-    static let all:[(String,String)]=[("back","chevron.left"),("write","square.and.pencil"),("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right"),("dots","ellipsis"),("note","music.note"),("fwd","arrowshape.turn.up.right"),("share","square.and.arrow.up"),("hide","eye.slash"),("flag","exclamationmark.bubble"),("plus","plus"),("folder","folder"),("find","magnifyingglass"),("cut","scissors"),("pen","pencil"),("globe","globe"),("quarter","rotate.left"),("scribble","scribble.variable"),("crop","crop"),("filters","camera.filters"),("sliders","slider.horizontal.3"),("mirror","arrow.left.and.right.righttriangle.left.righttriangle.right"),("eye","eye"),("heart","heart"),("friends","person.2.fill"),("star","star.fill"),("some","person.crop.circle.badge.checkmark")].compactMap {k,n in
-        let c=UIImage.SymbolConfiguration(pointSize:26,weight:["arrow.up","arrow.right","checkmark","xmark","chevron.down","chevron.left"].contains(n) ? .semibold : .regular)
+    static let all:[(String,String)]=[("back","chevron.left"),("again","arrow.clockwise"),("write","square.and.pencil"),("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right"),("dots","ellipsis"),("note","music.note"),("fwd","arrowshape.turn.up.right"),("share","square.and.arrow.up"),("hide","eye.slash"),("flag","exclamationmark.bubble"),("plus","plus"),("folder","folder"),("find","magnifyingglass"),("cut","scissors"),("pen","pencil"),("globe","globe"),("quarter","rotate.left"),("scribble","scribble.variable"),("crop","crop"),("filters","camera.filters"),("sliders","slider.horizontal.3"),("mirror","arrow.left.and.right.righttriangle.left.righttriangle.right"),("eye","eye"),("heart","heart"),("friends","person.2.fill"),("star","star.fill"),("some","person.crop.circle.badge.checkmark")].compactMap {k,n in
+        let c=UIImage.SymbolConfiguration(pointSize:26,weight:["arrow.up","arrow.right","checkmark","xmark","chevron.down","chevron.left","arrow.clockwise"].contains(n) ? .semibold : .regular)
         guard let i=UIImage(systemName:n,withConfiguration:c)?.withTintColor(.black,renderingMode:.alwaysOriginal) else {return nil}
         let f=UIGraphicsImageRendererFormat();f.scale=3;f.opaque=false
         let d=UIGraphicsImageRenderer(size:i.size,format:f).pngData {_ in i.draw(at:.zero)}
