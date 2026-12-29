@@ -60,7 +60,8 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
     private var rideCurve = UserDefaults.standard.array(forKey: "itKeyboardCurve") as? [Double] ?? []
     private var dark = UserDefaults.standard.object(forKey:"itDarkMode") as? Bool ?? (UITraitCollection.current.userInterfaceStyle == .dark)
     private var lastGeometry = ""
-    override var preferredStatusBarStyle: UIStatusBarStyle { dark || viewerOn || desk.screen?.covers == true ? .lightContent : .darkContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { dark && ink != "dark" || ink == "light" || viewerOn || desk.screen?.covers == true ? .lightContent : .darkContent }
+    private var ink = ""
     override var prefersStatusBarHidden: Bool { false }
 
     override func viewDidLoad() {
@@ -89,7 +90,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
           sync();
         })();
         """
-        config.userContentController.addUserScript(WKUserScript(source:"window.itMelt472=true;window.itPals483=true;window.itView487=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        config.userContentController.addUserScript(WKUserScript(source:"window.itMelt472=true;window.itPals483=true;window.itView487=true;window.itCam490=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         let plate=UISwitch().frame.size
         config.userContentController.addUserScript(WKUserScript(source:"window.itTone478=true;window.itPads478={w:\(plate.width),h:\(plate.height)}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         if nativeSystemBars {config.userContentController.addUserScript(WKUserScript(source:"window.itSystemBars=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))}
@@ -381,6 +382,15 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         }
         if body["type"] as? String == "under" { takeUnder();return }
         if body["type"] as? String == "viewer" { photoKeys(body);return }
+        if body["type"] as? String == "bar491" {
+            ink=body["ink"] as? String ?? "";UIView.animate(withDuration:0.2){self.setNeedsStatusBarAppearanceUpdate()};return
+        }
+        if body["type"] as? String == "savePhoto",body["own"] as? Bool == true {
+            let told:(Bool)->Void={[weak self] ok in self?.web.evaluateJavaScript("window.saved491&&saved491(\(ok));0",completionHandler:nil)}
+            guard let raw=body["data"] as? String,let cut=raw.firstIndex(of:","),let data=Data(base64Encoded:String(raw[raw.index(after:cut)...])) else{told(false);return}
+            if body["video"] as? Bool == true {NativePhotoSaver.film(data,told)} else if let image=UIImage(data:data) {NativePhotoSaver.save(image,told)} else {told(false)}
+            return
+        }
         if body["type"] as? String == "savePhoto" {
             let keys=viewerKeys
             guard let raw=body["data"] as? String,let cut=raw.firstIndex(of:","),let data=Data(base64Encoded:String(raw[raw.index(after:cut)...])),let image=UIImage(data:data) else{keys?.saved(false);return}
@@ -2528,7 +2538,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done ? "\(tint)":"")|\(red)"}
         var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
     }
-    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash"][v["act"] as? String ?? ""]}
+    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash","activity":"bell"][v["act"] as? String ?? ""]}
     // One place for a button: its glass always stays, only what is written on it changes. Nothing on it grows or shrinks.
     private final class Slot:UIControl {
         private let glass=UIVisualEffectView()
@@ -2584,7 +2594,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         func pose(_ p:CGFloat){left.pose(p);right.pose(p);words.move(p)}
         func land(_ done:Bool){left.land(done);right.land(done);words.finish(done)}
     }
-    private struct Drag {var from:[String:Any],to:[String:Any],row:Bool,underA:CGFloat,underB:CGFloat,tabsA:CGFloat,tabsB:CGFloat,ending=false,past=false}
+    private struct Drag {var from:[String:Any],to:[String:Any],row:Bool,underA:CGFloat,underB:CGFloat,tabsA:CGFloat,tabsB:CGFloat,ending=false,past=false,headA:CGFloat=1,headB:CGFloat=1}
     private var pull:Drag?,later:[String:Any]?
     private var starting=false,beyond=false
     private func point(_ d:Drag,_ p:CGFloat){
@@ -2594,7 +2604,11 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     private func pose(_ p:CGFloat){
         guard let d=pull else{return};if !starting,!d.ending {point(d,p)};now.pose(p);haze(d.underA+(d.underB-d.underA)*p)
         if d.row,!d.ending,(p>0.4) != d.past {pull?.past=p>0.4;light(p>0.4 ? d.to:d.from)}
+        if d.headA != d.headB {bared(d.headA+(d.headB-d.headA)*p,nil)}
         if d.tabsA != d.tabsB {let on=d.tabsA+(d.tabsB-d.tabsA)*p;tabs.alpha=on;tabs.transform=CGAffineTransform(translationX:0,y:70*(1-on))}
+    }
+    private func bared(_ a:CGFloat,_ live:Bool?){
+        for v in [head,top] as [UIView?] {guard let v=v else{continue};v.layer.removeAnimation(forKey:"opacity");v.alpha=a;if let on=live {v.isUserInteractionEnabled=on}}
     }
     // The section is lit as soon as it is clear where the page goes, not when it has come there.
     private func light(_ v:[String:Any]){
@@ -2605,11 +2619,14 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     func drag(_ v:[String:Any]){
         let phase=v["phase"] as? String ?? "",p=CGFloat((v["p"] as? NSNumber)?.doubleValue ?? 0)
         if phase=="start" {
-            settle(false);endBlend();guard head.alpha>0.5,let from=v["from"] as? [String:Any],let to=v["to"] as? [String:Any],let a=from["nav"] as? [String:Any],let b=to["nav"] as? [String:Any] else{return}
-            if said(a) != navKey {now.set(a,tint);navKey=said(a)}
+            settle(false);endBlend();guard let from=v["from"] as? [String:Any],let to=v["to"] as? [String:Any] else{return}
+            let a=from["nav"] as? [String:Any],b=to["nav"] as? [String:Any]
+            guard let first=a ?? b,a == nil || head.alpha>0.5 else{return}
+            if said(first) != navKey {now.set(first,tint);navKey=said(first)}
+            if a == nil {wanted=first;head.transform = .identity;bared(0,true);dress(soft:false)}
             let row=from["tabs"] as? Bool == true && to["tabs"] as? Bool == true,i=(from["at"] as? NSNumber)?.intValue ?? -1,j=(to["at"] as? NSNumber)?.intValue ?? -1
-            let here=veil.alpha,there=CGFloat((to["under"] as? NSNumber)?.doubleValue ?? Double(here));now.aim(b)
-            pull=Drag(from:from,to:to,row:row && i>=0 && j>=0 && i != j,underA:here,underB:there,tabsA:from["tabs"] as? Bool == true ? 1:0,tabsB:to["tabs"] as? Bool == true ? 1:0)
+            let here=veil.alpha,there=CGFloat((to["under"] as? NSNumber)?.doubleValue ?? Double(here));if a != nil,let b=b {now.aim(b)}
+            pull=Drag(from:from,to:to,row:row && i>=0 && j>=0 && i != j,underA:here,underB:there,tabsA:from["tabs"] as? Bool == true ? 1:0,tabsB:to["tabs"] as? Bool == true ? 1:0,headA:a==nil ? 0:1,headB:b==nil ? 0:1)
             plates.isUserInteractionEnabled=false;starting=true;pose(p);starting=false;return
         }
         guard pull != nil else{return}
@@ -2641,6 +2658,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         guard let d=pull else{return};pull=nil;let end=done ? d.to:d.from
         now.land(done);haze(done ? d.underB:d.underA)
         plates.isUserInteractionEnabled=true
+        if d.headA != d.headB {let on=done ? d.headB:d.headA;bared(on,on>0);if done {screen=end["screen"] as? String ?? "";depth=0}}
         if done,let bar=end["nav"] as? [String:Any] {navKey=said(bar);wanted=bar;dress(soft:true);screen=end["screen"] as? String ?? "";depth=(end["depth"] as? NSNumber)?.intValue ?? 0}
         let on=done ? d.tabsB:d.tabsA;tabs.alpha=on;tabs.transform=on>0 ? .identity:CGAffineTransform(translationX:0,y:70);tabs.isUserInteractionEnabled=on>0
         if done,let at=(end["at"] as? NSNumber)?.intValue,let items=tabs.items,items.indices.contains(at) {tabs.selectedItem=items[at]}
@@ -2675,7 +2693,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         if !list.isEmpty {
             let names=list.map{$0["title"] as? String ?? ""}.joined(separator:"|")
             if names != tabKey {
-                tabKey=names;let signs=["contacts":"person.2","messages":"message","settings":"gearshape"]
+                tabKey=names;let signs=["contacts":"person.2","messages":"message","hmcamera":"camera","hmfeed":"square.stack","settings":"gearshape"]
                 tabs.setItems(list.enumerated().map{i,one in let sign=signs[one["go"] as? String ?? ""] ?? "circle",t=UITabBarItem(title:one["title"] as? String,image:UIImage(systemName:sign),tag:i);t.selectedImage=UIImage(systemName:sign+".fill");return t},animated:false)
             }
             for (t,one) in zip(tabs.items ?? [],list) {let n=one["badge"] as? String ?? "";t.badgeValue=n.isEmpty ? nil:n;t.badgeColor=tint}
@@ -5234,6 +5252,12 @@ private final class NativePhotoSaver:NSObject {
     private let done:(Bool)->Void
     private init(_ done:@escaping(Bool)->Void){self.done=done}
     static func save(_ image:UIImage,_ done:@escaping(Bool)->Void){let w=NativePhotoSaver(done);works.append(w);UIImageWriteToSavedPhotosAlbum(image,w,#selector(over(_:error:context:)),nil)}
+    static func film(_ data:Data,_ done:@escaping(Bool)->Void){
+        let file=FileManager.default.temporaryDirectory.appendingPathComponent("InTouch-\(UUID().uuidString).mp4")
+        guard (try? data.write(to:file)) != nil,UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(file.path) else{try? FileManager.default.removeItem(at:file);done(false);return}
+        let w=NativePhotoSaver{ok in try? FileManager.default.removeItem(at:file);done(ok)};works.append(w);UISaveVideoAtPathToSavedPhotosAlbum(file.path,w,#selector(filmed(_:error:context:)),nil)
+    }
+    @objc private func filmed(_ path:NSString,error:Error?,context:UnsafeRawPointer?){let ok=error==nil;DispatchQueue.main.async{self.done(ok);Self.works.removeAll{$0===self}}}
     @objc private func over(_ image:UIImage,error:Error?,context:UnsafeRawPointer?){let ok=error==nil;DispatchQueue.main.async{self.done(ok);Self.works.removeAll{$0===self}}}
 }
 private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGestureRecognizerDelegate {

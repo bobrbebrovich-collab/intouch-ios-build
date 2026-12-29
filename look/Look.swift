@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="490p" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="490" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -135,6 +135,35 @@ extension InTouchViewController {
             press("nothing",38,0.5)
             step("C rtl",1.6){js("{const q=specOf('looks');post({type:'sysBars',screen:'looks',depth:1,rtl:true,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
             press("rtl back",364);tell("end")
+            return
+        }
+        if Look.part=="490" {
+            // Five sections; over the camera there is no header, and it goes and comes with the finger.
+            step("Q five",2.4){js("""
+            post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');
+            window.rows5=[['contacts','Друзья','1'],['messages','Сообщения','3'],['hmcamera','Камера',''],['hmfeed','Лента','2'],['settings','Настройки','']];
+            window.five=v=>{const i=rows5.findIndex(r=>r[0]===v),b={text:'',back:false,done:false,say:'',badge:'',off:false};return {screen:v,depth:0,at:i,tabs:true,under:0,nav:v==='hmcamera'?null:{title:rows5[i][1],left:v==='messages'?{...b,text:'Изм.',act:'edit'}:null,right:v==='messages'?{...b,act:'compose'}:v==='hmfeed'?{...b,act:'activity',badge:'1'}:null}}};
+            window.at5=(v,light)=>{const q=five(v),d=document.getElementById('sys');d.style.background=v==='hmcamera'?'linear-gradient(160deg,#c98a52,#2b4a78)':dark?'#080808':'#fff';d.style.color=dark?'#fff':'#111';[...d.children].forEach(c=>c.style.visibility=v==='hmcamera'?'hidden':'');post({type:'sysBars',screen:v,depth:0,rtl:false,tint:dark?'#43a4eb':'#1f7fd1',nav:q.nav,tabs:{at:q.at,items:rows5.map(r=>({go:r[0],title:r[1],badge:r[2]}))}});post({type:'bar491',ink:v==='hmcamera'?'light':''})};
+            window.go5=(a,b)=>post({type:'sysDrag',phase:'start',p:0,way:1,from:five(a),to:five(b)});at5('messages')
+            """)}
+            for (n,a,b) in [("to camera","messages","hmcamera"),("to feed","hmcamera","hmfeed"),("back","hmfeed","hmcamera"),("to list","hmcamera","messages")] {
+                step("Q \(n)",0.1){js("go5('\(a)','\(b)')")}
+                for k in [0.15,0.35,0.5,0.7] {step("Q \(n) \(k)",0.7){js("post({type:'sysDrag',p:\(k)})")}}
+                step("Q \(n) let",1.4){js("post({type:'sysDrag',phase:'end',done:true,ms:300,curve:[0.7,0.85,0.95,0.99,1]});setTimeout(()=>at5('\(b)'),320)")}
+            }
+            step("Q half",0.1){js("go5('messages','hmcamera')")}
+            step("Q half 0.4",0.6){js("post({type:'sysDrag',p:0.4})")}
+            step("Q half back",1.4){js("post({type:'sysDrag',phase:'end',done:false,ms:250,curve:[0.4,0.2,0.05,0]})")}
+            step("Q light",1.6){js("post({type:'theme',dark:false});look('light');at5('messages')")}
+            step("Q light camera",1.6){js("at5('hmcamera')")}
+            step("Q light feed",1.6){js("at5('hmfeed')")}
+            step("Q light paper",1.2){js("at5('hmcamera');document.getElementById('sys').style.background='#fff';post({type:'bar491',ink:'dark'})")}
+            step("Q preview",1.6){js("post({type:'sysBars',screen:'hmpreview',depth:1,rtl:false,tint:'#1f7fd1',nav:null,tabs:null})")}
+            step("Q film",2){js("""
+            window.saved491=ok=>{window.kept=String(ok)};(async()=>{try{const c=document.createElement('canvas');c.width=360;c.height=640;const x=c.getContext('2d');let n=0;const t=setInterval(()=>{x.fillStyle='hsl('+(n++*9)+' 70% 50%)';x.fillRect(0,0,360,640)},33);const r=new MediaRecorder(c.captureStream(30),{mimeType:'video/mp4'}),d=[];r.ondataavailable=e=>d.push(e.data);r.start(200);await new Promise(o=>setTimeout(o,1500));await new Promise(o=>{r.onstop=o;r.stop()});clearInterval(t);const b=new Blob(d,{type:r.mimeType}),f=new FileReader;f.onload=()=>post({type:'savePhoto',data:f.result,video:true,own:true});f.readAsDataURL(b);window.kept='sent '+b.size+' '+b.type}catch(e){window.kept=String(e)}})()
+            """)}
+            for i in 1...3 {step("Q film told \(i)",2){self.web.evaluateJavaScript("String(window.kept)"){v,e in Look.notes += "FILM \(i) \(v ?? "-")\n"}}}
+            step("Q end",0.5){}
             return
         }
         if Look.part=="490p" {
