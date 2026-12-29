@@ -1,28 +1,28 @@
-InTouch.swift:2197:199: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
-2195 |     func prepare(){
-2196 |         guard Self.there else{return}
-2197 |         if !ready {ready=true;let c=RTCAudioSessionConfiguration.webRTC();c.category=AVAudioSession.Category.playAndRecord.rawValue;c.mode=AVAudioSession.Mode.voiceChat.rawValue;c.categoryOptions=[.allowBluetooth];RTCAudioSessionConfiguration.setWebRTC(c)}
+InTouch.swift:2212:199: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
+2210 |     func prepare(){
+2211 |         guard Self.there else{return}
+2212 |         if !ready {ready=true;let c=RTCAudioSessionConfiguration.webRTC();c.category=AVAudioSession.Category.playAndRecord.rawValue;c.mode=AVAudioSession.Mode.voiceChat.rawValue;c.categoryOptions=[.allowBluetooth];RTCAudioSessionConfiguration.setWebRTC(c)}
      |                                                                                                                                                                                                       |- warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
      |                                                                                                                                                                                                       `- note: use 'AVAudioSession.CategoryOptions.allowBluetoothHFP' instead
-2198 |         let s=RTCAudioSession.sharedInstance();s.lockForConfiguration();try? s.setConfiguration(RTCAudioSessionConfiguration.webRTC());s.unlockForConfiguration()
-2199 |     }
+2213 |         let s=RTCAudioSession.sharedInstance();s.lockForConfiguration();try? s.setConfiguration(RTCAudioSessionConfiguration.webRTC());s.unlockForConfiguration()
+2214 |     }
 
-InTouch.swift:2462:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
-2460 |         let s=AVAudioSession.sharedInstance()
-2461 |         do {
-2462 |             try s.setCategory(.playAndRecord,mode:.default,options:[.defaultToSpeaker,.allowBluetooth]);try s.setActive(true)
+InTouch.swift:2477:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
+2475 |         let s=AVAudioSession.sharedInstance()
+2476 |         do {
+2477 |             try s.setCategory(.playAndRecord,mode:.default,options:[.defaultToSpeaker,.allowBluetooth]);try s.setActive(true)
      |                                                                                        |- warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
      |                                                                                        `- note: use 'AVAudioSession.CategoryOptions.allowBluetoothHFP' instead
-2463 |             let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".m4a")
-2464 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
+2478 |             let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".m4a")
+2479 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
 
-InTouch.swift:3774:211: warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
-3772 |         note.placeholder=words["hint"];note.font = .systemFont(ofSize:16);note.returnKeyType = .done;note.delegate=self;note.backgroundColor = .tertiarySystemFill;note.layer.cornerRadius=21
-3773 |         note.leftView=UIView(frame:CGRect(x:0,y:0,width:15,height:1));note.leftViewMode = .always;note.rightView=UIView(frame:CGRect(x:0,y:0,width:12,height:1));note.rightViewMode = .always
-3774 |         send.setTitle(words["send"],for:.normal);send.titleLabel?.font = .systemFont(ofSize:16,weight:.semibold);send.setTitleColor(.white,for:.normal);send.backgroundColor=tint;send.layer.cornerRadius=21;send.contentEdgeInsets=UIEdgeInsets(top:0,left:20,bottom:0,right:20)
+InTouch.swift:3789:211: warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
+3787 |         note.placeholder=words["hint"];note.font = .systemFont(ofSize:16);note.returnKeyType = .done;note.delegate=self;note.backgroundColor = .tertiarySystemFill;note.layer.cornerRadius=21
+3788 |         note.leftView=UIView(frame:CGRect(x:0,y:0,width:15,height:1));note.leftViewMode = .always;note.rightView=UIView(frame:CGRect(x:0,y:0,width:12,height:1));note.rightViewMode = .always
+3789 |         send.setTitle(words["send"],for:.normal);send.titleLabel?.font = .systemFont(ofSize:16,weight:.semibold);send.setTitleColor(.white,for:.normal);send.backgroundColor=tint;send.layer.cornerRadius=21;send.contentEdgeInsets=UIEdgeInsets(top:0,left:20,bottom:0,right:20)
      |                                                                                                                                                                                                                   `- warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
-3775 |         send.setContentCompressionResistancePriority(.required,for:.horizontal);send.setContentHuggingPriority(.required,for:.horizontal)
-3776 |         send.addAction(UIAction{[weak self] _ in self?.go()},for:.touchUpInside)
+3790 |         send.setContentCompressionResistancePriority(.required,for:.horizontal);send.setContentHuggingPriority(.required,for:.horizontal)
+3791 |         send.addAction(UIAction{[weak self] _ in self?.go()},for:.touchUpInside)
 
 [#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
 out/InTouch:
