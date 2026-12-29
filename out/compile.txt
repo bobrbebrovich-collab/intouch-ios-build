@@ -1,81 +1,75 @@
-InTouch.swift:2022:199: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
-2020 |     func prepare(){
-2021 |         guard Self.there else{return}
-2022 |         if !ready {ready=true;let c=RTCAudioSessionConfiguration.webRTC();c.category=AVAudioSession.Category.playAndRecord.rawValue;c.mode=AVAudioSession.Mode.voiceChat.rawValue;c.categoryOptions=[.allowBluetooth];RTCAudioSessionConfiguration.setWebRTC(c)}
+InTouch.swift:953:38: error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 951 | private func nativeDense(_ top:UIColor,_ dark:Bool)->UIColor {
+ 952 |     var r=CGFloat(0),g=CGFloat(0),b=CGFloat(0),a=CGFloat(0);guard top.getRed(&r,green:&g,blue:&b,alpha:&a) else{return top}
+ 953 |     let u:[CGFloat]=dark ? [34/255,36/255,41/255,0.72]:[62/255,74/255,86/255,0.4],k=a+u[3]*(1-a);guard k>0 else{return top}
+     |                                      `- error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 954 |     let mix:(CGFloat,CGFloat)->CGFloat={x,y in (x*a+y*u[3]*(1-a))/k}
+ 955 |     return UIColor(red:mix(r,u[0]),green:mix(g,u[1]),blue:mix(b,u[2]),alpha:k)
+
+InTouch.swift:953:45: error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 951 | private func nativeDense(_ top:UIColor,_ dark:Bool)->UIColor {
+ 952 |     var r=CGFloat(0),g=CGFloat(0),b=CGFloat(0),a=CGFloat(0);guard top.getRed(&r,green:&g,blue:&b,alpha:&a) else{return top}
+ 953 |     let u:[CGFloat]=dark ? [34/255,36/255,41/255,0.72]:[62/255,74/255,86/255,0.4],k=a+u[3]*(1-a);guard k>0 else{return top}
+     |                                             `- error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 954 |     let mix:(CGFloat,CGFloat)->CGFloat={x,y in (x*a+y*u[3]*(1-a))/k}
+ 955 |     return UIColor(red:mix(r,u[0]),green:mix(g,u[1]),blue:mix(b,u[2]),alpha:k)
+
+InTouch.swift:953:31: error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 951 | private func nativeDense(_ top:UIColor,_ dark:Bool)->UIColor {
+ 952 |     var r=CGFloat(0),g=CGFloat(0),b=CGFloat(0),a=CGFloat(0);guard top.getRed(&r,green:&g,blue:&b,alpha:&a) else{return top}
+ 953 |     let u:[CGFloat]=dark ? [34/255,36/255,41/255,0.72]:[62/255,74/255,86/255,0.4],k=a+u[3]*(1-a);guard k>0 else{return top}
+     |                               `- error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 954 |     let mix:(CGFloat,CGFloat)->CGFloat={x,y in (x*a+y*u[3]*(1-a))/k}
+ 955 |     return UIColor(red:mix(r,u[0]),green:mix(g,u[1]),blue:mix(b,u[2]),alpha:k)
+
+InTouch.swift:953:59: error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 951 | private func nativeDense(_ top:UIColor,_ dark:Bool)->UIColor {
+ 952 |     var r=CGFloat(0),g=CGFloat(0),b=CGFloat(0),a=CGFloat(0);guard top.getRed(&r,green:&g,blue:&b,alpha:&a) else{return top}
+ 953 |     let u:[CGFloat]=dark ? [34/255,36/255,41/255,0.72]:[62/255,74/255,86/255,0.4],k=a+u[3]*(1-a);guard k>0 else{return top}
+     |                                                           `- error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 954 |     let mix:(CGFloat,CGFloat)->CGFloat={x,y in (x*a+y*u[3]*(1-a))/k}
+ 955 |     return UIColor(red:mix(r,u[0]),green:mix(g,u[1]),blue:mix(b,u[2]),alpha:k)
+
+InTouch.swift:953:66: error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 951 | private func nativeDense(_ top:UIColor,_ dark:Bool)->UIColor {
+ 952 |     var r=CGFloat(0),g=CGFloat(0),b=CGFloat(0),a=CGFloat(0);guard top.getRed(&r,green:&g,blue:&b,alpha:&a) else{return top}
+ 953 |     let u:[CGFloat]=dark ? [34/255,36/255,41/255,0.72]:[62/255,74/255,86/255,0.4],k=a+u[3]*(1-a);guard k>0 else{return top}
+     |                                                                  `- error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 954 |     let mix:(CGFloat,CGFloat)->CGFloat={x,y in (x*a+y*u[3]*(1-a))/k}
+ 955 |     return UIColor(red:mix(r,u[0]),green:mix(g,u[1]),blue:mix(b,u[2]),alpha:k)
+
+InTouch.swift:953:73: error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 951 | private func nativeDense(_ top:UIColor,_ dark:Bool)->UIColor {
+ 952 |     var r=CGFloat(0),g=CGFloat(0),b=CGFloat(0),a=CGFloat(0);guard top.getRed(&r,green:&g,blue:&b,alpha:&a) else{return top}
+ 953 |     let u:[CGFloat]=dark ? [34/255,36/255,41/255,0.72]:[62/255,74/255,86/255,0.4],k=a+u[3]*(1-a);guard k>0 else{return top}
+     |                                                                         `- error: cannot convert value of type 'Int' to expected element type 'Array<CGFloat>.ArrayLiteralElement' (aka 'CGFloat')
+ 954 |     let mix:(CGFloat,CGFloat)->CGFloat={x,y in (x*a+y*u[3]*(1-a))/k}
+ 955 |     return UIColor(red:mix(r,u[0]),green:mix(g,u[1]),blue:mix(b,u[2]),alpha:k)
+
+InTouch.swift:2088:199: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
+2086 |     func prepare(){
+2087 |         guard Self.there else{return}
+2088 |         if !ready {ready=true;let c=RTCAudioSessionConfiguration.webRTC();c.category=AVAudioSession.Category.playAndRecord.rawValue;c.mode=AVAudioSession.Mode.voiceChat.rawValue;c.categoryOptions=[.allowBluetooth];RTCAudioSessionConfiguration.setWebRTC(c)}
      |                                                                                                                                                                                                       |- warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
      |                                                                                                                                                                                                       `- note: use 'AVAudioSession.CategoryOptions.allowBluetoothHFP' instead
-2023 |         let s=RTCAudioSession.sharedInstance();s.lockForConfiguration();try? s.setConfiguration(RTCAudioSessionConfiguration.webRTC());s.unlockForConfiguration()
-2024 |     }
+2089 |         let s=RTCAudioSession.sharedInstance();s.lockForConfiguration();try? s.setConfiguration(RTCAudioSessionConfiguration.webRTC());s.unlockForConfiguration()
+2090 |     }
 
-InTouch.swift:2287:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
-2285 |         let s=AVAudioSession.sharedInstance()
-2286 |         do {
-2287 |             try s.setCategory(.playAndRecord,mode:.default,options:[.defaultToSpeaker,.allowBluetooth]);try s.setActive(true)
+InTouch.swift:2353:88: warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
+2351 |         let s=AVAudioSession.sharedInstance()
+2352 |         do {
+2353 |             try s.setCategory(.playAndRecord,mode:.default,options:[.defaultToSpeaker,.allowBluetooth]);try s.setActive(true)
      |                                                                                        |- warning: 'allowBluetooth' was deprecated in iOS 8.0: renamed to 'AVAudioSession.CategoryOptions.allowBluetoothHFP' [#DeprecatedDeclaration]
      |                                                                                        `- note: use 'AVAudioSession.CategoryOptions.allowBluetoothHFP' instead
-2288 |             let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".m4a")
-2289 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
+2354 |             let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".m4a")
+2355 |             let r=try AVAudioRecorder(url:u,settings:[AVFormatIDKey:Int(kAudioFormatMPEG4AAC),AVSampleRateKey:44100,AVNumberOfChannelsKey:1,AVEncoderBitRateKey:48000])
 
-InTouch.swift:3565:211: warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
-3563 |         note.placeholder=words["hint"];note.font = .systemFont(ofSize:16);note.returnKeyType = .done;note.delegate=self;note.backgroundColor = .tertiarySystemFill;note.layer.cornerRadius=21
-3564 |         note.leftView=UIView(frame:CGRect(x:0,y:0,width:15,height:1));note.leftViewMode = .always;note.rightView=UIView(frame:CGRect(x:0,y:0,width:12,height:1));note.rightViewMode = .always
-3565 |         send.setTitle(words["send"],for:.normal);send.titleLabel?.font = .systemFont(ofSize:16,weight:.semibold);send.setTitleColor(.white,for:.normal);send.backgroundColor=tint;send.layer.cornerRadius=21;send.contentEdgeInsets=UIEdgeInsets(top:0,left:20,bottom:0,right:20)
+InTouch.swift:3631:211: warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
+3629 |         note.placeholder=words["hint"];note.font = .systemFont(ofSize:16);note.returnKeyType = .done;note.delegate=self;note.backgroundColor = .tertiarySystemFill;note.layer.cornerRadius=21
+3630 |         note.leftView=UIView(frame:CGRect(x:0,y:0,width:15,height:1));note.leftViewMode = .always;note.rightView=UIView(frame:CGRect(x:0,y:0,width:12,height:1));note.rightViewMode = .always
+3631 |         send.setTitle(words["send"],for:.normal);send.titleLabel?.font = .systemFont(ofSize:16,weight:.semibold);send.setTitleColor(.white,for:.normal);send.backgroundColor=tint;send.layer.cornerRadius=21;send.contentEdgeInsets=UIEdgeInsets(top:0,left:20,bottom:0,right:20)
      |                                                                                                                                                                                                                   `- warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration [#DeprecatedDeclaration]
-3566 |         send.setContentCompressionResistancePriority(.required,for:.horizontal);send.setContentHuggingPriority(.required,for:.horizontal)
-3567 |         send.addAction(UIAction{[weak self] _ in self?.go()},for:.touchUpInside)
+3632 |         send.setContentCompressionResistancePriority(.required,for:.horizontal);send.setContentHuggingPriority(.required,for:.horizontal)
+3633 |         send.addAction(UIAction{[weak self] _ in self?.go()},for:.touchUpInside)
 
 [#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
-out/InTouch:
-Load command 63
-      cmd LC_BUILD_VERSION
-  cmdsize 24
- platform IOS
-    minos 15.0
-      sdk 26.0
-   ntools 0
-out/InTouch:
-	/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 9126.2.4)
-	/System/Library/Frameworks/WebKit.framework/WebKit (compatibility version 1.0.0, current version 623.1.14)
-	@rpath/WebRTC.framework/WebRTC (compatibility version 0.0.0, current version 0.0.0, weak)
-	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
-	/System/Library/Frameworks/AVFAudio.framework/AVFAudio (compatibility version 1.0.0, current version 1.0.0)
-	/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox (compatibility version 1.0.0, current version 1000.0.0)
-	/System/Library/Frameworks/Contacts.framework/Contacts (compatibility version 0.0.0, current version 3804.255.31)
-	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (compatibility version 150.0.0, current version 4201.0.0)
-	/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics (compatibility version 64.0.0, current version 1965.2.3)
-	/System/Library/Frameworks/CoreImage.framework/CoreImage (compatibility version 1.0.0, current version 7.0.0)
-	/System/Library/Frameworks/CoreMotion.framework/CoreMotion (compatibility version 1.0.0, current version 3064.0.10)
-	/System/Library/Frameworks/Foundation.framework/Foundation (compatibility version 300.0.0, current version 4201.0.0)
-	/System/Library/Frameworks/ImageIO.framework/ImageIO (compatibility version 1.0.0, current version 1.0.0)
-	/System/Library/Frameworks/Metal.framework/Metal (compatibility version 1.0.0, current version 370.64.2)
-	/System/Library/Frameworks/PhotosUI.framework/PhotosUI (compatibility version 1.0.0, current version 822.0.140)
-	/System/Library/Frameworks/QuartzCore.framework/QuartzCore (compatibility version 1.2.0, current version 1193.47.2)
-	/System/Library/Frameworks/QuickLook.framework/QuickLook (compatibility version 1.0.0, current version 1016.203.1)
-	/System/Library/Frameworks/Security.framework/Security (compatibility version 1.0.0, current version 61901.60.40)
-	/System/Library/Frameworks/Symbols.framework/Symbols (compatibility version 1.0.0, current version 190.1.0, weak)
-	/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2000.67.0)
-	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
-	/usr/lib/swift/libswiftAVFoundation.dylib (compatibility version 1.0.0, current version 2395.6.1, weak)
-	/usr/lib/swift/libswiftCore.dylib (compatibility version 0.0.0, current version 0.0.0)
-	/usr/lib/swift/libswiftCoreAudio.dylib (compatibility version 1.0.0, current version 411.255.0, weak)
-	/usr/lib/swift/libswiftCoreFoundation.dylib (compatibility version 1.0.0, current version 120.100.0)
-	/usr/lib/swift/libswiftCoreImage.dylib (compatibility version 1.0.0, current version 2.2.0, weak)
-	/usr/lib/swift/libswiftCoreLocation.dylib (compatibility version 1.0.0, current version 53.0.0, weak)
-	/usr/lib/swift/libswiftCoreMIDI.dylib (compatibility version 1.0.0, current version 6.0.0, weak)
-	/usr/lib/swift/libswiftCoreMedia.dylib (compatibility version 1.0.0, current version 3290.6.1, weak)
-	/usr/lib/swift/libswiftDarwin.dylib (compatibility version 1.0.0, current version 347.40.2, weak)
-	/usr/lib/swift/libswiftDispatch.dylib (compatibility version 1.0.0, current version 56.0.0)
-	/usr/lib/swift/libswiftMetal.dylib (compatibility version 1.0.0, current version 370.64.2, weak)
-	/usr/lib/swift/libswiftOSLog.dylib (compatibility version 1.0.0, current version 10.0.0, weak)
-	/usr/lib/swift/libswiftObjectiveC.dylib (compatibility version 1.0.0, current version 951.1.0)
-	/usr/lib/swift/libswiftQuartzCore.dylib (compatibility version 1.0.0, current version 5.0.0)
-	/usr/lib/swift/libswiftSpatial.dylib (compatibility version 1.0.0, current version 1.0.0, weak)
-	/usr/lib/swift/libswiftUniformTypeIdentifiers.dylib (compatibility version 1.0.0, current version 879.2.4)
-	/usr/lib/swift/libswiftXPC.dylib (compatibility version 1.0.0, current version 105.0.14, weak)
-	/usr/lib/swift/libswiftos.dylib (compatibility version 1.0.0, current version 1076.40.2, weak)
-	/usr/lib/swift/libswiftsimd.dylib (compatibility version 1.0.0, current version 23.0.0, weak)
-	/usr/lib/swift/libswiftUIKit.dylib (compatibility version 1.0.0, current version 1.0.0)
-	/usr/lib/swift/libswiftCoreGraphics.dylib (compatibility version 1.0.0, current version 1.0.0)
-	/usr/lib/swift/libswiftFoundation.dylib (compatibility version 1.0.0, current version 1.0.0)
-	/usr/lib/swift/libswiftPhotosUI.dylib (compatibility version 1.0.0, current version 822.0.140)
-	/System/Library/Frameworks/SwiftUI.framework/SwiftUI (compatibility version 1.0.0, current version 7.2.5)
