@@ -2,34 +2,34 @@
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
 Device already booted, nothing to do.
 
+08:45:18
 Recording started
-00:42:36
-com.intouch.look: 20702
-F dark words: 2.56 s, main thread 0.19 s
-F dark voices: 2.63 s, main thread 0.05 s
-F dark files: 2.51 s, main thread 0.06 s
-F dark photos: 2.67 s, main thread 0.06 s
-F light words: 2.50 s, main thread 0.28 s
-F light voices: 2.49 s, main thread 0.05 s
-F light files: 2.50 s, main thread 0.04 s
-F light photos: 2.63 s, main thread 0.05 s
-P ru: 2.69 s, main thread 0.75 s
+com.intouch.look: 31888
+F dark words: 2.66 s, main thread 0.20 s
+F dark voices: 2.51 s, main thread 0.05 s
+F dark files: 2.51 s, main thread 0.08 s
+F dark photos: 2.65 s, main thread 0.07 s
+F light words: 2.47 s, main thread 0.22 s
+F light voices: 2.49 s, main thread 0.06 s
+F light files: 2.45 s, main thread 0.05 s
+F light photos: 2.72 s, main thread 0.06 s
+P ru: 2.73 s, main thread 0.99 s
 PARTS ru (14.0, 116.0, 374.0, 35.0) widths [82.0, 83.0, 44.0, 72.0, 93.0] middle 201.0 of 201.0
-P ru told: 0.41 s, main thread 0.01 s
+P ru told: 0.43 s, main thread 0.03 s
 P en: 2.72 s, main thread 0.19 s
 PARTS en (14.0, 116.0, 374.0, 35.0) widths [80.0, 71.0, 72.0, 75.0, 76.0] middle 201.0 of 201.0
-P en told: 0.41 s, main thread 0.01 s
-P de: 2.70 s, main thread 0.16 s
+P en told: 0.42 s, main thread 0.00 s
+P de: 2.73 s, main thread 0.19 s
 PARTS de (14.0, 116.0, 374.0, 35.0) widths [77.0, 80.0, 60.0, 69.0, 88.0] middle 201.0 of 201.0
-P de told: 0.42 s, main thread 0.01 s
+P de told: 0.41 s, main thread 0.00 s
 P el: 2.73 s, main thread 0.21 s
 PARTS el (14.0, 116.0, 374.0, 35.0) widths [85.0, 64.0, 76.0, 76.0, 73.0] middle 201.0 of 201.0
-P el told: 0.40 s, main thread 0.00 s
-G list: 2.09 s, main thread 0.21 s
-G group: 2.29 s, main thread 0.03 s
+P el told: 0.40 s, main thread 0.01 s
+G list: 2.04 s, main thread 0.23 s
+G group: 2.27 s, main thread 0.03 s
 end: 0.42 s, main thread 0.00 s
 DONE
-20702	0	UIKitApplication:com.intouch.look[9d0a][rb-legacy]
+31888	0	UIKitApplication:com.intouch.look[3670][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -37,10 +37,10 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 6168
-drwxr-xr-x  6 runner  staff      192 Dec 29 00:43 .
-drwxr-xr-x  9 runner  staff      288 Dec 29 00:29 ..
--rw-r--r--  1 runner  staff     9864 Dec 29 00:29 devices.txt
--rw-r--r--  1 runner  staff  2435289 Dec 29 00:43 final.mov
--rw-r--r--@ 1 runner  staff   701211 Dec 29 00:43 final.png
--rw-r--r--  1 runner  staff     1532 Dec 29 00:43 log.txt
+total 5216
+drwxr-xr-x  6 runner  staff      192 Dec 29 08:46 .
+drwxr-xr-x  9 runner  staff      288 Dec 29 08:23 ..
+-rw-r--r--  1 runner  staff     9864 Dec 29 08:24 devices.txt
+-rw-r--r--  1 runner  staff  1945066 Dec 29 08:46 final.mov
+-rw-r--r--@ 1 runner  staff   705578 Dec 29 08:46 final.png
+-rw-r--r--  1 runner  staff     1532 Dec 29 08:46 log.txt
