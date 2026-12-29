@@ -3954,7 +3954,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var flyingCell:UIView?
     private var deferredPayload:[String:Any]?
     private weak var hiddenBubbleCell:NativeBubbleCell?
-    private var avatarKey=""
+    private var avatarKey="",tale=""
+    private let hoop=UIView()
     private var glassViews:[UIVisualEffectView]=[],glassRims:[UIImageView]=[],wallNumber=0
     fileprivate let dots=UIButton(type:.system),phone=UIButton(type:.system),duo=UIView();private let crest=NativeCrest(),dotsGlyph=UIImageView(),phoneGlyph=UIImageView()
     // Search in the chat: its own field above, a counter and two arrows below.
@@ -4059,6 +4060,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         dotsGlyph.image=sign("ellipsis",19);phoneGlyph.image=sign("phone",19,.medium)
         for b in [back,crest,duo] as [UIView] {b.translatesAutoresizingMaskIntoConstraints=false;header.contentView.addSubview(b)}
         avatar.translatesAutoresizingMaskIntoConstraints=false;crest.addSubview(avatar)
+        hoop.translatesAutoresizingMaskIntoConstraints=false;hoop.isUserInteractionEnabled=false;crest.addSubview(hoop);avatar.addTarget(self,action:#selector(openTale),for:.touchUpInside)
+        NSLayoutConstraint.activate([hoop.centerXAnchor.constraint(equalTo:avatar.centerXAnchor),hoop.centerYAnchor.constraint(equalTo:avatar.centerYAnchor),hoop.widthAnchor.constraint(equalToConstant:38),hoop.heightAnchor.constraint(equalToConstant:38)])
         // the search bars
         huntBox.layer.cornerRadius=21;huntClose.layer.cornerRadius=21;huntCloseGlyph.image=sign("xmark",16);huntClose.addTarget(self,action:#selector(endHunt),for:.touchUpInside)
         huntLens.image=sign("magnifyingglass",16,.medium);huntLens.contentMode = .center
@@ -4274,6 +4277,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         fitCrest(from:crestWas)
         let avatarRaw=data["avatarImage"] as? String ?? ""
         let nextAvatarKey="\(dark)|\(name.text ?? "")|\(avatarRaw.hashValue)"
+        showHoop(data["tale"] as? String ?? "")
         if nextAvatarKey != avatarKey {avatarKey=nextAvatarKey
             avatar.backgroundColor=dark ? UIColor(white:0.31,alpha:1):UIColor(white:0.65,alpha:1);avatar.setTitleColor(.white,for:.normal)
             if let img=nativeImage(avatarRaw) {avatar.setImage(img.withRenderingMode(.alwaysOriginal),for:.normal);avatar.setTitle(nil,for:.normal);avatar.imageView?.contentMode = .scaleAspectFill}
@@ -5474,6 +5478,23 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         } else if let v=voice {action?("voice",v)} else {clearAttachmentPreview();action?("send",["text":t,"photo":photo,"tint":photoTint])}
     }
     @objc private func goBack(){endVoice(send:false);NativeVoicePlayer.shared.stop();holdGeometry(true);DispatchQueue.main.asyncAfter(deadline:.now()+1){[weak self] in self?.releaseGeometry()};draftTimer?.invalidate();action?("draft",input.text ?? "");action?("back","")}
+    @objc private func openTale(){
+        guard !tale.isEmpty,let w=view.window else {return};endVoice(send:false);input.resignFirstResponder()
+        let r=avatar.convert(avatar.bounds,to:w);action?("tale499","\(r.midX),\(r.midY),\(r.width)")
+    }
+    // The ring of a friend with a story: one arc for each, grey for what was seen.
+    private func showHoop(_ now:String){
+        guard now != tale else {return};tale=now;hoop.layer.sublayers=nil;avatar.isUserInteractionEnabled = !now.isEmpty
+        avatar.transform=now.isEmpty ? .identity:CGAffineTransform(scaleX:0.85,y:0.85);if now.isEmpty {return}
+        let all=Array(now.suffix(24)),n=all.count,box=CGRect(x:0,y:0,width:38,height:38),step=2*CGFloat.pi/CGFloat(n),gap:CGFloat=n>1 ? min(0.24,step*0.34):0
+        func arcs(_ seen:Bool)->CAShapeLayer {
+            let p=UIBezierPath();for (i,c) in all.enumerated() where (c=="1")==seen {let a = -CGFloat.pi/2+CGFloat(i)*step+gap/2;let q=UIBezierPath(arcCenter:CGPoint(x:19,y:19),radius:17.9,startAngle:a,endAngle:a+step-gap,clockwise:true);p.append(q)}
+            let l=CAShapeLayer();l.frame=box;l.path=p.cgPath;l.fillColor=nil;l.lineWidth=2;l.lineCap=n>1 ? .round:.butt;l.strokeColor=UIColor(red:0.557,green:0.584,blue:0.624,alpha:1).cgColor;return l
+        }
+        hoop.layer.addSublayer(arcs(true))
+        let ink=CAGradientLayer();ink.frame=box;ink.colors=[UIColor(red:0.067,green:0.412,blue:0.984,alpha:1).cgColor,UIColor(red:0.055,green:0.627,blue:0.992,alpha:1).cgColor,UIColor(red:0.039,green:0.847,blue:0.992,alpha:1).cgColor];ink.locations=[0,0.52,1]
+        ink.mask=arcs(false);hoop.layer.addSublayer(ink)
+    }
     @objc private func openProfile(){if saved {return};endVoice(send:false);action?("profile","")}
     private func takeAnswer(_ data:[String:Any]){
         guard let a=data["answer"] as? [String:Any],let n=a["key"] as? Int else{return}
