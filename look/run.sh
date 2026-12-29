@@ -26,6 +26,7 @@ sleep 3; ok=; for i in 1 2 3; do date +%T; if xcrun simctl launch $D com.intouch
 [ -n "$ok" ] || exit 1
 T="$(xcrun simctl get_app_container $D com.intouch.look data)/Documents/steps.txt"
 B=0; for i in $(seq 360); do sleep 0.5; grep -q DONE "$T" 2>/dev/null && break; N=$(cat "${T%steps.txt}now.txt" 2>/dev/null | grep -o "HOME [0-9]" | tail -c 2 || true); if [ -n "$N" ] && [ "$N" != "$B" ]; then B=$N; sleep 2.5; xcrun simctl launch $D com.intouch.look; fi; done; cat "$T" || true
+rm -rf look/out/k492; if ls "${T%steps.txt}"k492-*.png >/dev/null 2>&1; then mkdir -p look/out/k492; cp "${T%steps.txt}"k492-*.png look/out/k492/; fi
 xcrun simctl spawn $D launchctl list | grep intouch.look || echo "NOT RUNNING"
 xcrun simctl io $D screenshot /tmp/$2.png || true
 kill -INT $R; wait $R || true
