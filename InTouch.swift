@@ -2894,6 +2894,15 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     // The finger may miss a small button a little.
     private final class WordButton:UIButton {override func point(inside p:CGPoint,with e:UIEvent?)->Bool {bounds.insetBy(dx:-8,dy:-5).contains(p)}}
     private func made(_ k:Key,_ side:String)->UIBarButtonItem {
+        #if compiler(>=6.2)
+        // The sign of a story almost fills its button: the system would make a wide plate of it, here it is even and round as the others.
+        if k.story,#available(iOS 26.0,*) {
+            var c:UIButton.Configuration = .glass();c.cornerStyle = .capsule;c.contentInsets = .zero;c.image=Self.picture("intouch.story");c.baseForegroundColor=tint
+            let w=WordButton(configuration:c,primaryAction:UIAction{[weak self] _ in self?.hit(side)}),room=UIView();w.accessibilityLabel=k.say;w.translatesAutoresizingMaskIntoConstraints=false;room.addSubview(w)
+            NSLayoutConstraint.activate([w.heightAnchor.constraint(equalToConstant:44),w.widthAnchor.constraint(equalToConstant:44),w.centerYAnchor.constraint(equalTo:room.centerYAnchor),w.leadingAnchor.constraint(equalTo:room.leadingAnchor),w.trailingAnchor.constraint(equalTo:room.trailingAnchor),room.heightAnchor.constraint(equalToConstant:44)])
+            let b=UIBarButtonItem(customView:room);b.hidesSharedBackground=true;return b
+        }
+        #endif
         if let s=k.sign {
             let b=sign(s=="chevron.backward" && rtl ? "chevron.right":s,side)
             #if compiler(>=6.2)
@@ -2913,9 +2922,10 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         }
         #endif
         let b=UIBarButtonItem(primaryAction:UIAction(title:k.text){[weak self] _ in self?.hit(side)})
+        for s in [UIControl.State.normal,.highlighted] {b.setTitleTextAttributes([.font:UIFont.systemFont(ofSize:18,weight:.regular)],for:s)}
         if k.red {b.tintColor = .systemRed}
         if k.done {
-            b.tintColor=tint;for s in [UIControl.State.normal,.highlighted] {b.setTitleTextAttributes([.foregroundColor:UIColor.white,.font:UIFont.systemFont(ofSize:17,weight:.semibold)],for:s)}
+            b.tintColor=tint;for s in [UIControl.State.normal,.highlighted] {b.setTitleTextAttributes([.foregroundColor:UIColor.white,.font:UIFont.systemFont(ofSize:18,weight:.semibold)],for:s)}
             #if compiler(>=6.2)
             if #available(iOS 26.0,*) {b.style = .prominent}
             #endif
@@ -2966,7 +2976,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         private final class Word:UILabel {var room=(left:CGFloat(0),right:CGFloat(0)),big=false}
         private var word:Word?,coming:Word?,over:(from:(left:CGFloat,right:CGFloat),to:(left:CGFloat,right:CGFloat))?
         private func make(_ text:String,_ room:(left:CGFloat,right:CGFloat),_ big:Bool)->Word {
-            let w=Word();w.text=text;w.room=room;w.big=big;w.font = .systemFont(ofSize:big ? 32:17,weight:big ? .bold:.semibold);if big {w.adjustsFontSizeToFitWidth=true;w.minimumScaleFactor=0.55};w.textColor = .label;w.textAlignment = .center;w.lineBreakMode = .byTruncatingTail;w.accessibilityTraits = .header;addSubview(w);put(w);return w
+            let w=Word();w.text=text;w.room=room;w.big=big;w.font = .systemFont(ofSize:big ? 36:17,weight:big ? .bold:.semibold);if big {w.adjustsFontSizeToFitWidth=true;w.minimumScaleFactor=0.55};w.textColor = .label;w.textAlignment = .center;w.lineBreakMode = .byTruncatingTail;w.accessibilityTraits = .header;addSubview(w);put(w);return w
         }
         // The name of the chats is large and stands at the edge while the list is at its top.
         private func put(_ w:Word){
@@ -3009,10 +3019,10 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         private func drop(){if let o=over {over=nil;if let w=word {w.room=o.from;put(w)}};coming?.removeFromSuperview();coming=nil;at=0;word?.alpha=1;word?.transform = .identity}
     }
     // What a button of the header says. All buttons with words are of one size; the page sends a long word already shortened.
-    private static let wordSize=CGSize(width:78,height:44)
+    private static let wordSize=CGSize(width:84,height:44)
     // One size for all; only a word that would not fit is a little smaller.
     static func wordFont(_ t:String,_ bold:Bool)->UIFont {
-        var n:CGFloat=17;while n>13,(t as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:n,weight:bold ? .semibold:.medium)]).width>wordSize.width-9 {n -= 0.5}
+        var n:CGFloat=18;while n>13,(t as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:n,weight:bold ? .semibold:.medium)]).width>wordSize.width-9 {n -= 0.5}
         return .systemFont(ofSize:n,weight:bold ? .semibold:.medium)
     }
     private struct Key:Equatable {
@@ -3023,7 +3033,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         var story:Bool {sign=="intouch.story"}
         var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
     }
-    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash","activity":"bell","story495":"intouch.story","edit500":"pencil","done500":"checkmark"][v["act"] as? String ?? ""]}
+    private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash","activity":"bell","story495":"intouch.story"][v["act"] as? String ?? ""]}
     // A line almost at the edge of the button, its right half in dashes, the last of them short, the outline of a person inside and a plus in its lower right part: a new story. The rest are the signs of the system.
     static func picture(_ name:String,_ how:UIImage.Configuration?=nil)->UIImage? {
         guard name=="intouch.story" else{return UIImage(systemName:name,withConfiguration:how)}
@@ -3083,7 +3093,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         init(){super.init(frame:CGRect(x:0,y:0,width:390,height:44));right.right=true;more.right=true;more.inset=68;for v in [words,left,right,more] as [UIView] {addSubview(v)};if nativeTopBar {left.isHidden=true;right.isHidden=true;more.isHidden=true}}
         required init?(coder:NSCoder){nil}
         override func layoutSubviews(){super.layoutSubviews();words.frame=bounds;left.fit();right.fit();more.fit()}
-        private func room(_ v:[String:Any])->(left:CGFloat,right:CGFloat) {func side(_ k:String)->CGFloat {16+(Key(v[k]).map{$0.width+10} ?? 0)};let l=side("left"),r=side("right")+(v["more"] is [String:Any] ? 52:0),faces=((v["heap"] as? [String:Any])?["w"] as? NSNumber).map{CGFloat($0.doubleValue)+7} ?? 0;return left.right ? (r+faces,l):(l+faces,r)}
+        private func room(_ v:[String:Any])->(left:CGFloat,right:CGFloat) {func side(_ k:String)->CGFloat {16+(Key(v[k]).map{$0.width+10} ?? 0)};let l=side("left"),r=side("right")+(v["more"] is [String:Any] ? 52:0),faces=((v["heap"] as? [String:Any])?["w"] as? NSNumber).map{CGFloat($0.doubleValue)+7} ?? 0;more.inset=side("right")-2;return left.right ? (r+faces,l):(l+faces,r)}
         func turn(_ rtl:Bool){words.mirror=rtl;words.setNeedsLayout();left.right=rtl;right.right = !rtl;more.right = !rtl;left.fit();right.fit();more.fit()}
         func set(_ v:[String:Any],_ tint:UIColor){left.set(Key(v["left"]),tint);right.set(Key(v["right"]),tint);more.set(Key(v["more"]),tint);words.say(v["title"] as? String ?? "",room(v),v["big"] as? Bool == true);words.pile(v["heap"],now:true)}
         func aim(_ v:[String:Any]){left.aim(Key(v["left"]));right.aim(Key(v["right"]));more.aim(Key(v["more"]));words.begin(v["title"] as? String ?? "",room(v),v["big"] as? Bool == true);words.pile(v["heap"],now:false)}
