@@ -947,6 +947,13 @@ private func nativeDateTint(_ value:Any?,_ dark:Bool)->UIColor {
     guard let v=value as? [NSNumber],v.count==4 else{return nativePill(dark)}
     return UIColor(red:CGFloat(v[0].doubleValue)/255,green:CGFloat(v[1].doubleValue)/255,blue:CGFloat(v[2].doubleValue)/255,alpha:CGFloat(v[3].doubleValue))
 }
+// The line over a post lies on the same pill, only denser, so that the pattern does not run through its words.
+private func nativeDense(_ top:UIColor,_ dark:Bool)->UIColor {
+    var r=CGFloat(0),g=CGFloat(0),b=CGFloat(0),a=CGFloat(0);guard top.getRed(&r,green:&g,blue:&b,alpha:&a) else{return top}
+    let u:[CGFloat]=dark ? [34/255,36/255,41/255,0.72]:[62/255,74/255,86/255,0.4],k=a+u[3]*(1-a);guard k>0 else{return top}
+    let mix:(CGFloat,CGFloat)->CGFloat={x,y in (x*a+y*u[3]*(1-a))/k}
+    return UIColor(red:mix(r,u[0]),green:mix(g,u[1]),blue:mix(b,u[2]),alpha:k)
+}
 // The finger lets go and the page goes on with the very same speed, then settles softly, without a jerk.
 private func nativeGlide(_ way:CGFloat,_ velocity:CGFloat,_ move:@escaping()->Void,_ done:@escaping(Bool)->Void){
     if UIAccessibility.isReduceMotionEnabled {move();done(true);return}
@@ -1510,7 +1517,7 @@ private final class NativeBubbleCell:UITableViewCell {
         timeLabel.text=m.time;timeLabel.textColor=clear
         dayLabel.text=m.day;dayLabel.isHidden = !day;dayLabel.backgroundColor=NativeBubbleCell.dayTint ?? nativePill(dark)
         postLine.isHidden=m.post.isEmpty;postCard.isHidden=m.post.isEmpty || m.quoteImage.isEmpty && m.postText.isEmpty
-        if !m.post.isEmpty {if m.postFwd {postLine.attributedText=Self.sentOn(m.post)} else {postLine.attributedText=nil;postLine.text=m.post};postLine.backgroundColor=NativeBubbleCell.dayTint ?? nativePill(dark);postCard.image=NativePhotoCache.image(m.quoteImage);postCard.backgroundColor=m.quoteImage.isEmpty ? nativeColor("#262C36",.darkGray):UIColor(white:0.5,alpha:0.3);postWords.text=m.quoteImage.isEmpty ? m.postText:""}
+        if !m.post.isEmpty {if m.postFwd {postLine.attributedText=Self.sentOn(m.post)} else {postLine.attributedText=nil;postLine.text=m.post};postLine.backgroundColor=nativeDense(NativeBubbleCell.dayTint ?? nativePill(dark),dark);postCard.image=NativePhotoCache.image(m.quoteImage);postCard.backgroundColor=m.quoteImage.isEmpty ? nativeColor("#262C36",.darkGray):UIColor(white:0.5,alpha:0.3);postWords.text=m.quoteImage.isEmpty ? m.postText:""}
         else {postCard.image=nil}
         let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
@@ -3816,7 +3823,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var replying=false
     private var exactReplyQuote="",exactReplyImage=""
     // An answer to a moment out of the notifications: it stands over the field from the start.
-    private var answerKey="",answerPost="",answerWords=""
+    private var answerKey="",answerPost="",answerWords="",answerBare=false
     // Persist the user's scroll intent across UIKit's intermediate keyboard layouts.
     private var bottomPinned = true
     // The list is taller than the screen so rows stay alive while it rides with the keyboard.
@@ -5290,7 +5297,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             let quoted=replying ? exactReplyQuote : "";let quoteImage=replying ? exactReplyImage : ""
             let today=latestPayload["today"] as? String ?? (rows.last?.date==day ? (rows.last?.day ?? "Today") : (Locale.current.languageCode=="ru" ? "Сегодня":"Today"))
             var fresh:[String:Any]=["i":raw.count,"text":t,"time":stamp,"mine":true,"read":saved,"date":day,"day":today,"system":"","quote":quoted,"quoteImage":quoteImage,"photo":photo,"author":latestPayload["selfName"] as? String ?? "You"]
-            if replying && !answerPost.isEmpty {fresh["post"]=answerPost;fresh["postText"]=answerWords}
+            if replying && !answerPost.isEmpty {fresh["post"]=answerPost;fresh["postText"]=answerWords;if answerBare {fresh["quoteImage"]=""}}
             answerPost="";answerWords=""
             if let v=voice {for (k,x) in v {fresh[k]=x}};raw.append(fresh)
             var local=latestPayload;local["rows"]=raw;local["draft"]="";pendingNativeCount=raw.count;pendingNativeDeadline=Date().timeIntervalSince1970+2
@@ -5304,7 +5311,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private func takeAnswer(_ data:[String:Any]){
         guard let a=data["answer"] as? [String:Any],let n=a["key"] as? Int else{return}
         let key="\(data["id"] ?? "")|\(n)";guard key != answerKey else{return}
-        answerKey=key;replying=true;answerPost=a["post"] as? String ?? "";answerWords=a["postText"] as? String ?? ""
+        answerKey=key;replying=true;answerPost=a["post"] as? String ?? "";answerWords=a["postText"] as? String ?? "";answerBare=a["bare"] as? Bool ?? false
         replyTitle.text=a["name"] as? String ?? "";replyText.text=(a["text"] as? String ?? "").trimmingCharacters(in:.whitespaces)
         if !answerPost.isEmpty,let sign=UIImage(systemName:"arrowshape.turn.up.left.circle",withConfiguration:UIImage.SymbolConfiguration(pointSize:14.5,weight:.regular))?.withRenderingMode(.alwaysTemplate) {
             let line=NSMutableAttributedString(attachment:NSTextAttachment(image:sign));line.append(NSAttributedString(string:" "+(replyText.text ?? "")));line.addAttributes([.font:replyText.font as Any,.foregroundColor:replyText.textColor as Any],range:NSRange(location:0,length:line.length));replyText.attributedText=line
@@ -5995,7 +6002,7 @@ final class Tones:NSObject,AVAudioPlayerDelegate {
 
 /// The phone's own signs for the page of moments, as pictures the page can colour itself.
 enum PageSigns {
-    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right"),("dots","ellipsis"),("note","music.note"),("fwd","arrowshape.turn.up.right"),("share","square.and.arrow.up"),("hide","eye.slash"),("flag","exclamationmark.bubble"),("plus","plus"),("folder","folder"),("find","magnifyingglass"),("cut","scissors")].compactMap {k,n in
+    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right"),("dots","ellipsis"),("note","music.note"),("fwd","arrowshape.turn.up.right"),("share","square.and.arrow.up"),("hide","eye.slash"),("flag","exclamationmark.bubble"),("plus","plus"),("folder","folder"),("find","magnifyingglass"),("cut","scissors"),("pen","pencil")].compactMap {k,n in
         let c=UIImage.SymbolConfiguration(pointSize:26,weight:["arrow.up","arrow.right","checkmark","xmark","chevron.down"].contains(n) ? .semibold : .regular)
         guard let i=UIImage(systemName:n,withConfiguration:c)?.withTintColor(.black,renderingMode:.alwaysOriginal) else {return nil}
         let f=UIGraphicsImageRendererFormat();f.scale=3;f.opaque=false
