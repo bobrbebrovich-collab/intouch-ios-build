@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="488" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="489" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -137,7 +137,7 @@ extension InTouchViewController {
             press("rtl back",364);tell("end")
             return
         }
-        if Look.part=="488" {
+        if ["488","489"].contains(Look.part) {
             // The mark close to its words, "Chat" in the middle of "Saved", the way back from a new group.
             let mark="for(const m of rows){m.fwd='Пересланное сообщение';m.quote=''};publish()"
             for (n,mode) in [("dark","look('dark')"),("light","look('light')")] {

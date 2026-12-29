@@ -1454,7 +1454,7 @@ private final class NativeBubbleCell:UITableViewCell {
         let image=NativePhotoCache.image(m.photo),empty=image==nil ? NativePhotoCache.waiting(m.photo):nil,shown=image != nil || empty != nil
         if same && waitRing != nil && image != nil {let come=CATransition();come.type = .fade;come.duration=0.22;imageBox.layer.add(come,forKey:"come")}
         imageBox.image=image;imageBox.isHidden = !shown;imageBox.backgroundColor=empty?.1;showWait(empty != nil)
-        voice.isHidden=m.voice.isEmpty;if !m.voice.isEmpty {voice.set(m,ink:stableInk,accent:m.mine ? Self.mineTint ?? stableInk:Self.voiceTint ?? stableAccent,mark:m.mine ? Self.mineTint ?? stableInk:darkFill ? .white:Self.voiceTint ?? stableAccent)}
+        voice.isHidden=m.voice.isEmpty;if !m.voice.isEmpty {voice.set(m,ink:stableInk,accent:m.mine ? Self.mineTint ?? stableInk:Self.voiceTint ?? stableAccent,mark:m.mine ? Self.mineTint ?? stableInk:Self.voiceTint ?? stableAccent)}
         card.isHidden=m.call.isEmpty;if !m.call.isEmpty {card.set(m,ink:stableInk,faint:meta)}
         paper.isHidden=m.file.isEmpty;if !m.file.isEmpty {paper.set(m,ink:stableInk,accent:m.mine ? Self.mineTint ?? stableInk:Self.voiceTint ?? stableAccent,live:same)}
         bodyLabel.isHidden=m.text.isEmpty && (shown || !m.voice.isEmpty || !m.call.isEmpty || !m.file.isEmpty);metaPill.isHidden = !shown || !m.text.isEmpty
