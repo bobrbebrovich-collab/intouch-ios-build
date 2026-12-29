@@ -2898,7 +2898,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             let b=sign(s=="chevron.backward" && rtl ? "chevron.right":s,side)
             #if compiler(>=6.2)
             if k.done,#available(iOS 26.0,*) {b.tintColor=tint;b.style = .prominent}
-            if k.red {b.tintColor = .systemRed}
+            if k.red {b.tintColor = .systemRed} else if k.story {b.tintColor=tint}
             #endif
             return b
         }
@@ -3003,7 +3003,9 @@ private final class SystemBars:NSObject,UITabBarDelegate {
     private struct Key:Equatable {
         var text="",sign:String?,badge="",done=false,off=false,red=false,say=""
         init?(_ v:Any?){guard let v=v as? [String:Any] else{return nil};text=v["text"] as? String ?? "";sign=SystemBars.sign(v);badge=v["badge"] as? String ?? "";done=v["done"] as? Bool == true;off=v["off"] as? Bool == true;red=(v["act"] as? String ?? "").hasPrefix("drop");say=v["say"] as? String ?? ""}
-        func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done ? "\(tint)":"")|\(red)"}
+        func mark(_ tint:UIColor)->String {sign=="chevron.backward" ? "back":"\(sign ?? "")|\(text)|\(done || story ? "\(tint)":"")|\(red)"}
+        // The button of a new story has the colour of the theme.
+        var story:Bool {sign=="intouch.story"}
         var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
     }
     private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash","activity":"bell","story495":"intouch.story"][v["act"] as? String ?? ""]}
@@ -3031,7 +3033,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         override var isHighlighted:Bool {didSet{guard isHighlighted != oldValue else{return};UIView.animate(withDuration:isHighlighted ? 0.08:0.3,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.glass.contentView.alpha=self.isHighlighted ? 0.4:1})}}
         private func plate(_ on:Bool){guard on != lit else{return};lit=on;if !nativeLiquid(glass,radius:22,tint:on ? tone:nil) {glass.effect=nil}}
         private func face(_ k:Key?)->UIView? {
-            guard let k=k else{return nil};let v:UIView,ink:UIColor=k.red ? .systemRed:nativeHasGlass ? (k.done ? .white:.label):tone
+            guard let k=k else{return nil};let v:UIView,ink:UIColor=k.red ? .systemRed:k.story ? tone:nativeHasGlass ? (k.done ? .white:.label):tone
             if let sign=k.sign {let i=UIImageView(image:SystemBars.picture(sign,UIImage.SymbolConfiguration(textStyle:.body,scale:.large).applying(UIImage.SymbolConfiguration(weight:.semibold))));i.contentMode = .center;i.tintColor=ink;v=i}
             else {let l=UILabel();l.text=k.text;l.font=SystemBars.wordFont(k.text,k.done);l.textColor=ink;l.textAlignment = .center;v=l}
             v.bounds=CGRect(x:0,y:0,width:k.width,height:44);glass.contentView.addSubview(v);return v
