@@ -168,6 +168,8 @@ extension InTouchViewController {
             step("T away",1.2){js("screenName='list';publish()")}
             step("T answer",3){js("{const k=document.createElement('canvas');k.width=264;k.height=352;const x=k.getContext('2d');x.fillStyle='#e0876a';x.fillRect(0,0,264,352);x.fillStyle='#fffb';x.arc(150,120,60,0,7);x.fill();extra.answer={key:7,name:'Кепка',text:'Публикация',image:k.toDataURL('image/jpeg',.8),post:'Вы ответили на реакцию «❤️»',postText:''}}look('dark');screenName='chat';publish()")};whole492("answer")
             step("T answer goes",0.25){self.nativeChat?.lookSend("Спасибо! Приезжай")};whole492("answer-goes");step("T answer went",1.2){};whole492("answer-went")
+            step("T pals",1.8){js("post({type:'pals',title:'Переслать',search:'Поиск',every:'Выбрать всех',send:'Отправить',none:'Друзья не найдены',dark:true,tint:'#43a4eb',list:[{id:101,name:'Alex',nick:'alex',ini:'A',tone:'#32678e',pic:''},{id:102,name:'Daniel',nick:'daniel',ini:'D',tone:'#32678e',pic:''},{id:103,name:'Emma',nick:'emma',ini:'E',tone:'#32678e',pic:''}]})")};whole492("pals")
+            step("T pals some",1){Look.press492(self.presentedViewController?.view)};whole492("pals-some");step("T pals away",1){self.presentedViewController?.dismiss(animated:false)}
             step("T lend",3){js("post({type:'shareFile',name:'InTouch.txt',data:'data:text/plain;base64,SW5Ub3VjaA=='})")};step("T lent",0.3){Look.notes += "SHARE \(String(describing:self.presentedViewController))\n"};whole492("lend")
             step("T lend away",1){self.presentedViewController?.dismiss(animated:false)}
             return
