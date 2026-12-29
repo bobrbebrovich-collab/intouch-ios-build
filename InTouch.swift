@@ -3756,6 +3756,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var pendingPhoto="",photoTint=""
     private var replying=false
     private var exactReplyQuote="",exactReplyImage=""
+    // An answer to a moment out of the notifications: it stands over the field from the start.
+    private var answerKey="",answerPost="",answerWords=""
     // Persist the user's scroll intent across UIKit's intermediate keyboard layouts.
     private var bottomPinned = true
     // The list is taller than the screen so rows stay alive while it rides with the keyboard.
@@ -4047,6 +4049,7 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
         }
         placeholder.text=data["placeholder"] as? String ?? "Message"
         if !hasApplied && !turned {input.text=data["draft"] as? String ?? "";refreshSend()}
+        takeAnswer(data)
         let next=rawRows.map(NativeMessage.init)
         let key=wallpaperKey + "|" + next.map{"\($0.index)|\($0.text)|\($0.time)|\($0.date)|\($0.read)|\($0.photo)|\($0.quote)|\($0.quoteImage)|\($0.voice)|\($0.wave)|\($0.fresh)|\($0.call)|\($0.callSub)|\($0.file)|\($0.fileKey)|\($0.fileSub)|\($0.fileSt)|\($0.re.joined())|\($0.reMine)|\($0.can)|\($0.fwd)|\($0.post)|\($0.postText)"}.joined(separator:"\u{1F}")
         if key != lastRowsKey || !hasApplied || themeChanged {
@@ -5228,6 +5231,8 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             let quoted=replying ? exactReplyQuote : "";let quoteImage=replying ? exactReplyImage : ""
             let today=latestPayload["today"] as? String ?? (rows.last?.date==day ? (rows.last?.day ?? "Today") : (Locale.current.languageCode=="ru" ? "Сегодня":"Today"))
             var fresh:[String:Any]=["i":raw.count,"text":t,"time":stamp,"mine":true,"read":saved,"date":day,"day":today,"system":"","quote":quoted,"quoteImage":quoteImage,"photo":photo,"author":latestPayload["selfName"] as? String ?? "You"]
+            if replying && !answerPost.isEmpty {fresh["post"]=answerPost;fresh["postText"]=answerWords}
+            answerPost="";answerWords=""
             if let v=voice {for (k,x) in v {fresh[k]=x}};raw.append(fresh)
             var local=latestPayload;local["rows"]=raw;local["draft"]="";pendingNativeCount=raw.count;pendingNativeDeadline=Date().timeIntervalSince1970+2
             apply(local,optimistic:true)
@@ -5237,13 +5242,27 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     }
     @objc private func goBack(){endVoice(send:false);NativeVoicePlayer.shared.stop();holdGeometry(true);DispatchQueue.main.asyncAfter(deadline:.now()+1){[weak self] in self?.releaseGeometry()};draftTimer?.invalidate();action?("draft",input.text ?? "");action?("back","")}
     @objc private func openProfile(){if saved {return};endVoice(send:false);action?("profile","")}
+    private func takeAnswer(_ data:[String:Any]){
+        guard let a=data["answer"] as? [String:Any],let n=a["key"] as? Int else{return}
+        let key="\(data["id"] ?? "")|\(n)";guard key != answerKey else{return}
+        answerKey=key;replying=true;answerPost=a["post"] as? String ?? "";answerWords=a["postText"] as? String ?? ""
+        replyTitle.text=a["name"] as? String ?? "";replyText.text=(a["text"] as? String ?? "").trimmingCharacters(in:.whitespaces)
+        exactReplyQuote="";exactReplyImage=NativePhotoCache.keep(a["image"] as? String ?? "");replyThumbnail.image=NativePhotoCache.image(exactReplyImage);replyThumbnail.isHidden=replyThumbnail.image==nil
+        UIView.performWithoutAnimation {self.replyBar.layoutIfNeeded()}
+        replyHeight.constant=45;replyTop.constant=4;view.setNeedsLayout()
+        if hasApplied {nativeGlide(0.4) {self.replyBar.alpha=1;self.view.layoutIfNeeded()}} else {replyBar.alpha=1}
+        // The keyboard comes once the page has slid in.
+        DispatchQueue.main.asyncAfter(deadline:.now()+(hasApplied ? 0.05:0.45)){[weak self] in guard let self=self,self.replying,self.answerKey==key,self.view.window != nil else{return};self.input.becomeFirstResponder()}
+    }
     @objc private func cancelReply(){
+        answerPost="";answerWords=""
         replying=false;replyHeight.constant=0;replyTop.constant=0
         view.setNeedsLayout()
         nativeGlide(0.4) {self.replyBar.alpha=0;self.view.layoutIfNeeded()}
         action?("cancelReply","")
     }
     private func reply(_ m:NativeMessage){
+        answerPost="";answerWords=""
         replying=true;replyTitle.text=m.author.isEmpty ? (m.mine ? (latestPayload["selfName"] as? String ?? "You"):name.text):m.author;let photoLabel=latestPayload["photoLabel"] as? String ?? "Photo";exactReplyImage=m.photo;replyThumbnail.image=NativePhotoCache.image(m.photo);replyThumbnail.isHidden=replyThumbnail.image==nil;let quoteText = !m.call.isEmpty ? m.call:!m.voice.isEmpty ? word("voice","Voice message"):!m.file.isEmpty ? m.file:m.photo.isEmpty ? m.text:photoLabel;replyText.text=quoteText.isEmpty ? photoLabel:quoteText;exactReplyQuote="\(replyTitle.text ?? ""): \(quoteText)"
         UIView.performWithoutAnimation {self.replyBar.layoutIfNeeded()}
         replyHeight.constant=45;replyTop.constant=4;view.setNeedsLayout()
@@ -5913,7 +5932,7 @@ final class Tones:NSObject,AVAudioPlayerDelegate {
 
 /// The phone's own signs for the page of moments, as pictures the page can colour itself.
 enum PageSigns {
-    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left")].compactMap {k,n in
+    static let all:[(String,String)]=[("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right")].compactMap {k,n in
         let c=UIImage.SymbolConfiguration(pointSize:26,weight:["arrow.up","arrow.right","checkmark","xmark","chevron.down"].contains(n) ? .semibold : .regular)
         guard let i=UIImage(systemName:n,withConfiguration:c)?.withTintColor(.black,renderingMode:.alwaysOriginal) else {return nil}
         let f=UIGraphicsImageRendererFormat();f.scale=3;f.opaque=false
