@@ -1,101 +1,11 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
-Device already booted, nothing to do.
-
-Recording started
-19:07:51
-com.intouch.look: 23916
-T start: 2.73 s, main thread 0.97 s
-T faces 000: 1.05 s, main thread 0.10 s
-T shot faces-000: 3.90 s, main thread 1.31 s
-T faces fff: 1.02 s, main thread 0.06 s
-T shot faces-fff: 1.20 s, main thread 0.36 s
-T film of a drawing: 3.15 s, main thread 0.11 s
-FILM 493 video/mp4;codecs=avc1.42E01E,mp4a.40.2
-T film told: 0.42 s, main thread 0.02 s
-T signs: 0.26 s, main thread 0.05 s
-T bars: 0.58 s, main thread 0.03 s
-T bars more: 0.42 s, main thread 0.00 s
-T bar camera 000: 1.45 s, main thread 0.19 s
-T shot bar-camera-000: 0.75 s, main thread 0.29 s
-T bar camera fff: 1.47 s, main thread 0.04 s
-T shot bar-camera-fff: 0.87 s, main thread 0.38 s
-T bar feed 000: 1.47 s, main thread 0.21 s
-T shot bar-feed-000: 0.93 s, main thread 0.35 s
-T bar feed fff: 1.47 s, main thread 0.05 s
-T shot bar-feed-fff: 0.87 s, main thread 0.33 s
-T bar activity 000: 1.47 s, main thread 0.16 s
-T shot bar-activity-000: 0.86 s, main thread 0.38 s
-T bar activity fff: 1.47 s, main thread 0.01 s
-T shot bar-activity-fff: 0.96 s, main thread 0.36 s
-T bar target 000: 1.45 s, main thread 0.05 s
-T shot bar-target-000: 0.78 s, main thread 0.34 s
-T bar target fff: 1.47 s, main thread 0.02 s
-T shot bar-target-fff: 0.95 s, main thread 0.37 s
-T bar messages 000: 1.47 s, main thread 0.27 s
-T shot bar-messages-000: 1.06 s, main thread 0.33 s
-T bar messages fff: 1.46 s, main thread 0.07 s
-T shot bar-messages-fff: 1.01 s, main thread 0.36 s
-U heap: 0.62 s, main thread 0.01 s
-U bar tales 000: 1.67 s, main thread 0.23 s
-T shot bar7-tales-000: 0.99 s, main thread 0.35 s
-U bar tales fff: 1.68 s, main thread 0.14 s
-T shot bar7-tales-fff: 0.93 s, main thread 0.35 s
-U bar messages fff: 1.66 s, main thread 0.03 s
-T shot bar7-messages-fff: 0.99 s, main thread 0.38 s
-U bar messages 000: 1.67 s, main thread 0.09 s
-T shot bar7-messages-000: 0.82 s, main thread 0.33 s
-U bar again: 1.23 s, main thread 0.03 s
-U press heap: 0.87 s, main thread 0.03 s
-UNROLLED 1
-U told: 0.42 s, main thread 0.00 s
-U chat dark: 3.36 s, main thread 1.61 s
-T shot said-dark: 1.52 s, main thread 0.50 s
-U chat light: 3.34 s, main thread 0.87 s
-T shot said-light: 0.92 s, main thread 0.36 s
-SAID 3.0 24044
-U open: 1.69 s, main thread 0.19 s
-T shot said-open: 1.13 s, main thread 0.40 s
-U later: 1.25 s, main thread 0.04 s
-T shot said-later: 0.98 s, main thread 0.31 s
-U end: 1.57 s, main thread 0.00 s
-T shot said-end: 1.01 s, main thread 0.33 s
-KEY back UIButton
-U shut: 0.86 s, main thread 0.11 s
-T shot said-shut: 1.16 s, main thread 0.39 s
-U edit: 2.14 s, main thread 0.46 s
-T shot edit-on: 0.82 s, main thread 0.37 s
-U edit back: 2.71 s, main thread 0.26 s
-T shot edit-sent: 1.05 s, main thread 0.45 s
-EDIT true|Привет|Alex
-U edit told: 0.42 s, main thread 0.00 s
-U shield: 1.14 s, main thread 0.48 s
-U shielded: 0.87 s, main thread 0.04 s
-T shot shield: 1.31 s, main thread 0.47 s
-U shield off: 0.82 s, main thread 0.01 s
-T shot shield-off: 0.99 s, main thread 0.36 s
-TONE out 2.6
-TONE ring 3.2
-TONE link 1.5
-TONE live 0.8
-TONE end 1.0
-TONE busy 2.0
-TONE in 3.6
-U call: 0.48 s, main thread 0.07 s
-DONE
-23916	0	UIKitApplication:com.intouch.look[687f][rb-legacy]
-Detected file type 'PNG' from extension
-Wrote screenshot to: /tmp/final.png
-Recording completed. Writing to disk.
-
-Wrote video to: /tmp/final.mov
-avconvert completed with error:0.
-
-total 6576
-drwxr-xr-x   7 runner  staff      224 Dec 29 19:09 .
-drwxr-xr-x   9 runner  staff      288 Dec 29 18:52 ..
--rw-r--r--   1 runner  staff     9864 Dec 29 18:52 devices.txt
--rw-r--r--   1 runner  staff  2959439 Dec 29 19:09 final.mov
--rw-r--r--@  1 runner  staff   388491 Dec 29 19:09 final.png
-drwxr-xr-x  81 runner  staff     2592 Dec 29 19:09 k492
--rw-r--r--   1 runner  staff     3476 Dec 29 19:09 log.txt
+/tmp/final.swift:6381:146: error: 'a' is not a valid digit in integer literal
+     |                                                                                                                                                  `- error: 'a' is not a valid digit in integer literal
+/tmp/final.swift:6381:150: error: expected ',' separator
+     |                                                                                                                                                      `- error: expected ',' separator
+/tmp/final.swift:6381:715: error: 'a' is not a valid digit in integer literal
+     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    `- error: 'a' is not a valid digit in integer literal
+/tmp/final.swift:6381:150: error: extra argument in call
+     |                                                                                                                                                      `- error: extra argument in call
+DOES NOT COMPILE
