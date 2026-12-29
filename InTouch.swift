@@ -1094,7 +1094,7 @@ private struct NativeBubbleLayout {
         let over=photo != nil && value.isEmpty
         let timeW=ceil((m.time as NSString).size(withAttributes:[.font:over ? photoTimeFont:timeFont]).width)+(over ? 1:4)+(m.mine ? tickRoom(over):0)
         // A forwarded message has no quote; its mark is as tall as one line of small words.
-        let quoteH:CGFloat = !m.fwd.isEmpty ? 24:m.quote.isEmpty ? 0:48
+        let quoteH:CGFloat = !m.fwd.isEmpty ? (photo != nil ? 24:m.voice.isEmpty && m.file.isEmpty ? 17:19):m.quote.isEmpty ? 0:48
         let least:CGFloat=m.fwd.isEmpty ? 205:min(maxBubble,ceil((m.fwd as NSString).size(withAttributes:[.font:fwdFont]).width)+48)
         let dayH:CGFloat=showDay ? dayRow:0
         let inline=photo == nil && !value.contains("\n") && textNatural+6+timeW<=maxText
@@ -1134,7 +1134,7 @@ private struct NativeBubbleLayout {
             let h=inline ? 22:max(22,ceil((value as NSString).boundingRect(with:CGSize(width:tw,height:10000),options:[.usesLineFragmentOrigin,.usesFontLeading],attributes:[.font:font],context:nil).height))
             bw=min(maxBubble,max(42,inline ? tw+6+timeW+side*2:max(tw,timeW)+side*2))
             if quoteH>0 {bw=max(bw,min(maxBubble,least));qr=CGRect(x:7,y:5,width:bw-14,height:quoteH-5)}
-            tr=CGRect(x:side,y:(m.fwd.isEmpty ? 6:8)+quoteH,width:min(tw,bw-side*2),height:h)
+            tr=CGRect(x:side,y:6+quoteH,width:min(tw,bw-side*2),height:h)
             mr=CGRect(x:bw-(m.fwd.isEmpty ? 10:11)-timeW,y:inline ? tr.maxY-16:tr.maxY+3,width:timeW,height:16)
             bh=max(tr.maxY,mr.maxY)+6
         }
@@ -1478,7 +1478,7 @@ private final class NativeBubbleCell:UITableViewCell {
         // A live bubble may be temporarily hosted above the table during its send transition.
         // Leave its already-laid-out geometry alone until it returns to this cell.
         guard bubble.superview === contentView else{return}
-        bubble.bounds=CGRect(origin:.zero,size:l.bubble.size);bubble.center=CGPoint(x:l.bubble.midX,y:l.bubble.midY);bodyLabel.frame=l.text;voice.frame=l.voice;card.frame=l.call;paper.frame=l.file;if l.chip.width>0 {chip.bounds=CGRect(origin:.zero,size:l.chip.size);chip.center=CGPoint(x:l.chip.midX,y:l.chip.midY)};quoteBox.frame=l.quote;quoteRail.frame=CGRect(x:0,y:0,width:4,height:l.quote.height);quoteBox.bringSubviewToFront(quoteRail);if !m.fwd.isEmpty {fwdSign.frame=CGRect(x:15,y:9,width:14,height:15);fwdWord.frame=CGRect(x:33,y:8,width:max(0,l.bubble.width-47),height:17)};let quoteX:CGFloat=quoteThumbnail.isHidden ? 12:52;quoteThumbnail.frame=CGRect(x:10,y:4,width:35,height:35);quoteName.frame=CGRect(x:quoteX,y:4,width:max(0,l.quote.width-quoteX-7),height:17);quoteLabel.frame=CGRect(x:quoteX,y:22,width:max(0,l.quote.width-quoteX-7),height:17);imageBox.frame=l.photo
+        bubble.bounds=CGRect(origin:.zero,size:l.bubble.size);bubble.center=CGPoint(x:l.bubble.midX,y:l.bubble.midY);bodyLabel.frame=l.text;voice.frame=l.voice;card.frame=l.call;paper.frame=l.file;if l.chip.width>0 {chip.bounds=CGRect(origin:.zero,size:l.chip.size);chip.center=CGPoint(x:l.chip.midX,y:l.chip.midY)};quoteBox.frame=l.quote;quoteRail.frame=CGRect(x:0,y:0,width:4,height:l.quote.height);quoteBox.bringSubviewToFront(quoteRail);if !m.fwd.isEmpty {let row:CGFloat=l.photo.width>0 ? 8:6;fwdSign.frame=CGRect(x:15,y:row+1,width:14,height:15);fwdWord.frame=CGRect(x:33,y:row,width:max(0,l.bubble.width-47),height:17)};let quoteX:CGFloat=quoteThumbnail.isHidden ? 12:52;quoteThumbnail.frame=CGRect(x:10,y:4,width:35,height:35);quoteName.frame=CGRect(x:quoteX,y:4,width:max(0,l.quote.width-quoteX-7),height:17);quoteLabel.frame=CGRect(x:quoteX,y:22,width:max(0,l.quote.width-quoteX-7),height:17);imageBox.frame=l.photo
         let photo = !imageBox.isHidden
         let mw=l.meta.width-(m.mine ? NativeBubbleLayout.tickRoom(!metaPill.isHidden):0)
         timeLabel.frame=CGRect(x:l.meta.minX,y:l.meta.minY,width:mw,height:l.meta.height)
@@ -4762,12 +4762,13 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
     private var strip:NativeVoiceStrip?,stripKey="",stripRoom:CGFloat=0
     // "Saved": media, files, the chat, links, voices. The page says which part is shown and gives only its messages.
     private var saved=false,part=2,partsRoom:CGFloat=0,wantLeap="",partsGlass:UIVisualEffectView?,partsShelf:NativeShelf?,partsBack:UIView?,partsNone:UIVisualEffectView?
+    private var partWords:[CGFloat]=[]
     private let parts=UISegmentedControl(),noneText=UILabel(),noneSign=UIImageView(image:UIImage(systemName:"bookmark.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:32,weight:.black)))
     private func makeParts(){
         saved=true;partsRoom=46;phone.isHidden=true;status.isHidden=true;crest.isUserInteractionEnabled=false;name.transform=CGAffineTransform(translationX:0,y:8)   // alone, without the line under it
         pairWide?.constant=40;duoWide?.constant=42;NSLayoutConstraint.deactivate(dotsHalf);NSLayoutConstraint.activate([dots.leadingAnchor.constraint(equalTo:(nativeTopBar ? pair:duo).leadingAnchor)])
         let glass=UIVisualEffectView(effect:UIBlurEffect(style:.systemThinMaterial));glass.translatesAutoresizingMaskIntoConstraints=false;glass.layer.cornerRadius=19;glass.clipsToBounds=true;view.insertSubview(glass,belowSubview:header);partsGlass=glass
-        parts.translatesAutoresizingMaskIntoConstraints=false;parts.apportionsSegmentWidthsByContent=true;glass.contentView.addSubview(parts)
+        parts.translatesAutoresizingMaskIntoConstraints=false;glass.contentView.addSubview(parts)
         parts.addAction(UIAction{[weak self] _ in
             guard let s=self else{return};guard s.recorder==nil else{s.parts.selectedSegmentIndex=s.part;return}
             s.draftTimer?.invalidate();s.action?("draft",s.input.text ?? "");s.action?("part",s.parts.selectedSegmentIndex)
@@ -4810,11 +4811,20 @@ private final class NativeChatController:UIViewController, UITableViewDataSource
             parts.removeAllSegments();for (i,w) in words.enumerated() {parts.insertSegment(withTitle:w,at:i,animated:false)}
             var size:CGFloat=13.5;let room=view.bounds.width-24-4-5*15
             while size>10,words.reduce(CGFloat(0),{$0+ceil(($1 as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:size,weight:.semibold)]).width)})>room {size -= 0.5}
+            partWords=words.map{ceil(($0 as NSString).size(withAttributes:[.font:UIFont.systemFont(ofSize:size,weight:.semibold)]).width)}
             for state in [UIControl.State.normal,.selected] {parts.setTitleTextAttributes([.font:UIFont.systemFont(ofSize:size,weight:.semibold)],for:state)}
         }
-        part=next;if parts.selectedSegmentIndex != next {parts.selectedSegmentIndex=next}
+        evenParts();part=next;if parts.selectedSegmentIndex != next {parts.selectedSegmentIndex=next}
         noneText.text=data["nothing"] as? String
         return hasApplied && was != next
+    }
+    // The two words before "Chat" get as much room as the two after it, so "Chat" stands in the middle.
+    private func evenParts(){
+        guard partWords.count==5,parts.numberOfSegments==5 else{return}
+        let all=max(200,view.bounds.width-28),pad:CGFloat=14,side=max(partWords[0]+partWords[1],partWords[3]+partWords[4])+pad*2,mid=partWords[2]+pad
+        let more=max(0,all-side*2-mid)/5,room=((all-mid-more)/2).rounded(.down)
+        for (i,k) in [(0,1),(3,4)] {let first=((room-partWords[i]-partWords[k])/2+partWords[i]).rounded();parts.setWidth(first,forSegmentAt:i);parts.setWidth(room-first,forSegmentAt:k)}
+        parts.setWidth(all-room*2,forSegmentAt:2)
     }
     private func dressParts(){
         guard saved,let glass=partsGlass else{return}

@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="487" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="488" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -135,6 +135,25 @@ extension InTouchViewController {
             press("nothing",38,0.5)
             step("C rtl",1.6){js("{const q=specOf('looks');post({type:'sysBars',screen:'looks',depth:1,rtl:true,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
             press("rtl back",364);tell("end")
+            return
+        }
+        if Look.part=="488" {
+            // The mark close to its words, "Chat" in the middle of "Saved", the way back from a new group.
+            let mark="for(const m of rows){m.fwd='Пересланное сообщение';m.quote=''};publish()"
+            for (n,mode) in [("dark","look('dark')"),("light","look('light')")] {
+                step("F \(n) words",2.4){js("\(mode);rows.length=0;add('Ок',true,{read:true});add('Привет',false);add('Смотри какая погода сегодня, надо выбраться куда-нибудь вечером',false);add('Уже вышел, буду через пять минут на остановке',true,{read:true});screenName='chat';\(mark);add('Своё, не пересланное',true,{read:true});publish()")}
+                step("F \(n) voices",2.4){js("look('voices');\(mark)")}
+                step("F \(n) files",2.4){js("look('files');\(mark)")}
+                step("F \(n) photos",2.6){js("rows.length=0;add('',false,{photo:photo(900,600)});add('Подпись к фото',true,{photo:photo(700,900),read:true});\(mark)")}
+            }
+            func parts(_ v:UIView)->[UISegmentedControl] {(v as? UISegmentedControl).map{[$0]} ?? v.subviews.flatMap(parts)}
+            for (n,words) in [("ru","['Медиа','Файлы','Чат','Ссылки','Голосовые']"),("en","['Media','Files','Chat','Links','Voice']"),("de","['Medien','Dateien','Chat','Links','Sprache']"),("el","['Πολυμέσα','Αρχεία','Συνομιλία','Σύνδεσμοι','Φωνητικά']")] {
+                step("P \(n)",2.6){js("look('saved',{words:\(words)});screenName='chat';look('dark')")}
+                step("P \(n) told",0.4){for c in self.nativeChat.map({parts($0.view)}) ?? [] {let f=c.convert(c.bounds,to:nil);let w=(0..<c.numberOfSegments).map{c.widthForSegment(at:$0)};Look.notes += "PARTS \(n) \(f) widths \(w) middle \(w.count==5 ? f.minX+w[0]+w[1]+w[2]/2:0) of \(self.view.bounds.midX)\n"}}
+            }
+            step("G list",2){js("look('sys','settings')")}
+            step("G group",2.2){js("post({type:'sysBars',screen:'group',depth:2,rtl:false,tint:'#43a4eb',nav:{title:'Новая группа',left:{text:'Назад',back:true,done:false,act:'groupback488',say:'Назад',badge:'',off:false},right:{text:'Созд.',back:false,done:true,act:'savegroup',say:'Создать',badge:'',off:false}},tools:null,tabs:null})")}
+            step("end",0.4){}
             return
         }
         if Look.part=="487" {
