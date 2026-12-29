@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="490" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="491" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -135,6 +135,19 @@ extension InTouchViewController {
             press("nothing",38,0.5)
             step("C rtl",1.6){js("{const q=specOf('looks');post({type:'sysBars',screen:'looks',depth:1,rtl:true,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
             press("rtl back",364);tell("end")
+            return
+        }
+        if Look.part=="491" {
+            // The sections over plain black, over paper and over a picture: they are looked at at rest.
+            step("R start",2.4){js("""
+            post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');
+            window.rows5=[['contacts','Друзья',''],['messages','Сообщения','2'],['hmcamera','Камера',''],['hmfeed','Лента','1'],['settings','Настройки','']];
+            window.cam5=(ground,ink)=>{const d=document.getElementById('sys');d.innerHTML='';d.style.background=ground;post({type:'sysBars',screen:'hmcamera',depth:0,rtl:false,tint:'#43a4eb',nav:null,tabs:{at:2,items:rows5.map(r=>({go:r[0],title:r[1],badge:r[2]}))}});post({type:'bar491',ink})};
+            """)}
+            step("R black",5){js("cam5('#000','light')")}
+            step("R paper",5){js("cam5('#fff','dark')")}
+            step("R picture",5){js("cam5('linear-gradient(#6f8fb0,#c9a27c 45%,#3c3a34 80%,#23231f)','light')")}
+            step("R black again",3){js("cam5('#000','light')")}
             return
         }
         if Look.part=="490" {
