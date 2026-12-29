@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="489" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="490p" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -135,6 +135,18 @@ extension InTouchViewController {
             press("nothing",38,0.5)
             step("C rtl",1.6){js("{const q=specOf('looks');post({type:'sysBars',screen:'looks',depth:1,rtl:true,tint:'#1f7fd1',nav:q.nav,tabs:null})}")}
             press("rtl back",364);tell("end")
+            return
+        }
+        if Look.part=="490p" {
+            // What the page itself may do with the camera and the microphone on this system.
+            step("C ask",9){js("""
+            window.cam={secure:isSecureContext,md:typeof navigator.mediaDevices,rec:typeof MediaRecorder,types:['audio/mp4','video/mp4','video/webm'].map(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return String(e)}}),at:location.protocol};
+            (async()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:99999;background:#000';document.body.append(v);
+            try{const t=performance.now(),s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});cam.got=Math.round(performance.now()-t);v.srcObject=s;await v.play();cam.play=Math.round(performance.now()-t);cam.set=s.getVideoTracks()[0].getSettings();try{cam.cap=s.getVideoTracks()[0].getCapabilities()}catch(e){cam.cap=String(e)}
+            const a=await navigator.mediaDevices.getUserMedia({audio:true});cam.audio=1;const r=new MediaRecorder(new MediaStream([...s.getVideoTracks(),...a.getAudioTracks()]),{mimeType:'video/mp4',videoBitsPerSecond:3e6}),c=[];r.ondataavailable=e=>c.push(e.data);r.start(250);await new Promise(o=>setTimeout(o,2500));const b=await new Promise(o=>{r.onstop=()=>o(new Blob(c,{type:r.mimeType}));r.stop()});cam.size=b.size;cam.mime=b.type;const u=URL.createObjectURL(b),w=document.createElement('video');w.muted=true;w.playsInline=true;w.src=u;await w.play();cam.again=[w.videoWidth,w.videoHeight,w.duration]}catch(e){cam.err=e.name+' '+e.message}})()
+            """)}
+            step("C told",1){self.web.evaluateJavaScript("JSON.stringify(window.cam)"){v,e in Look.notes += "CAMERA \(v ?? "-") \(e.map{"\($0)"} ?? "")\n"}}
+            step("end",0.4){}
             return
         }
         if ["488","489"].contains(Look.part) {
