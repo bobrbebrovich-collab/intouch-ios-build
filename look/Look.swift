@@ -2,7 +2,7 @@
 // Simulator only: plays a short script in slow motion so that every frame can be looked at.
 final class Look {
     static var mark:UILabel!
-    static let part="498" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
+    static let part="510" // "pill": the pill, the three dots, search, blocking; "insta": the bars, the days and the jelly; "photos": loading and sending photos; "bar": the bar with the keyboard; "glass": the buttons on several wallpapers; "": the whole script
     static var hand=false
     // One step after another: a slow machine must not make them run together. The time of the main thread is written down for each.
     static var plan:[(String,Double,Float,()->Void)]=[]
@@ -606,6 +606,55 @@ extension InTouchViewController {
             step("S chat",1){}
             return
         }
+        if Look.part=="510" {
+            // The new ways between the pages and the new screens of a call, slowly and in real time.
+            let calm:Float=0.12
+            func shot(_ n:String){step("K shot "+n,0.4){let f=UIGraphicsImageRendererFormat();f.scale=2;let i=UIGraphicsImageRenderer(bounds:w.bounds,format:f).image{_ in w.drawHierarchy(in:w.bounds,afterScreenUpdates:false)};try? i.pngData()?.write(to:FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("k492-\(n).png"))}}
+            func keys(_ n:String){step("K keys "+n,0.2){func all(_ v:UIView)->[CallKey] {(v as? CallKey).map{[$0]} ?? v.subviews.flatMap(all)};let top=w.safeAreaInsets;for k in all(w) {let f=k.convert(k.bounds,to:nil);Look.notes += "KEY \(n) \(k.what) \(f.integral) side \(k.side) of \(w.bounds.size) safe \(top.top) \(top.bottom)\n"}}}
+            step("W list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
+            step("W open slow",6,calm){js("window.keepSys=true;look('files')")}
+            step("W chat",1.2){};shot("chat")
+            step("W profile slow",6,calm){js("it211Action('profile','')")}
+            step("W profile",1){};shot("profile")
+            step("W profile back slow",6,calm){js("post({type:'profileClose'})")}
+            step("W chat again",0.8){}
+            step("W swipe away",2.6){self.nativeChat?.lookSwipe((0..<40).map{CGFloat($0*8)},500)}
+            step("W list again",1){js("screenName='list';publish();look('sys','messages')")}
+            step("W open real",1.4){js("look('files')")}
+            step("W swipe and stay",2.6){self.nativeChat?.lookSwipe((0..<20).map{CGFloat($0*4)},0)}
+            step("W close slow",6,calm){js("it211Action('back','')")}
+            step("W list third",1){}
+            step("P photos",2.6){js("rows.length=0;add('',false,{photo:photo(900,600)});add('Подпись',true,{photo:photo(700,900),read:true});screenName='chat';publish()")}
+            step("P open slow",5,calm){self.nativeChat?.lookPhoto510()}
+            step("P open",0.8){};shot("photo")
+            step("P close slow",5,calm){self.nativeChat?.presentedViewController?.dismiss(animated:true);self.presentedViewController?.dismiss(animated:true)}
+            step("P chat",0.8){}
+            step("P sheet slow",5,calm){js("it211Action('forward','')")}
+            step("P sheet away slow",4,calm){(self.lookPals() ?? self.presentedViewController)?.dismiss(animated:true)}
+            step("C chat",2){js("document.getElementById('sys').style.display='none';look('calls')")}
+            step("C out slow",6,calm){js("look('call',{state:'out',status:'Вызов…'})")}
+            step("C out",1){};shot("out");keys("out")
+            step("C lit",1){js("it470('speaker');it470('mute')")};shot("lit")
+            step("C live",1.6){js("look('call',{state:'live',secs:62})")};shot("live")
+            step("C small slow",6,calm){js("it470('mini')")}
+            step("C small",0.8){};shot("small")
+            step("C big slow",6,calm){js("it470('open')")}
+            step("C over slow",4,calm){js("look('call',null)")}
+            step("C face",0.6){js("window.callFace=photo(500,500)")}
+            step("C in slow",6,calm){js("look('call',{state:'in',status:'Входящий звонок'})")}
+            step("C in",1.2){};shot("in");keys("in")
+            step("C answer slow",6,calm){js("it470('answer')")}
+            step("C talk",1.4){js("look('call',{state:'live',secs:3})")};shot("talk")
+            step("C photo out",1.4){js("look('call',null)")}
+            step("C in long",1.6){js("look('call',{state:'in',status:'Eingehender Anruf',name:'Константин Константинопольский',words:{speaker:'Lautsprecher',mute:'Stumm',end:'Beenden',answer:'Annehmen',no:'Ablehnen',mail:'Nachricht'}})")};shot("in-long")
+            step("C no",1.4){js("it470('no')")}
+            step("C plain face",0.4){js("window.callFace=''")}
+            step("C in letters",1.6){js("look('call',{state:'in',status:'Входящий звонок'})")};shot("in-letters")
+            step("C light off",1){js("look('call',null)")}
+            step("C light",1.6){js("post({type:'theme',dark:false});look('light');look('call',{state:'out',status:'Вызов…'})")};shot("out-light")
+            step("C light gone",1.4){js("look('call',null)")}
+            return
+        }
         if Look.part=="call" {
             step("L list",2.2){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages');post({type:'sysUnder',v:0})")}
             step("L light",1.6){js("post({type:'theme',dark:false});look('light');look('sys','messages')")}
@@ -942,6 +991,8 @@ extension CallLine {
 #endif
 extension NativeChatController {
     // A finger that is not there: the swipe back runs through its own code, and the place of the chat is written down in every frame.
+    fileprivate func lookPhoto510(){for case let cell as NativeBubbleCell in table.visibleCells {if let image=cell.imageBox.image {
+        let v=NativeMediaViewer(image:image,source:cell.imageBox,sourceRect:cell.imageBox.convert(cell.imageBox.bounds,to:nil),closeLabel:"x",saveLabel:"y");v.modalPresentationStyle = .overFullScreen;present(v,animated:false);return}}}
     fileprivate func lookSwipe(_ way:[CGFloat],_ speed:CGFloat){
         let pan=LookPan(target:nil,action:nil),t0=CACurrentMediaTime();var said="swipe \(speed):",at=0
         let hold=view!

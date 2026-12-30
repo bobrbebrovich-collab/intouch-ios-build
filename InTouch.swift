@@ -589,7 +589,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         profileTransitionRunning=true
         let width=max(1,view.bounds.width)
         if UIAccessibility.isReduceMotionEnabled {web.transform=CGAffineTransform(translationX:width,y:0);pose(chat,0,1);profilePopInProgress=true;nativeAction("profileBack");return}
-        let animator=UIViewPropertyAnimator(duration:0.40,controlPoint1:CGPoint(x:0.32,y:0.60),controlPoint2:CGPoint(x:0.12,y:1)) {self.web.transform=CGAffineTransform(translationX:width,y:0);self.pose(chat,0,1)}
+        let animator=UIViewPropertyAnimator(duration:nativeWay,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)) {self.web.transform=CGAffineTransform(translationX:width,y:0);self.pose(chat,0,1)}
         animator.addCompletion{[weak self] _ in guard let self=self else{return};self.chatOnTop(chat);self.profilePopInProgress=true;self.nativeAction("profileBack")}
         animator.startAnimation()
     }
@@ -598,11 +598,11 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         let w=max(1,view.bounds.width),x=min(w,max(0,g.translation(in:view).x)),v=g.velocity(in:view).x
         switch g.state {
         case .began,.changed:
-            web.transform=CGAffineTransform(translationX:x,y:0);pose(chat,(x-w)*0.24,x/w)
+            web.transform=CGAffineTransform(translationX:x,y:0);pose(chat,(x-w)*nativeDeep,x/w)
         case .ended,.cancelled,.failed:
             let commit=g.state == .ended && x>22 && x+max(0,v)*0.12>w*0.32
             let end=commit ? w:0;profileTransitionRunning=true
-            nativeGlide(end-x,v,{self.web.transform=CGAffineTransform(translationX:end,y:0);self.pose(chat,(end-w)*0.24,end/w)}){[weak self] _ in guard let self=self else{return};if commit{self.chatOnTop(chat);self.profilePopInProgress=true;self.nativeAction("profileBack")}else{self.profileTransitionRunning=false}}
+            nativeGlide(end-x,v,{self.web.transform=CGAffineTransform(translationX:end,y:0);self.pose(chat,(end-w)*nativeDeep,end/w)}){[weak self] _ in guard let self=self else{return};if commit{self.chatOnTop(chat);self.profilePopInProgress=true;self.nativeAction("profileBack")}else{self.profileTransitionRunning=false}}
         default:break
         }
     }
@@ -807,7 +807,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
             chatUnderlay=savedListUnderlay;chatUnderlay?.isHidden=false;savedListUnderlay=nil;pendingUnderlay=nil
             chat.apply(body)
             if profilePopInProgress {profilePopInProgress=false;UIView.performWithoutAnimation{self.view.sendSubviewToBack(self.web);self.chatOnTop(chat);self.pose(chat,0,1);self.web.transform = .identity;self.bars?.bring()};profileTransitionRunning=false;return}
-            UIView.animate(withDuration:0.33,delay:0,options:[.curveEaseInOut,.beginFromCurrentState],animations:{self.web.transform=CGAffineTransform(translationX:self.view.bounds.width,y:0);self.pose(chat,0,1)},completion:{_ in self.view.sendSubviewToBack(self.web);self.chatOnTop(chat);self.web.transform = .identity;self.bars?.bring();self.profileTransitionRunning=false});return
+            let come=UIViewPropertyAnimator(duration:nativeWay,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)){self.web.transform=CGAffineTransform(translationX:self.view.bounds.width,y:0);self.pose(chat,0,1)};come.addCompletion{_ in self.view.sendSubviewToBack(self.web);self.chatOnTop(chat);self.web.transform = .identity;self.bars?.bring();self.profileTransitionRunning=false};come.startAnimation();return
         }
         if let prior=retainedProfileChat,prior.chatID != id {
             prior.willMove(toParent:nil);prior.view.removeFromSuperview();prior.removeFromParent()
@@ -859,7 +859,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         pendingUnderlay = nil
         chat.onPanProgress = { [weak self] fraction in
             guard let self = self else { return }
-            self.chatUnderlay?.transform = CGAffineTransform(translationX: -self.view.bounds.width * 0.24 * (1-fraction), y:0)
+            self.chatUnderlay?.transform = CGAffineTransform(translationX: -self.view.bounds.width * nativeDeep * (1-fraction), y:0)
             if let chat=self.nativeChat ?? self.goingChat {chat.stay(self.view.bounds.width*fraction,1-fraction);self.barsSeen(fraction)}
         }
         addChild(chat)
@@ -871,16 +871,16 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         let width = view.bounds.width
         if returningFromProfile && !UIAccessibility.isReduceMotionEnabled {
             if let profilePreview=profilePreview {profilePreview.frame=view.bounds;view.addSubview(profilePreview)}
-            pose(chat,-width*0.24,1)
-            let animator=UIViewPropertyAnimator(duration:0.40,controlPoint1:CGPoint(x:0.32,y:0.60),controlPoint2:CGPoint(x:0.12,y:1)){self.pose(chat,0,1);profilePreview?.transform=CGAffineTransform(translationX:width,y:0)};animator.addCompletion{_ in profilePreview?.removeFromSuperview()};animator.startAnimation()
+            pose(chat,-width*nativeDeep,1)
+            let animator=UIViewPropertyAnimator(duration:nativeWay,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)){self.pose(chat,0,1);profilePreview?.transform=CGAffineTransform(translationX:width,y:0)};animator.addCompletion{_ in profilePreview?.removeFromSuperview()};animator.startAnimation()
         } else if still {
-            chatUnderlay?.transform=CGAffineTransform(translationX:-width*0.24,y:0)
+            chatUnderlay?.transform=CGAffineTransform(translationX:-width*nativeDeep,y:0)
             chat.view.alpha=0;UIView.animate(withDuration:0.2){chat.view.alpha=1;self.barsSeen(0)};bars?.bring()
         } else if !UIAccessibility.isReduceMotionEnabled {
             pose(chat,width,0)
-            let animator = UIViewPropertyAnimator(duration:0.42,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)) {
+            let animator = UIViewPropertyAnimator(duration:nativeWay,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)) {
                 self.pose(chat,0,1)
-                self.chatUnderlay?.transform = CGAffineTransform(translationX:-width*0.24,y:0)
+                self.chatUnderlay?.transform = CGAffineTransform(translationX:-width*nativeDeep,y:0)
             }
             animator.startAnimation()
         } else {pose(chat,0,1)}
@@ -926,7 +926,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         let done: (Bool)->Void = { _ in chat.willMove(toParent:nil);chat.view.removeFromSuperview(); chat.removeFromParent();if self.nativeChat==nil {self.barsSeen(1)};if animated {self.dissolve(underlay)} else {underlay?.removeFromSuperview()} }
         if profile {
             retainedProfileChat=chat;chat.wallpaperRests=true;profileReturnPending=true;savedListUnderlay=underlay;underlay?.isHidden=true
-            let width=view.bounds.width,target=CGAffineTransform(translationX:-width*0.24,y:0)
+            let width=view.bounds.width,target=CGAffineTransform(translationX:-width*nativeDeep,y:0)
             profileTransitionRunning=true
             // The page still shows its previous screen for a few frames. It slides in only once the profile is really on it.
             whenWebPainted {[weak self] in
@@ -934,14 +934,14 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
                 self.webOnTop()
                 guard animated,!UIAccessibility.isReduceMotionEnabled else {self.web.transform = .identity;self.pose(chat,target.tx,0);self.profileTransitionRunning=false;return}
                 self.web.transform=CGAffineTransform(translationX:width,y:0)
-                let animator=UIViewPropertyAnimator(duration:0.42,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)){self.web.transform = .identity;self.pose(chat,target.tx,0)};animator.addCompletion{_ in self.profileTransitionRunning=false};animator.startAnimation()
+                let animator=UIViewPropertyAnimator(duration:nativeWay,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)){self.web.transform = .identity;self.pose(chat,target.tx,0)};animator.addCompletion{_ in self.profileTransitionRunning=false};animator.startAnimation()
             }
             return
         } else if animated && !UIAccessibility.isReduceMotionEnabled {
             underlay?.isUserInteractionEnabled=false;chat.view.isUserInteractionEnabled=false
             if let picture=underlay {whenWebPainted(0) {[weak self,weak picture] in self?.renew(picture)}}
             if chat.leaving {if chat.left {done(true)} else {chat.whenLeft={done(true)}};return}
-            let animator=UIViewPropertyAnimator(duration:0.40,controlPoint1:CGPoint(x:0.32,y:0.60),controlPoint2:CGPoint(x:0.12,y:1)){
+            let animator=UIViewPropertyAnimator(duration:nativeWay,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)){
                 self.pose(chat,self.view.bounds.width,0)
                 underlay?.transform = .identity
             }
@@ -993,6 +993,8 @@ private func nativeDense(_ top:UIColor,_ dark:Bool)->UIColor {
     let mix:(CGFloat,CGFloat)->CGFloat={x,y in (x*a+y*u[3]*(1-a))/k}
     return UIColor(red:mix(r,u[0]),green:mix(g,u[1]),blue:mix(b,u[2]),alpha:k)
 }
+// One movement for all pages, the one of the system (and of the page itself, ease510): half a second, the page under it goes back by three tenths.
+private let nativeWay:TimeInterval=0.5,nativeDeep:CGFloat=0.3
 // The finger lets go and the page goes on with the very same speed, then settles softly, without a jerk.
 private func nativeGlide(_ way:CGFloat,_ velocity:CGFloat,_ move:@escaping()->Void,_ done:@escaping(Bool)->Void){
     if UIAccessibility.isReduceMotionEnabled {move();done(true);return}
@@ -2007,21 +2009,19 @@ private final class CallGround:UIView {
     }
 }
 private final class CallKey:UIControl {
-    let what:String;private let disc=UIView(),glass=UIVisualEffectView(effect:nil),lamp=UIView(),sign=UIImageView(),words=UILabel()
-    init(_ what:String,_ icon:String,_ text:String,_ colour:UIColor?){
-        self.what=what;super.init(frame:.zero)
-        disc.isUserInteractionEnabled=false;disc.layer.cornerRadius=36;addSubview(disc)
-        if let c=colour {disc.backgroundColor=c} else {
-            glass.frame=CGRect(x:0,y:0,width:72,height:72);disc.addSubview(glass)
-            if !nativeLiquid(glass,radius:36,tint:UIColor.white.withAlphaComponent(0.1)) {disc.backgroundColor=UIColor.white.withAlphaComponent(0.18)}
-        }
-        lamp.backgroundColor = .white;lamp.layer.cornerRadius=36;lamp.alpha=0;lamp.frame=CGRect(x:0,y:0,width:72,height:72);disc.addSubview(lamp)
-        sign.image=UIImage(systemName:icon,withConfiguration:UIImage.SymbolConfiguration(pointSize:28,weight:.medium));sign.tintColor = .white;sign.contentMode = .center;sign.frame=lamp.frame;disc.addSubview(sign)
-        words.text=text;words.font = .systemFont(ofSize:13.5);words.textColor = .white;words.textAlignment = .center;words.adjustsFontSizeToFitWidth=true;words.minimumScaleFactor=0.75;addSubview(words)
+    let what:String,side:CGFloat;private let disc=UIView(),lamp=UIView(),sign=UIImageView(),words=UILabel()
+    // said: the word stands under the key; bare: only the sign, without a disc.
+    init(_ what:String,_ icon:String,_ text:String,_ colour:UIColor?,side:CGFloat,said:Bool=true,bare:Bool=false){
+        self.what=what;self.side=side;super.init(frame:.zero)
+        disc.isUserInteractionEnabled=false;disc.layer.cornerRadius=side/2;addSubview(disc)
+        disc.backgroundColor=colour ?? (bare ? .clear:UIColor.white.withAlphaComponent(0.14));words.isHidden = !said
+        lamp.backgroundColor = .white;lamp.layer.cornerRadius=side/2;lamp.alpha=0;lamp.frame=CGRect(x:0,y:0,width:side,height:side);disc.addSubview(lamp)
+        sign.image=UIImage(systemName:icon,withConfiguration:UIImage.SymbolConfiguration(pointSize:bare ? 24:(side*0.4).rounded(),weight:.medium));sign.tintColor = .white;sign.contentMode = .center;sign.frame=lamp.frame;disc.addSubview(sign)
+        words.text=text;words.font = .systemFont(ofSize:15);words.textColor = .white;words.textAlignment = .center;words.adjustsFontSizeToFitWidth=true;words.minimumScaleFactor=0.75;addSubview(words)
         isAccessibilityElement=true;accessibilityLabel=text;accessibilityTraits = .button
     }
     required init?(coder:NSCoder){nil}
-    override func layoutSubviews(){super.layoutSubviews();disc.bounds=CGRect(x:0,y:0,width:72,height:72);disc.center=CGPoint(x:bounds.midX,y:36);words.frame=CGRect(x:-6,y:80,width:bounds.width+12,height:18)}
+    override func layoutSubviews(){super.layoutSubviews();disc.bounds=CGRect(x:0,y:0,width:side,height:side);disc.center=CGPoint(x:bounds.midX,y:side/2);words.frame=CGRect(x:0,y:side+7,width:bounds.width,height:20)}
     var lit=false {didSet{guard lit != oldValue else{return};accessibilityTraits=lit ? [.button,.selected]:.button;UIView.animate(withDuration:0.22,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.lamp.alpha=self.lit ? 1:0});UIView.transition(with:sign,duration:0.22,options:.transitionCrossDissolve,animations:{self.sign.tintColor=self.lit ? UIColor(white:0.1,alpha:1):.white})}}
     override var isHighlighted:Bool {didSet{UIView.animate(withDuration:isHighlighted ? 0.12:0.4,delay:0,usingSpringWithDamping:0.6,initialSpringVelocity:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.disc.transform=self.isHighlighted ? CGAffineTransform(scaleX:0.91,y:0.91):.identity})}}
     func ringing(){
@@ -2029,16 +2029,29 @@ private final class CallKey:UIControl {
         let a=CAKeyframeAnimation(keyPath:"transform.rotation.z");a.values=[0,0,-0.2,0.18,-0.13,0.09,0];a.keyTimes=[0,0.6,0.68,0.76,0.84,0.92,1];a.duration=1.5;a.repeatCount = .infinity;a.isRemovedOnCompletion=false;sign.layer.add(a,forKey:"ring")
     }
 }
-// The screen of a call. Made small it is a miniature of itself in the corner, which can be moved about.
+// The screen of a call. Calling: a dark ground with our drawing and one panel of round keys. Being called: the blurred photo over the whole screen, a large name,
+// two large keys, the way a telephone rings. Made small it is a miniature of itself in the corner, which can be moved about.
 private final class CallScreen:UIView,UIGestureRecognizerDelegate {
     var tap:((String)->Void)?
     private let ground=CallGround(),small=UIButton(type:.system),smallGlass=UIVisualEffectView(effect:nil),name=UILabel(),line=UIStackView(),handset=UIImageView(image:UIImage(systemName:"phone.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:14,weight:.medium))),status=UILabel()
     private let face=UIView(),photo=UIImageView(),letters=UILabel(),miniName=UILabel(),miniTime=UILabel()
+    private let poster=UIView(),posterPhoto=UIImageView(),veil=UIView(),drawing=UIView(),panel=UIVisualEffectView(effect:nil)
     private var keys:[CallKey]=[],kind="",state="",mini=false,from:CFTimeInterval=0,timer:Timer?,key="",place=CGPoint(x:1,y:0)
     private let faceSide:CGFloat=200
+    // The lines of our own drawing, white, as wide as the screen.
+    private static let lines:UIImage? = {
+        guard let raw=nativeWallLayer("art-0"),let plate=CGContext(data:nil,width:raw.width,height:raw.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:CGImageAlphaInfo.none.rawValue) else{return nil}
+        plate.draw(raw,in:CGRect(x:0,y:0,width:raw.width,height:raw.height));guard let mask=plate.makeImage() else{return nil}
+        let wide=min(UIScreen.main.bounds.width,UIScreen.main.bounds.height),box=CGRect(x:0,y:0,width:wide,height:(wide*CGFloat(raw.height)/CGFloat(raw.width)).rounded())
+        return UIGraphicsImageRenderer(bounds:box).image{canvas in let g=canvas.cgContext;g.translateBy(x:0,y:box.height);g.scaleBy(x:1,y:-1);g.clip(to:box,mask:mask);g.setFillColor(UIColor.white.cgColor);g.fill(box)}
+    }()
     override init(frame:CGRect){
         super.init(frame:frame);overrideUserInterfaceStyle = .dark;clipsToBounds=true;layer.cornerCurve = .continuous
         addSubview(ground)
+        posterPhoto.contentMode = .scaleAspectFill;posterPhoto.clipsToBounds=true;let mist=UIVisualEffectView(effect:UIBlurEffect(style:.dark));for v in [posterPhoto,mist] as [UIView] {v.autoresizingMask=[.flexibleWidth,.flexibleHeight];poster.addSubview(v)}
+        veil.backgroundColor=UIColor(red:8/255,green:15/255,blue:24/255,alpha:0.8);drawing.autoresizingMask=[.flexibleWidth,.flexibleHeight];drawing.alpha=0.1;if let l=Self.lines {drawing.backgroundColor=UIColor(patternImage:l)};veil.addSubview(drawing)
+        for v in [poster,veil,panel] as [UIView] {v.isUserInteractionEnabled=false;v.alpha=0;addSubview(v)}
+        if !nativeLiquid(panel,radius:45,tint:UIColor(red:56/255,green:68/255,blue:82/255,alpha:0.55)) {panel.effect=UIBlurEffect(style:.systemThinMaterialDark);panel.layer.cornerRadius=45;panel.layer.cornerCurve = .continuous;panel.clipsToBounds=true}
         face.bounds=CGRect(x:0,y:0,width:faceSide,height:faceSide);face.isUserInteractionEnabled=false;face.layer.shadowColor=UIColor.black.cgColor;face.layer.shadowOpacity=0.22;face.layer.shadowRadius=22;face.layer.shadowOffset=CGSize(width:0,height:10);face.layer.shadowPath=UIBezierPath(ovalIn:face.bounds).cgPath
         photo.frame=face.bounds;photo.layer.cornerRadius=faceSide/2;photo.clipsToBounds=true;photo.contentMode = .scaleAspectFill
         letters.frame=face.bounds;letters.textAlignment = .center;letters.textColor = .white;letters.font = .systemFont(ofSize:76,weight:.semibold);face.addSubview(photo);face.addSubview(letters);addSubview(face)
@@ -2063,20 +2076,27 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         super.layoutSubviews()
         let b=bounds,full=room,s=superview?.safeAreaInsets ?? .zero
         ground.bounds=CGRect(origin:.zero,size:full.size);ground.center=CGPoint(x:b.midX,y:b.midY)
-        let side:CGFloat=mini ? 60:min(186,full.width*0.42),at=mini ? CGPoint(x:b.midX,y:50):CGPoint(x:b.midX,y:b.height*0.49)
+        for v in [poster,veil] {v.bounds=ground.bounds;v.center=ground.center};for v in poster.subviews+[drawing] {v.frame=ground.bounds}
+        let side:CGFloat=mini ? 60:min(204,full.width*0.46),at=mini ? CGPoint(x:b.midX,y:50):CGPoint(x:b.midX,y:b.height*0.44),rings=kind=="in"
         face.transform=CGAffineTransform(scaleX:side/faceSide,y:side/faceSide);face.center=at
         small.frame=CGRect(x:16,y:s.top+4,width:46,height:46)
-        let top=s.top+2;name.frame=CGRect(x:70,y:top,width:max(0,b.width-140),height:26)
-        let size=line.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize);line.frame=CGRect(x:(b.width-size.width)/2,y:top+26,width:size.width,height:24)
+        let top=rings ? s.top+26:s.top+2;name.frame=rings ? CGRect(x:26,y:top+26,width:max(0,b.width-52),height:46):CGRect(x:70,y:top,width:max(0,b.width-140),height:26)
+        let size=line.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize);line.frame=CGRect(x:(b.width-size.width)/2,y:rings ? top:top+26,width:size.width,height:24)
         miniName.frame=CGRect(x:8,y:90,width:max(0,b.width-16),height:19);miniTime.frame=CGRect(x:8,y:110,width:max(0,b.width-16),height:18)
-        let wide=max(0,b.width-24)/CGFloat(max(1,keys.count));for (i,k) in keys.enumerated() {k.frame=CGRect(x:12+wide*(CGFloat(i)+0.5)-48,y:b.height-s.bottom-26-98,width:96,height:98)}
+        let low=b.height-s.bottom
+        if rings {
+            for k in keys {let mail=k.what=="write510",x=mail ? b.midX:b.width*(k.what=="no" ? 0.26:0.74);k.frame=CGRect(x:x-65,y:mail ? low-26-105-96:low-26-105,width:130,height:k.side+29)}
+        } else {
+            let long=min(392,max(0,b.width-28)),step=max(0,long-24)/CGFloat(max(1,keys.count));panel.frame=CGRect(x:b.midX-long/2,y:low-14-90,width:long,height:90)
+            for (i,k) in keys.enumerated() {k.frame=CGRect(x:panel.frame.minX+12+step*(CGFloat(i)+0.5)-k.side/2,y:panel.frame.midY-k.side/2,width:k.side,height:k.side)}
+        }
     }
-    private var plain:[UIView] {[name,line,small]+keys}
+    private var plain:[UIView] {[panel,name,line,small]+keys}
     func set(_ v:[String:Any]){
         let new=state.isEmpty,next=v["state"] as? String ?? "",tones=(v["tones"] as? [String] ?? []).map{nativeColor($0,.systemBlue)},words=v["words"] as? [String:String] ?? [:]
         ground.paint(tones.count>1 ? tones:[.systemBlue,.systemIndigo]);name.text=v["name"] as? String;miniName.text=name.text
         let raw=v["photo"] as? String ?? "",mark=String(raw.count)+raw.suffix(40)
-        if mark != key {key=mark;photo.image=raw.firstIndex(of:",").flatMap{Data(base64Encoded:String(raw[raw.index(after:$0)...]))}.flatMap{UIImage(data:$0)}}
+        if mark != key {key=mark;photo.image=raw.firstIndex(of:",").flatMap{Data(base64Encoded:String(raw[raw.index(after:$0)...]))}.flatMap{UIImage(data:$0)};posterPhoto.image=photo.image}
         letters.text=v["letters"] as? String;letters.isHidden=photo.image != nil;photo.backgroundColor=UIColor.white.withAlphaComponent(0.2)
         let secs=(v["secs"] as? NSNumber)?.doubleValue ?? -1,said=v["status"] as? String ?? ""
         timer?.invalidate();timer=nil
@@ -2085,7 +2105,9 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         let sort=next=="in" ? "in":"on"
         if sort != kind {
             let old=keys,first=kind.isEmpty;kind=sort
-            keys=sort=="in" ? [CallKey("no","phone.down.fill",words["no"] ?? "",.systemRed),CallKey("answer","phone.fill",words["answer"] ?? "",.systemGreen)]:[CallKey("speaker","speaker.wave.2.fill",words["speaker"] ?? "",nil),CallKey("mute","mic.slash.fill",words["mute"] ?? "",nil),CallKey("end","phone.down.fill",words["end"] ?? "",.systemRed)]
+            keys=sort=="in" ? [CallKey("write510","message.fill",words["mail"] ?? "",nil,side:36,bare:true),CallKey("no","phone.down.fill",words["no"] ?? "",.systemRed,side:76),CallKey("answer","phone.fill",words["answer"] ?? "",.systemGreen,side:76)]:[CallKey("chat510","message.fill",words["mail"] ?? "",nil,side:62,said:false),CallKey("speaker","speaker.wave.2.fill",words["speaker"] ?? "",nil,side:62,said:false),CallKey("mute","mic.slash.fill",words["mute"] ?? "",nil,side:62,said:false),CallKey("end","phone.down.fill",words["end"] ?? "",.systemRed,side:62,said:false)]
+            let rings=sort=="in";name.font = .systemFont(ofSize:rings ? 36:21,weight:.semibold);let shift={self.poster.alpha=rings && self.photo.image != nil ? 1:0;self.veil.alpha=rings ? 0:1;self.panel.alpha=rings || self.mini ? 0:1}
+            if first || UIAccessibility.isReduceMotionEnabled {shift()} else {name.alpha=0;line.alpha=0;UIView.animate(withDuration:0.36,delay:0,options:[.curveEaseOut,.allowUserInteraction],animations:{shift();if !self.mini {self.name.alpha=1;self.line.alpha=1}})}
             for k in keys {addSubview(k);k.addTarget(self,action:#selector(press(_:)),for:.touchUpInside);k.alpha=mini ? 0:1;if k.what=="answer" {k.ringing()}}
             setNeedsLayout();UIView.performWithoutAnimation{self.layoutIfNeeded()}
             if !first && !UIAccessibility.isReduceMotionEnabled {
@@ -5742,13 +5764,14 @@ private final class NativePanel:UIViewController,NativeEdged,UITableViewDataSour
 private final class NativeEdgeSlide:NSObject,UIViewControllerAnimatedTransitioning {
     let up:Bool
     init(up:Bool){self.up=up}
-    func transitionDuration(using c:UIViewControllerContextTransitioning?)->TimeInterval {up ? 0.42:0.30}
+    func transitionDuration(using c:UIViewControllerContextTransitioning?)->TimeInterval {up ? 0.46:0.32}
     func animateTransition(using c:UIViewControllerContextTransitioning){
         guard let page=c.view(forKey:up ? .to:.from) else{c.completeTransition(false);return}
         if up {c.containerView.addSubview(page);if let v=c.viewController(forKey:.to){page.frame=c.finalFrame(for:v)};page.layoutIfNeeded();page.transform=CGAffineTransform(translationX:0,y:page.bounds.height)}
-        UIView.animate(withDuration:transitionDuration(using:c),delay:0,usingSpringWithDamping:1,initialSpringVelocity:0,options:[.allowUserInteraction,.beginFromCurrentState],animations:{
+        let run=UIViewPropertyAnimator(duration:transitionDuration(using:c),controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)){
             page.transform=self.up ? .identity:CGAffineTransform(translationX:0,y:page.bounds.height)
-        }){_ in c.completeTransition(!c.transitionWasCancelled)}
+        }
+        run.addCompletion{_ in c.completeTransition(!c.transitionWasCancelled)};run.startAnimation()
     }
 }
 private final class NativeEdgeSheet:UIPresentationController,UIGestureRecognizerDelegate {
@@ -5910,7 +5933,7 @@ private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGe
         let radius=actualSource().map{$0.layer.cornerRadius>0 ? $0.layer.cornerRadius:14} ?? 14
         let (shell,image)=makeFlight(frame:start,inner:imageRect(in:CGRect(origin:.zero,size:start.size),fill:true),radius:radius)
         hideSource()
-        let animator=UIViewPropertyAnimator(duration:0.36,controlPoint1:CGPoint(x:0.24,y:0.66),controlPoint2:CGPoint(x:0.24,y:1)){
+        let animator=UIViewPropertyAnimator(duration:0.36,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)){
             self.shade.alpha=1;shell.frame=end;shell.layer.cornerRadius=0;image.frame=CGRect(origin:.zero,size:end.size);self.close.alpha=1
         }
         animator.addCompletion{[weak self] _ in guard let self=self else{return};UIView.performWithoutAnimation{self.scroll.isHidden=false;shell.removeFromSuperview();self.flight=nil;self.restoreSource();self.entering=false};self.view.bringSubviewToFront(self.close)}
@@ -5945,7 +5968,7 @@ private final class NativeMediaViewer:UIViewController,UIScrollViewDelegate,UIGe
         let (shell,image)=makeFlight(frame:start,inner:full.offsetBy(dx:-start.minX,dy:-start.minY),radius:0)
         hideSource();scroll.isHidden=true
         let radius=actualSource().map{$0.layer.cornerRadius>0 ? $0.layer.cornerRadius:14} ?? 14
-        let animator=UIViewPropertyAnimator(duration:0.33,controlPoint1:CGPoint(x:0.24,y:0.60),controlPoint2:CGPoint(x:0.25,y:1)){
+        let animator=UIViewPropertyAnimator(duration:0.33,controlPoint1:CGPoint(x:0.38,y:0.7),controlPoint2:CGPoint(x:0.125,y:1)){
             self.shade.alpha=0;self.close.alpha=0;shell.frame=target;shell.layer.cornerRadius=radius;image.frame=self.imageRect(in:CGRect(origin:.zero,size:target.size),fill:true)
         }
         animator.addCompletion{[weak self] _ in guard let self=self else{return};self.restoreSource();shell.removeFromSuperview();self.flight=nil;self.dismiss(animated:false)}
