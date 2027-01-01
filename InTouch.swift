@@ -2084,7 +2084,8 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         timer?.invalidate();timer=nil
         if secs>=0 {from=CACurrentMediaTime()-secs;let t=Timer(timeInterval:0.25,repeats:true){[weak self] _ in self?.tick()};RunLoop.main.add(t,forMode:.common);timer=t;tick()} else {say(said)}
         if next != state {state=next}
-        let sort=next=="in" ? "in":"on"
+        // When it is over there is nothing left to press: the buttons go at once.
+        let done=next=="over",sort=done && !kind.isEmpty ? kind:next=="in" ? "in":"on"
         if sort != kind {
             let old=keys,first=kind.isEmpty;kind=sort
             keys=sort=="in" ? [CallKey("no","phone.down.fill",words["no"] ?? "",.systemRed),CallKey("answer","phone.fill",words["answer"] ?? "",.systemGreen)]:[CallKey("speaker","speaker.wave.2.fill",words["speaker"] ?? "",nil),CallKey("mute","mic.slash.fill",words["mute"] ?? "",nil),CallKey("end","phone.down.fill",words["end"] ?? "",.systemRed)]
@@ -2096,10 +2097,11 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
             } else {for k in old {k.removeFromSuperview()}}
         }
         for k in keys {if k.what=="speaker" {k.lit=v["speaker"] as? Bool == true};if k.what=="mute" {k.lit=v["muted"] as? Bool == true}}
-        isUserInteractionEnabled=next != "over"
+        isUserInteractionEnabled = !done
+        if done {UIView.animate(withDuration:0.2,delay:0,options:[.beginFromCurrentState,.curveEaseOut],animations:{for k in self.keys {k.alpha=0};self.small.alpha=0})}
         // A call that only rings here cannot be made small: it is answered or declined.
-        let can=next != "in";if small.isUserInteractionEnabled != can || next=="in" {small.isUserInteractionEnabled=can;UIView.animate(withDuration:new ? 0:0.25){self.small.alpha=can && !self.mini ? 1:0}}
-        let want=v["mini"] as? Bool == true && next != "in";if want != mini {turn(want)}
+        let can=next != "in" && !done;if small.isUserInteractionEnabled != can || next=="in" {small.isUserInteractionEnabled=can;UIView.animate(withDuration:new ? 0:0.25){self.small.alpha=can && !self.mini ? 1:0}}
+        let want=v["mini"] as? Bool == true && next != "in";if want != mini && !done {turn(want)}
     }
     private func tick(){let s=max(0,Int(CACurrentMediaTime()-from));say(s<3600 ? String(format:"%d:%02d",s/60,s%60):String(format:"%d:%02d:%02d",s/3600,s/60%60,s%60))}
     private func say(_ t:String){
@@ -2812,13 +2814,13 @@ private final class CameraKeys:LetThrough {
 // A breath of the page's own ground over the blur. It knows the theme by itself, whenever that changes.
 private final class Ground:UIView {
     override class var layerClass:AnyClass {CAGradientLayer.self}
-    override init(frame:CGRect){super.init(frame:frame);isUserInteractionEnabled=false;(layer as! CAGradientLayer).locations=[0,0.3,0.44,0.56,0.68,0.8,0.9,1];paint()}
+    override init(frame:CGRect){super.init(frame:frame);isUserInteractionEnabled=false;(layer as! CAGradientLayer).locations=[0,0.28,0.47,0.62,0.73,0.81,0.87,0.92,0.96,1];paint()}
     required init?(coder:NSCoder){nil}
     override func traitCollectionDidChange(_ old:UITraitCollection?){super.traitCollectionDidChange(old);if old?.userInterfaceStyle != traitCollection.userInterfaceStyle {paint()}}
     override func didMoveToWindow(){super.didMoveToWindow();paint()}
     private func paint(){
         let ground=UIColor(white:traitCollection.userInterfaceStyle == .dark ? 8/255:1,alpha:1)
-        CATransaction.begin();CATransaction.setDisableActions(true);(layer as! CAGradientLayer).colors=[0.96,0.88,0.74,0.53,0.3,0.12,0.03,0].map{ground.withAlphaComponent($0).cgColor};CATransaction.commit()
+        CATransaction.begin();CATransaction.setDisableActions(true);(layer as! CAGradientLayer).colors=[0.345,0.335,0.315,0.29,0.25,0.205,0.155,0.11,0.06,0].map{ground.withAlphaComponent($0).cgColor};CATransaction.commit()
     }
 }
 private let nativeTopBar=nativeHasGlass && nativeSystemBars
@@ -2941,7 +2943,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             NSLayoutConstraint.activate([l.widthAnchor.constraint(equalTo:still.widthAnchor,multiplier:1/3),l.heightAnchor.constraint(equalToConstant:44),l.bottomAnchor.constraint(equalTo:still.bottomAnchor),i==0 ? l.leadingAnchor.constraint(equalTo:still.leadingAnchor):l.leadingAnchor.constraint(equalTo:words[i-1].trailingAnchor)])}
         plates.laid={[weak self] in guard let self=self else{return};self.now.bounds=CGRect(x:0,y:0,width:self.plates.bounds.width,height:44);self.now.center=CGPoint(x:self.plates.bounds.midX,y:22)}
         // The blur ends in nothing: no line where it stops.
-        let mask=UIView();fade.colors=[1,0.95,0.84,0.66,0.42,0.19,0.05,0].map{UIColor(white:0,alpha:$0).cgColor};fade.locations=[0,0.3,0.44,0.56,0.68,0.8,0.9,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
+        let mask=UIView();fade.colors=[1,0.97,0.92,0.84,0.73,0.59,0.45,0.32,0.17,0].map{UIColor(white:0,alpha:$0).cgColor};fade.locations=[0,0.28,0.47,0.62,0.73,0.81,0.87,0.92,0.96,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
         shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;CATransaction.commit();self?.bare()}
         tabs.delegate=self;topMade(host)
         NSLayoutConstraint.activate([
