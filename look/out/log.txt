@@ -2,76 +2,74 @@
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
 Device already booted, nothing to do.
 
-16:44:56
 Recording started
-com.intouch.look: 36424
-W list: 3.55 s, main thread 0.97 s
-W open slow: 6.30 s, main thread 0.94 s
+19:55:17
+com.intouch.look: 24924
+W list: 2.52 s, main thread 0.79 s
+W open slow: 6.31 s, main thread 0.63 s
 W chat: 1.26 s, main thread 0.01 s
-K shot chat: 1.49 s, main thread 0.54 s
-W profile slow: 6.30 s, main thread 0.39 s
-W profile: 1.01 s, main thread 0.01 s
-K shot profile: 0.92 s, main thread 0.28 s
-W profile back slow: 6.30 s, main thread 0.29 s
-W chat again: 0.83 s, main thread 0.01 s
-swipe 500.0: 0@12 0@27 8@61 16@77 24@94 32@111 40@128 48@144 56@161 64@177 72@195 80@211 88@228 96@244 104@261 112@277 120@294 128@311 136@328 144@345 152@361 160@377 168@396 176@414 184@429 192@445 200@461 208@494 216@512 224@527 232@545 240@561 248@579 256@594 264@611 272@627 280@644 288@661 296@677 304@695 | 312@722 399@964 400@994 gone
-W swipe away: 2.73 s, main thread 0.60 s
-W list again: 1.03 s, main thread 0.03 s
-W open real: 1.47 s, main thread 0.49 s
-swipe 0.0: 0@26 0@43 4@59 8@76 12@92 16@109 20@127 24@144 28@160 32@176 36@193 40@209 44@225 48@242 52@259 56@276 60@292 64@310 68@327 72@344 | 76@361 74@377 44@432 38@442 31@459 15@509 11@525 8@542 6@560 5@575 4@592 3@609 2@626 1@642 1@659 1@676 1@693 0@709 0@726 0@742 0@759 0@775 0@793 0@809 0@825 0@842 0@859 0@876 0@893 0@909 0@926 0@942 0@959 0@975 0@992 0@1009 0@1025 0@1042 0@1059 0@1076 0@1092 0@1109 0@1125 0@1142 0@1159 0@1175 0@1192 0@1209 0@1225 0@1242 0@1259 0@1275 0@1292 stays
-W swipe and stay: 2.73 s, main thread 0.19 s
-W close slow: 6.30 s, main thread 0.33 s
-W list third: 1.04 s, main thread 0.01 s
-P photos: 2.73 s, main thread 0.58 s
-P open slow: 5.29 s, main thread 0.15 s
-P open: 0.83 s, main thread 0.01 s
-K shot photo: 0.77 s, main thread 0.28 s
-P close slow: 5.23 s, main thread 0.03 s
-P chat: 0.83 s, main thread 0.00 s
-P sheet slow: 5.22 s, main thread 0.37 s
-P sheet away slow: 4.20 s, main thread 0.04 s
-C chat: 2.05 s, main thread 0.16 s
-C out slow: 6.27 s, main thread 0.41 s
-C out: 1.02 s, main thread 0.02 s
-K shot out: 1.86 s, main thread 0.66 s
-KEY out chat510 (38.0, 750.0, 63.0, 62.0) side 62.0 of (402.0, 874.0) safe 62.0 34.0
-KEY out speaker (126.0, 750.0, 63.0, 62.0) side 62.0 of (402.0, 874.0) safe 62.0 34.0
-KEY out mute (213.0, 750.0, 63.0, 62.0) side 62.0 of (402.0, 874.0) safe 62.0 34.0
-KEY out end (301.0, 750.0, 63.0, 62.0) side 62.0 of (402.0, 874.0) safe 62.0 34.0
-K keys out: 0.25 s, main thread 0.03 s
-C lit: 1.06 s, main thread 0.03 s
-K shot lit: 1.84 s, main thread 0.73 s
-C live: 1.63 s, main thread 0.07 s
-K shot live: 2.00 s, main thread 0.80 s
-C small slow: 6.27 s, main thread 0.16 s
-C small: 0.82 s, main thread 0.02 s
-K shot small: 2.45 s, main thread 0.95 s
-C big slow: 6.30 s, main thread 0.23 s
-C over slow: 4.17 s, main thread 0.12 s
-C face: 0.63 s, main thread 0.01 s
-C in slow: 6.24 s, main thread 0.17 s
-C in: 1.22 s, main thread 0.02 s
-K shot in: 1.45 s, main thread 0.54 s
-KEY in write510 (136.0, 613.0, 130.0, 65.0) side 36.0 of (402.0, 874.0) safe 62.0 34.0
-KEY in no (39.0, 709.0, 131.0, 105.0) side 76.0 of (402.0, 874.0) safe 62.0 34.0
-KEY in answer (232.0, 709.0, 131.0, 105.0) side 76.0 of (402.0, 874.0) safe 62.0 34.0
-K keys in: 0.22 s, main thread 0.02 s
-C answer slow: 6.32 s, main thread 0.25 s
-C talk: 1.47 s, main thread 0.06 s
-K shot talk: 2.14 s, main thread 0.76 s
-C photo out: 1.46 s, main thread 0.12 s
-C in long: 1.67 s, main thread 0.08 s
-K shot in-long: 1.62 s, main thread 0.60 s
-C no: 1.47 s, main thread 0.04 s
-C plain face: 0.41 s, main thread 0.00 s
-C in letters: 1.66 s, main thread 0.07 s
-K shot in-letters: 2.00 s, main thread 0.72 s
-C light off: 1.04 s, main thread 0.03 s
-C light: 1.67 s, main thread 0.47 s
-K shot out-light: 2.44 s, main thread 0.69 s
-C light gone: 1.45 s, main thread 0.10 s
+K shot chat: 0.75 s, main thread 0.21 s
+W profile slow: 6.30 s, main thread 0.17 s
+W profile: 1.02 s, main thread 0.00 s
+K shot profile: 0.64 s, main thread 0.16 s
+W profile back slow: 6.28 s, main thread 0.19 s
+W chat again: 0.81 s, main thread 0.00 s
+swipe 500.0: 0@4 0@20 8@53 16@69 24@86 32@103 40@120 48@136 56@153 64@169 72@186 80@203 88@220 96@236 104@252 112@270 120@286 128@303 136@319 144@336 152@353 160@370 168@386 176@403 184@420 192@436 200@453 208@470 216@486 224@503 232@528 240@536 248@553 256@569 264@587 272@603 280@620 288@637 296@653 304@669 | 312@692 349@752 368@786 375@802 392@864 396@897 398@924 402@1052 402@1070 402@1086 402@1103 402@1121 402@1137 402@1169 402@1186 402@1203 402@1219 402@1236 402@1252 402@1269 402@1286 gone
+W swipe away: 2.72 s, main thread 0.40 s
+W list again: 1.05 s, main thread 0.02 s
+W open real: 1.47 s, main thread 0.45 s
+swipe 0.0: 0@9 0@25 4@42 8@59 12@75 16@92 20@109 24@126 28@142 32@159 36@176 40@192 44@209 48@225 52@242 56@261 60@275 64@292 68@309 72@326 | 76@343 66@375 57@392 47@408 38@425 31@441 24@458 19@475 14@492 11@509 8@525 6@541 5@558 4@575 3@591 2@608 1@625 1@641 1@658 1@675 0@691 0@708 0@725 0@742 0@758 0@775 0@792 0@808 0@825 0@842 0@858 0@875 0@891 0@908 0@925 0@941 0@958 0@975 0@992 0@1008 0@1025 0@1041 0@1058 0@1075 0@1092 0@1108 0@1125 0@1141 0@1158 0@1175 0@1191 0@1208 0@1225 0@1241 0@1258 0@1275 0@1291 stays
+W swipe and stay: 2.73 s, main thread 0.14 s
+W close slow: 6.26 s, main thread 0.22 s
+W list third: 1.04 s, main thread 0.00 s
+P photos: 2.72 s, main thread 0.36 s
+P open slow: 5.26 s, main thread 0.10 s
+P open: 0.85 s, main thread 0.01 s
+K shot photo: 0.64 s, main thread 0.17 s
+P close slow: 5.16 s, main thread 0.03 s
+P chat: 0.82 s, main thread 0.00 s
+P sheet slow: 5.18 s, main thread 0.16 s
+P sheet away slow: 4.20 s, main thread 0.02 s
+C chat: 2.07 s, main thread 0.13 s
+C out slow: 6.27 s, main thread 0.22 s
+C out: 1.02 s, main thread 0.01 s
+K shot out: 3.22 s, main thread 0.92 s
+KEY out speaker (27.0, 716.0, 96.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+KEY out mute (153.0, 716.0, 96.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+KEY out end (279.0, 716.0, 96.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+K keys out: 0.33 s, main thread 0.09 s
+C lit: 1.05 s, main thread 0.05 s
+K shot lit: 1.80 s, main thread 0.67 s
+C live: 1.65 s, main thread 0.03 s
+K shot live: 2.07 s, main thread 0.72 s
+C small slow: 6.30 s, main thread 0.14 s
+C small: 0.84 s, main thread 0.01 s
+K shot small: 0.74 s, main thread 0.21 s
+C big slow: 6.26 s, main thread 0.15 s
+C over slow: 4.20 s, main thread 0.23 s
+C face: 0.62 s, main thread 0.01 s
+C in slow: 6.33 s, main thread 0.26 s
+C in: 1.25 s, main thread 0.02 s
+K shot in: 1.60 s, main thread 0.59 s
+KEY in no (58.0, 716.0, 97.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+KEY in answer (247.0, 716.0, 97.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+K keys in: 0.21 s, main thread 0.01 s
+C answer slow: 6.28 s, main thread 0.25 s
+C talk: 1.46 s, main thread 0.04 s
+K shot talk: 2.07 s, main thread 0.78 s
+C photo out: 1.45 s, main thread 0.14 s
+C in long: 1.67 s, main thread 0.10 s
+K shot in-long: 2.25 s, main thread 0.82 s
+C no: 1.42 s, main thread 0.03 s
+C plain face: 0.42 s, main thread 0.00 s
+C in letters: 1.67 s, main thread 0.08 s
+K shot in-letters: 2.07 s, main thread 0.78 s
+C light off: 1.04 s, main thread 0.02 s
+C light: 1.67 s, main thread 0.53 s
+K shot out-light: 2.30 s, main thread 0.83 s
+C light gone: 1.43 s, main thread 0.15 s
 DONE
-36424	0	UIKitApplication:com.intouch.look[72ea][rb-legacy]
+24924	0	UIKitApplication:com.intouch.look[8b70][rb-legacy]
 Detected file type 'PNG' from extension
 Wrote screenshot to: /tmp/final.png
 Recording completed. Writing to disk.
@@ -79,11 +77,11 @@ Recording completed. Writing to disk.
 Wrote video to: /tmp/final.mov
 avconvert completed with error:0.
 
-total 20960
-drwxr-xr-x   7 runner  staff       224 Dec 30 16:48 .
-drwxr-xr-x   9 runner  staff       288 Dec 30 16:24 ..
--rw-r--r--   1 runner  staff      9864 Dec 30 16:24 devices.txt
--rw-r--r--   1 runner  staff  10223554 Dec 30 16:48 final.mov
--rw-r--r--@  1 runner  staff    488462 Dec 30 16:48 final.png
-drwxr-xr-x  14 runner  staff       448 Dec 30 16:47 k492
--rw-r--r--   1 runner  staff      4052 Dec 30 16:48 log.txt
+total 28368
+drwxr-xr-x   7 runner  staff       224 Jan  1 19:58 .
+drwxr-xr-x   9 runner  staff       288 Jan  1 19:43 ..
+-rw-r--r--   1 runner  staff      9864 Jan  1 19:43 devices.txt
+-rw-r--r--   1 runner  staff  14014321 Jan  1 19:58 final.mov
+-rw-r--r--@  1 runner  staff    489406 Jan  1 19:58 final.png
+drwxr-xr-x  14 runner  staff       448 Jan  1 19:57 k492
+-rw-r--r--   1 runner  staff      4007 Jan  1 19:58 log.txt
