@@ -2167,50 +2167,18 @@ private final class CallDesk:NSObject {
         CallLine.shared.speaker(loud,talking);CallLine.shared.mute(v["muted"] as? Bool == true)
     }
     @objc private func rerouted(){DispatchQueue.main.async{guard self.talking,self.loud,AVAudioSession.sharedInstance().currentRoute.outputs.contains(where:{$0.portType == .builtInReceiver}) else{return};CallLine.shared.speaker(true,true)}}
+    // The sounds are those of Telegram Desktop, unchanged files beside the program (GNU GPL 3, (c) The Telegram Desktop Authors). The page has the same ones (part512.py):
+    // the waiting tone until somebody answers, a short sign when the line stands, one when it is over, one when it is declined, the ring when somebody calls.
+    private static let files:[String:(String,Bool)]=["out":("call_outgoing",true),"ring":("call_outgoing",true),"live":("call_connect",false),"end":("call_end",false),"busy":("call_busy",false),"in":("call_incoming",true)]
     private func sound(_ kind:String){
-        guard kind != toneKind else{return};toneKind=kind;tone?.stop();tone=nil;buzz?.invalidate();buzz=nil;guard !kind.isEmpty else{return}
-        let s=AVAudioSession.sharedInstance()
+        let file=Self.files[kind],name=file?.0 ?? "";guard name != toneKind else{return};toneKind=name;tone?.stop();tone=nil;buzz?.invalidate();buzz=nil
+        guard let (_,again)=file else{return};let s=AVAudioSession.sharedInstance()
         if kind=="in" {
             try? s.setCategory(.soloAmbient,mode:.default);try? s.setActive(true)
             let t=Timer(timeInterval:1.8,repeats:true){_ in AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)};RunLoop.main.add(t,forMode:.common);buzz=t;AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
-        } else if Self.score[kind] != nil,!["live","end","busy"].contains(kind) {CallLine.shared.prepare();try? s.setActive(true);CallLine.shared.speaker(loud,true)}
-        guard let data=Self.made(kind) else{return};let again=["out","ring","link","in","busy"].contains(kind)
-        tone=try? AVAudioPlayer(data:data);tone?.numberOfLoops=again ? -1:0;tone?.volume=1;tone?.play()
-    }
-    // Our own sounds, worked out here note by note: height, when, how long, how loud, a wooden bar or a round tone. The page has the same ones (part511.py):
-    // soft pips while the call is put through, a round tone that comes and goes while it rings there, nothing when somebody picks up,
-    // three pips when it is over, short tones when it is declined, and a light wooden melody of our own when somebody calls.
-    private typealias Note=(Double,Double,Double,Double,Bool)
-    private static let high:[(Double,Double)]=[(783.99,0),(987.77,0.18),(1174.66,0.36),(987.77,0.72),(1318.51,0.9),(1174.66,1.26),(880,1.62),(987.77,1.8),(783.99,2.16),(587.33,2.34),(783.99,2.7)]
-    private static let deep:[(Double,Double)]=[(196,0),(293.66,0.72),(261.63,1.26),(293.66,1.8),(196,2.7)]
-    private static let tune:[Note]=high.map{n->Note in (n.0,n.1,0.8,0.4,true)},low:[Note]=deep.map{n->Note in (n.0,n.1,0.9,0.3,true)}
-    private static let score:[String:(Double,[Note])]=[
-        "out":(1.4,[(440,0.05,0.13,0.15,false)]),
-        "link":(1.4,[(440,0.05,0.13,0.15,false)]),
-        "ring":(3.2,[(425,0.05,1.15,0.24,false)]),
-        "end":(0.9,[(425,0.02,0.13,0.24,false),(425,0.24,0.13,0.24,false),(425,0.46,0.13,0.24,false)]),
-        "busy":(0.8,[(425,0.02,0.36,0.24,false)]),
-        "in":(4.0,tune+low)
-    ]
-    private static var ready:[String:Data]=[:]
-    static func made(_ kind:String)->Data? {
-        if let d=ready[kind] {return d};guard let (secs,notes)=score[kind] else{return nil}
-        let rate=22050.0,n=Int(secs*rate);var v=[Float](repeating:0,count:n)
-        for (pitch,at,long,loud,bar) in notes {for i in 0..<Int(long*rate) {
-            let k=Int(at*rate)+i;guard k<n else{break};let t=Double(i)/rate,x:Double=2 * Double.pi*pitch*t
-            var body:Double=sin(x),shape:Double=1
-            if bar {
-                let second:Double=0.3*sin(4*x)*exp(-22*t),third:Double=0.1*sin(10*x)*exp(-60*t);body+=second+third
-                let fall:Double=exp(-5.5*t/long);shape=min(1,t/0.003)*fall*min(1,(long-t)/0.02)
-            } else {
-                let second:Double=0.12*sin(2*x),third:Double=0.04*sin(3*x);body+=second+third
-                shape=min(1,t/0.02,max(0,(long-t)/0.05))
-            }
-            v[k]+=Float(body*loud*shape)
-        }}
-        var d=Data();func put<T:FixedWidthInteger>(_ x:T){withUnsafeBytes(of:x.littleEndian){d.append(contentsOf:$0)}}
-        d.append(contentsOf:Array("RIFF".utf8));put(UInt32(36+n*2));d.append(contentsOf:Array("WAVEfmt ".utf8));put(UInt32(16));put(UInt16(1));put(UInt16(1));put(UInt32(rate));put(UInt32(rate*2));put(UInt16(2));put(UInt16(16));d.append(contentsOf:Array("data".utf8));put(UInt32(n*2))
-        for x in v {put(Int16(max(-1,min(1,x))*32000))};ready[kind]=d;return d
+        } else if again {CallLine.shared.prepare();try? s.setActive(true);CallLine.shared.speaker(loud,true)}
+        guard let url=Bundle.main.url(forResource:name,withExtension:"mp3") else{return}
+        tone=try? AVAudioPlayer(contentsOf:url);tone?.numberOfLoops=again ? -1:0;tone?.volume=1;tone?.play()
     }
 }
 // The line itself: sound straight from phone to phone. The page finds the other phone and says when; this does the work.
