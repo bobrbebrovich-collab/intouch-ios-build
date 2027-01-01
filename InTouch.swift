@@ -2820,7 +2820,7 @@ private final class Ground:UIView {
     override func didMoveToWindow(){super.didMoveToWindow();paint()}
     private func paint(){
         let ground=UIColor(white:traitCollection.userInterfaceStyle == .dark ? 8/255:1,alpha:1)
-        CATransaction.begin();CATransaction.setDisableActions(true);(layer as! CAGradientLayer).colors=[0.345,0.335,0.315,0.29,0.25,0.205,0.155,0.11,0.06,0].map{ground.withAlphaComponent($0).cgColor};CATransaction.commit()
+        CATransaction.begin();CATransaction.setDisableActions(true);(layer as! CAGradientLayer).colors=[0.45,0.435,0.41,0.375,0.325,0.265,0.2,0.14,0.075,0].map{ground.withAlphaComponent($0).cgColor};CATransaction.commit()
     }
 }
 private let nativeTopBar=nativeHasGlass && nativeSystemBars
