@@ -3020,13 +3020,15 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
     }
     private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash","activity":"bell","story495":"intouch.story"][v["act"] as? String ?? ""]}
-    // A ring with a plus in the very middle, its left half whole, the right one four even dashes: a new story. The rest are the signs of the system.
+    // The ring is the very edge of the button, its right half in even dashes, a person in the middle and a plus where the ring is open: a new story. The rest are the signs of the system.
     static func picture(_ name:String,_ how:UIImage.Configuration?=nil)->UIImage? {
         guard name=="intouch.story" else{return UIImage(systemName:name,withConfiguration:how)}
-        return UIGraphicsImageRenderer(size:CGSize(width:30,height:30)).image{c in
-            let g=c.cgContext,turn={(a:CGFloat)->CGFloat in a * .pi/180};UIColor.black.set();g.setLineWidth(2);g.setLineCap(.round)
-            for (from,to) in [(90, 270), (289.2, 310.2), (329.4, 350.4), (369.6, 390.6), (409.8, 430.8)] as [(CGFloat,CGFloat)] {g.addArc(center:CGPoint(x:15,y:15),radius:12,startAngle:turn(from),endAngle:turn(to),clockwise:false);g.strokePath()}
-            g.move(to:CGPoint(x:15,y:10));g.addLine(to:CGPoint(x:15,y:20));g.move(to:CGPoint(x:10,y:15));g.addLine(to:CGPoint(x:20,y:15));g.strokePath()
+        return UIGraphicsImageRenderer(size:CGSize(width:44,height:44)).image{c in
+            let g=c.cgContext,turn={(a:CGFloat)->CGFloat in a * .pi/180};UIColor.black.set();g.setLineWidth(2);g.setLineCap(.round);g.setLineJoin(.round)
+            for (from,to) in [(71,270),(281.5,305.8),(317.3,341.6),(353.1,377.4)] as [(CGFloat,CGFloat)] {g.addArc(center:CGPoint(x:22,y:22),radius:21,startAngle:turn(from),endAngle:turn(to),clockwise:false);g.strokePath()}
+            g.move(to:CGPoint(x:35,y:31.5));g.addLine(to:CGPoint(x:35,y:38.5));g.move(to:CGPoint(x:31.5,y:35));g.addLine(to:CGPoint(x:38.5,y:35));g.strokePath()
+            g.strokeEllipse(in:CGRect(x:17.7,y:11.2,width:8.6,height:8.6))
+            g.move(to:CGPoint(x:22,y:23.2));g.addCurve(to:CGPoint(x:14,y:28.4),control1:CGPoint(x:17.1,y:23.2),control2:CGPoint(x:14,y:25.7));g.addCurve(to:CGPoint(x:15.4,y:29.7),control1:CGPoint(x:14,y:29.2),control2:CGPoint(x:14.6,y:29.7));g.addLine(to:CGPoint(x:28.6,y:29.7));g.addCurve(to:CGPoint(x:30,y:28.4),control1:CGPoint(x:29.4,y:29.7),control2:CGPoint(x:30,y:29.2));g.addCurve(to:CGPoint(x:22,y:23.2),control1:CGPoint(x:30,y:25.7),control2:CGPoint(x:26.9,y:23.2));g.closePath();g.strokePath()
         }.withRenderingMode(.alwaysTemplate)
     }
     // One place for a button: its glass always stays, only what is written on it changes. Nothing on it grows or shrinks.
