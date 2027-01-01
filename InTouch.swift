@@ -2586,12 +2586,13 @@ private final class CameraKeys:LetThrough {
     var say:((String,String)->Void)?
     static let red=UIColor(red:0.96,green:0.23,blue:0.24,alpha:1)
     private static let signs=["flash":("bolt","bolt.fill"),"grid":("grid","grid"),"access":("timer","timer"),"voiceonce":("flame","flame.fill"),"font":("textformat","textformat"),"size":("textformat.size","textformat.size"),"color":("circle.inset.filled","circle.inset.filled"),"brush":("lineweight","lineweight"),"undo":("arrow.uturn.backward","arrow.uturn.backward"),"clear":("trash","trash"),"file":("photo.on.rectangle","photo.on.rectangle"),"retrycamera":("arrow.triangle.2.circlepath","arrow.triangle.2.circlepath"),"retake":("xmark","xmark"),"keep491":("arrow.down.to.line","arrow.down.to.line"),"choose":("arrow.right","arrow.right")]
-    private static func image(_ name:String,_ size:CGFloat,_ w:UIImage.SymbolWeight = .medium)->UIImage? {UIImage(systemName:name,withConfiguration:UIImage.SymbolConfiguration(pointSize:size,weight:w))}
+    private static func image(_ name:String,_ size:CGFloat,_ w:UIImage.SymbolWeight = .medium)->UIImage? {if name.hasPrefix("camera516") {return name.hasSuffix("full") ? full516:open516};return UIImage(systemName:name,withConfiguration:UIImage.SymbolConfiguration(pointSize:size,weight:w))}
+    private static let open516=CameraMark.image(29,2),full516=CameraMark.image(29,2,full:true)
     // The old sign turns into the new one the way the system does it.
     private static func turn(_ v:UIImageView,_ image:UIImage?){
         guard let image=image,v.image != image else{return}
         if v.image != nil,v.window != nil,!UIAccessibility.isReduceMotionEnabled {
-            if #available(iOS 17.0,*) {v.setSymbolImage(image,contentTransition:.replace);return}
+            if #available(iOS 17.0,*),image.isSymbolImage,v.image?.isSymbolImage==true {v.setSymbolImage(image,contentTransition:.replace);return}
             UIView.transition(with:v,duration:0.2,options:[.transitionCrossDissolve,.allowUserInteraction],animations:{v.image=image});return
         }
         v.image=image
@@ -2638,7 +2639,7 @@ private final class CameraKeys:LetThrough {
     // ---- the wheel seen from the front: the chosen sign faces you, its neighbours turn away
     private final class Wheel:UIView,UIGestureRecognizerDelegate {
         private final class Sign:UIImageView {var press:(()->Void)?;override func accessibilityActivate()->Bool {press?();return true}}
-        private static let faces=["voice":("mic","mic.fill"),"photo":("camera","camera.fill"),"graffiti":("paintbrush.pointed","paintbrush.pointed.fill"),"text":("textformat","textformat")]
+        private static let faces=["voice":("mic","mic.fill"),"photo":("camera516","camera516full"),"graffiti":("paintbrush.pointed","paintbrush.pointed.fill"),"text":("textformat","textformat")]
         var pick:((String)->Void)?,locked=false
         private(set) var list:[String]=[];private var signs:[Sign]=[],pos:CGFloat=0,goal:CGFloat=0,speed:CGFloat=0,from:CGFloat=0,near = -1,link:CADisplayLink?,held=false,chosen=0.0
         private let click=UISelectionFeedbackGenerator()
@@ -3206,7 +3207,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             let names=list.map{$0["title"] as? String ?? ""}.joined(separator:"|")
             if names != tabKey {
                 tabKey=names;let signs=["contacts":"person.2","messages":"message","hmcamera":"camera","hmfeed":"square.stack","settings":"gearshape"]
-                tabs.setItems(list.enumerated().map{i,one in let sign=signs[one["go"] as? String ?? ""] ?? "circle",t=UITabBarItem(title:one["title"] as? String,image:UIImage(systemName:sign),tag:i);t.selectedImage=UIImage(systemName:sign+".fill");return t},animated:false)
+                tabs.setItems(list.enumerated().map{i,one in let sign=signs[one["go"] as? String ?? ""] ?? "circle",own=sign=="camera",t=UITabBarItem(title:one["title"] as? String,image:own ? CameraMark.image(28):UIImage(systemName:sign),tag:i);t.selectedImage=own ? CameraMark.image(28,full:true):UIImage(systemName:sign+".fill");return t},animated:false)
             }
             for (t,one) in zip(tabs.items ?? [],list) {let n=one["badge"] as? String ?? "";t.badgeValue=n.isEmpty ? nil:n;t.badgeColor=tint}
             let at=(row?["at"] as? NSNumber)?.intValue ?? 0
@@ -5707,7 +5708,7 @@ private final class NativePanel:UIViewController,NativeEdged,UITableViewDataSour
     func tableView(_ tableView:UITableView,cellForRowAt at:IndexPath)->UITableViewCell {
         let cell=tableView.dequeueReusableCell(withIdentifier:"row",for:at);var look=cell.defaultContentConfiguration()
         if at.section==0 {
-            look.text=list[at.row].0;look.image=UIImage(systemName:list[at.row].1);look.imageProperties.tintColor=accent;look.imageProperties.reservedLayoutSize=CGSize(width:30,height:0)
+            look.text=list[at.row].0;look.image=list[at.row].1=="camera" ? CameraMark.image(24,1.6):UIImage(systemName:list[at.row].1);look.imageProperties.tintColor=overrideUserInterfaceStyle == .dark ? .secondaryLabel:accent;look.imageProperties.reservedLayoutSize=CGSize(width:30,height:0)
             look.imageProperties.preferredSymbolConfiguration=UIImage.SymbolConfiguration(pointSize:19,weight:.regular)
         } else {look.text=cancel;look.textProperties.color=accent;look.textProperties.alignment = .center;look.textProperties.font = .systemFont(ofSize:17,weight:.semibold)}
         cell.contentConfiguration=look
@@ -6237,11 +6238,36 @@ enum LastPhoto {
     }
 }
 
+/// The camera of InTouch, drawn by itself in the same lines as on the page: open for a sign, full for what is chosen.
+enum CameraMark {
+    private static let line:[CGFloat]=[
+        12,4,13.06,4,14.26,3.9,15.02,4.68,15.28,4.94,15.53,5.31,15.76,5.61,15.96,5.87,16.14,6.09,16.43,6.26,
+        17.37,6.82,19.22,6.62,20.21,7.64,20.59,8.03,20.8,8.59,20.93,9.12,21.31,10.72,21.3,14.97,21.08,16.64,21.02,17.15,
+        20.92,17.67,20.73,18.15,20.53,18.65,20.25,19.05,19.79,19.34,18.3,20.26,13.85,20.2,12,20.2,10.15,20.2,5.7,20.26,
+        4.21,19.34,3.75,19.05,3.47,18.65,3.27,18.15,3.08,17.67,2.98,17.15,2.92,16.64,2.7,14.97,2.69,10.72,3.07,9.12,
+        3.2,8.59,3.41,8.03,3.79,7.64,4.78,6.62,6.63,6.82,7.57,6.26,7.86,6.09,8.04,5.87,8.24,5.61,8.47,5.31,
+        8.72,4.94,8.98,4.68,9.74,3.9,10.94,4,12,4]
+    private static let lens=(x:CGFloat(12),y:CGFloat(13),r:CGFloat(3.6))
+    // The width is that of the drawing itself, without empty edges.
+    static func image(_ width:CGFloat,_ weight:CGFloat=1.75,full:Bool=false)->UIImage {
+        let left:CGFloat=2.79-weight/2,top:CGFloat=3.99-weight/2,w=24-2*left,h:CGFloat=20.22+weight/2-top,k=width/w
+        return UIGraphicsImageRenderer(size:CGSize(width:width,height:(h*k).rounded(.up))).image {context in
+            let g=context.cgContext;g.scaleBy(x:k,y:k);g.translateBy(x:-left,y:-top)
+            let p=UIBezierPath();p.move(to:CGPoint(x:line[0],y:line[1]))
+            for i in stride(from:2,to:line.count-5,by:6) {p.addCurve(to:CGPoint(x:line[i+4],y:line[i+5]),controlPoint1:CGPoint(x:line[i],y:line[i+1]),controlPoint2:CGPoint(x:line[i+2],y:line[i+3]))}
+            p.close();p.lineWidth=weight;p.lineJoinStyle = .round;UIColor.black.set();p.stroke()
+            let eye=UIBezierPath(arcCenter:CGPoint(x:lens.x,y:lens.y),radius:full ? 3.68:lens.r,startAngle:0,endAngle:.pi*2,clockwise:true);eye.lineWidth=weight
+            if full {p.fill();g.setBlendMode(.clear)}
+            eye.stroke()
+        }.withRenderingMode(.alwaysTemplate)
+    }
+}
+
 /// The phone's own signs for the page of moments, as pictures the page can colour itself.
 enum PageSigns {
     static let all:[(String,String)]=[("back","chevron.left"),("again","arrow.clockwise"),("write","square.and.pencil"),("smile","face.smiling"),("save","bookmark"),("saved","bookmark.fill"),("up","arrow.up"),("flip","arrow.triangle.2.circlepath"),("bolt","bolt.fill"),("speed","speedometer"),("grid","grid"),("fire","flame.fill"),("timer","timer"),("down","chevron.down"),("gallery","photo.on.rectangle"),("mic","mic.fill"),("camera","camera.fill"),("brush","paintbrush.pointed.fill"),("text","textformat"),("check","checkmark"),("close","xmark"),("keep","square.and.arrow.down"),("next","arrow.right"),("size","textformat.size"),("line","lineweight"),("undo","arrow.uturn.backward"),("trash","trash"),("lock","lock.fill"),("open","lock.open.fill"),("sound","speaker.wave.2.fill"),("mute","speaker.slash.fill"),("reply","arrowshape.turn.up.left"),("chat","bubble.right"),("dots","ellipsis"),("note","music.note"),("fwd","arrowshape.turn.up.right"),("share","square.and.arrow.up"),("hide","eye.slash"),("flag","exclamationmark.bubble"),("plus","plus"),("folder","folder"),("find","magnifyingglass"),("cut","scissors"),("pen","pencil"),("globe","globe"),("quarter","rotate.left"),("scribble","scribble.variable"),("crop","crop"),("filters","camera.filters"),("sliders","slider.horizontal.3"),("mirror","arrow.left.and.right.righttriangle.left.righttriangle.right"),("eye","eye"),("heart","heart"),("friends","person.2.fill"),("star","star.fill"),("some","person.crop.circle.badge.checkmark")].compactMap {k,n in
         let c=UIImage.SymbolConfiguration(pointSize:26,weight:["arrow.up","arrow.right","checkmark","xmark","chevron.down","chevron.left","arrow.clockwise"].contains(n) ? .semibold : .regular)
-        guard let i=UIImage(systemName:n,withConfiguration:c)?.withTintColor(.black,renderingMode:.alwaysOriginal) else {return nil}
+        guard let i=(k=="camera" ? CameraMark.image(31):UIImage(systemName:n,withConfiguration:c))?.withTintColor(.black,renderingMode:.alwaysOriginal) else {return nil}
         let f=UIGraphicsImageRendererFormat();f.scale=3;f.opaque=false
         let d=UIGraphicsImageRenderer(size:i.size,format:f).pngData {_ in i.draw(at:.zero)}
         return (k,"data:image/png;base64,"+d.base64EncodedString())
