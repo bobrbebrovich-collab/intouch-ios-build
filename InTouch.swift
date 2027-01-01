@@ -2812,13 +2812,13 @@ private final class CameraKeys:LetThrough {
 // A breath of the page's own ground over the blur. It knows the theme by itself, whenever that changes.
 private final class Ground:UIView {
     override class var layerClass:AnyClass {CAGradientLayer.self}
-    override init(frame:CGRect){super.init(frame:frame);isUserInteractionEnabled=false;(layer as! CAGradientLayer).locations=[0,0.35,0.62,0.8,0.92,1];paint()}
+    override init(frame:CGRect){super.init(frame:frame);isUserInteractionEnabled=false;(layer as! CAGradientLayer).locations=[0,0.3,0.44,0.56,0.68,0.8,0.9,1];paint()}
     required init?(coder:NSCoder){nil}
     override func traitCollectionDidChange(_ old:UITraitCollection?){super.traitCollectionDidChange(old);if old?.userInterfaceStyle != traitCollection.userInterfaceStyle {paint()}}
     override func didMoveToWindow(){super.didMoveToWindow();paint()}
     private func paint(){
-        let ground:UIColor=traitCollection.userInterfaceStyle == .dark ? .black:.white
-        CATransaction.begin();CATransaction.setDisableActions(true);(layer as! CAGradientLayer).colors=[0.82,0.78,0.66,0.38,0.12,0].map{ground.withAlphaComponent($0).cgColor};CATransaction.commit()
+        let ground=UIColor(white:traitCollection.userInterfaceStyle == .dark ? 8/255:1,alpha:1)
+        CATransaction.begin();CATransaction.setDisableActions(true);(layer as! CAGradientLayer).colors=[0.96,0.88,0.74,0.53,0.3,0.12,0.03,0].map{ground.withAlphaComponent($0).cgColor};CATransaction.commit()
     }
 }
 private let nativeTopBar=nativeHasGlass && nativeSystemBars
@@ -2941,7 +2941,7 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             NSLayoutConstraint.activate([l.widthAnchor.constraint(equalTo:still.widthAnchor,multiplier:1/3),l.heightAnchor.constraint(equalToConstant:44),l.bottomAnchor.constraint(equalTo:still.bottomAnchor),i==0 ? l.leadingAnchor.constraint(equalTo:still.leadingAnchor):l.leadingAnchor.constraint(equalTo:words[i-1].trailingAnchor)])}
         plates.laid={[weak self] in guard let self=self else{return};self.now.bounds=CGRect(x:0,y:0,width:self.plates.bounds.width,height:44);self.now.center=CGPoint(x:self.plates.bounds.midX,y:22)}
         // The blur ends in nothing: no line where it stops.
-        let mask=UIView();fade.colors=[1,1,0.72,0.3,0.07,0].map{UIColor(white:0,alpha:$0).cgColor};fade.locations=[0,0.64,0.76,0.87,0.95,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
+        let mask=UIView();fade.colors=[1,0.95,0.84,0.66,0.42,0.19,0.05,0].map{UIColor(white:0,alpha:$0).cgColor};fade.locations=[0,0.3,0.44,0.56,0.68,0.8,0.9,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
         shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;CATransaction.commit();self?.bare()}
         tabs.delegate=self;topMade(host)
         NSLayoutConstraint.activate([
@@ -3018,15 +3018,16 @@ private final class SystemBars:NSObject,UITabBarDelegate {
         var width:CGFloat {sign != nil ? 44:SystemBars.wordSize.width}
     }
     private static func sign(_ v:[String:Any])->String? {v["back"] as? Bool == true ? "chevron.backward":["compose":"square.and.pencil","add":"person.badge.plus","applywall":"checkmark","dropwall460":"trash","activity":"bell","story495":"intouch.story"][v["act"] as? String ?? ""]}
-    // A line almost at the edge of the button, its right half in dashes, the last of them short, the outline of a person inside and a plus in its lower right part: a new story. The rest are the signs of the system.
+    // A ring about the middle of the button, its right half in even dashes, the outline of a person inside and a plus where the ring is open: a new story. The rest are the signs of the system.
     static func picture(_ name:String,_ how:UIImage.Configuration?=nil)->UIImage? {
         guard name=="intouch.story" else{return UIImage(systemName:name,withConfiguration:how)}
-        return UIGraphicsImageRenderer(size:CGSize(width:40,height:40)).image{c in
-            let g=c.cgContext,turn={(a:CGFloat)->CGFloat in (a-90) * .pi/180};UIColor.black.set();g.setLineWidth(1.8);g.setLineCap(.round)
-            for (from,to) in [(182,360),(16,30),(44,58),(72,86),(100,113),(162,166.6)] as [(CGFloat,CGFloat)] {g.addArc(center:CGPoint(x:20,y:20),radius:17.6,startAngle:turn(from),endAngle:turn(to),clockwise:false);g.strokePath()}
-            g.setLineJoin(.round);g.strokeEllipse(in:CGRect(x:15.1,y:11,width:7.8,height:7.8))
-            g.move(to:CGPoint(x:19,y:21.9));g.addCurve(to:CGPoint(x:26.2,y:26.6),control1:CGPoint(x:23.3,y:21.9),control2:CGPoint(x:26.2,y:24));g.addCurve(to:CGPoint(x:24.9,y:27.8),control1:CGPoint(x:26.2,y:27.4),control2:CGPoint(x:25.7,y:27.8));g.addLine(to:CGPoint(x:13.1,y:27.8));g.addCurve(to:CGPoint(x:11.8,y:26.6),control1:CGPoint(x:12.3,y:27.8),control2:CGPoint(x:11.8,y:27.4));g.addCurve(to:CGPoint(x:19,y:21.9),control1:CGPoint(x:11.8,y:24),control2:CGPoint(x:14.7,y:21.9));g.closePath();g.strokePath()
-            g.setLineWidth(2.1);g.move(to:CGPoint(x:32.45,y:28.75));g.addLine(to:CGPoint(x:32.45,y:36.15));g.move(to:CGPoint(x:28.75,y:32.45));g.addLine(to:CGPoint(x:36.15,y:32.45));g.strokePath()
+        return UIGraphicsImageRenderer(size:CGSize(width:30,height:30)).image{c in
+            let g=c.cgContext,turn={(a:CGFloat)->CGFloat in a * .pi/180};UIColor.black.set();g.setLineWidth(1.8);g.setLineCap(.round);g.setLineJoin(.round)
+            for (from,to) in [(69,270),(288,307),(325,344),(362,381)] as [(CGFloat,CGFloat)] {g.addArc(center:CGPoint(x:15,y:15),radius:13,startAngle:turn(from),endAngle:turn(to),clockwise:false);g.strokePath()}
+            g.strokeEllipse(in:CGRect(x:12.1,y:8.5,width:5.8,height:5.8))
+            g.move(to:CGPoint(x:15,y:16.9));g.addCurve(to:CGPoint(x:9.3,y:20.6),control1:CGPoint(x:11.5,y:16.9),control2:CGPoint(x:9.3,y:18.6));g.addCurve(to:CGPoint(x:10.3,y:21.5),control1:CGPoint(x:9.3,y:21.2),control2:CGPoint(x:9.7,y:21.5));g.addLine(to:CGPoint(x:19.7,y:21.5))
+            g.addCurve(to:CGPoint(x:20.7,y:20.6),control1:CGPoint(x:20.3,y:21.5),control2:CGPoint(x:20.7,y:21.2));g.addCurve(to:CGPoint(x:15,y:16.9),control1:CGPoint(x:20.7,y:18.6),control2:CGPoint(x:18.5,y:16.9));g.closePath();g.strokePath()
+            g.move(to:CGPoint(x:24.19,y:20.69));g.addLine(to:CGPoint(x:24.19,y:27.69));g.move(to:CGPoint(x:20.69,y:24.19));g.addLine(to:CGPoint(x:27.69,y:24.19));g.strokePath()
         }.withRenderingMode(.alwaysTemplate)
     }
     // One place for a button: its glass always stays, only what is written on it changes. Nothing on it grows or shrinks.
