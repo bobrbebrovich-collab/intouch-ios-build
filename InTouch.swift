@@ -94,7 +94,7 @@ final class InTouchViewController: UIViewController, WKNavigationDelegate, WKUID
         config.userContentController.addUserScript(WKUserScript(source:"window.itMelt472=true;window.itPals483=true;window.itView487=true;window.itCam490=true;window.itCam493=true;window.itShare494=true;window.itStory496=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         config.userContentController.addUserScript(WKUserScript(source:"window.itSF492={"+PageSigns.all.map {"'\($0)':'\($1)'"}.joined(separator:",")+"}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         let plate=UISwitch().frame.size
-        config.userContentController.addUserScript(WKUserScript(source:"window.itTone478=true;window.itPads478={w:\(plate.width),h:\(plate.height)}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        config.userContentController.addUserScript(WKUserScript(source:"window.itTone478=true;window.itTone504=true;window.itPads478={w:\(plate.width),h:\(plate.height)}",injectionTime:.atDocumentStart,forMainFrameOnly:true))
         if nativeSystemBars {config.userContentController.addUserScript(WKUserScript(source:"window.itSystemBars=true",injectionTime:.atDocumentStart,forMainFrameOnly:true))}
         config.userContentController.addUserScript(WKUserScript(source: bridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         config.userContentController.add(self, name: "intouch")
@@ -2009,19 +2009,21 @@ private final class CallGround:UIView {
     }
 }
 private final class CallKey:UIControl {
-    let what:String,side:CGFloat;private let disc=UIView(),lamp=UIView(),sign=UIImageView(),words=UILabel()
-    // said: the word stands under the key; bare: only the sign, without a disc.
-    init(_ what:String,_ icon:String,_ text:String,_ colour:UIColor?,side:CGFloat,said:Bool=true,bare:Bool=false){
-        self.what=what;self.side=side;super.init(frame:.zero)
-        disc.isUserInteractionEnabled=false;disc.layer.cornerRadius=side/2;addSubview(disc)
-        disc.backgroundColor=colour ?? (bare ? .clear:UIColor.white.withAlphaComponent(0.14));words.isHidden = !said
-        lamp.backgroundColor = .white;lamp.layer.cornerRadius=side/2;lamp.alpha=0;lamp.frame=CGRect(x:0,y:0,width:side,height:side);disc.addSubview(lamp)
-        sign.image=UIImage(systemName:icon,withConfiguration:UIImage.SymbolConfiguration(pointSize:bare ? 24:(side*0.4).rounded(),weight:.medium));sign.tintColor = .white;sign.contentMode = .center;sign.frame=lamp.frame;disc.addSubview(sign)
-        words.text=text;words.font = .systemFont(ofSize:15);words.textColor = .white;words.textAlignment = .center;words.adjustsFontSizeToFitWidth=true;words.minimumScaleFactor=0.75;addSubview(words)
+    let what:String;private let disc=UIView(),glass=UIVisualEffectView(effect:nil),lamp=UIView(),sign=UIImageView(),words=UILabel()
+    init(_ what:String,_ icon:String,_ text:String,_ colour:UIColor?){
+        self.what=what;super.init(frame:.zero)
+        disc.isUserInteractionEnabled=false;disc.layer.cornerRadius=36;addSubview(disc)
+        if let c=colour {disc.backgroundColor=c} else {
+            glass.frame=CGRect(x:0,y:0,width:72,height:72);disc.addSubview(glass)
+            if !nativeLiquid(glass,radius:36,tint:UIColor.white.withAlphaComponent(0.1)) {disc.backgroundColor=UIColor.white.withAlphaComponent(0.18)}
+        }
+        lamp.backgroundColor = .white;lamp.layer.cornerRadius=36;lamp.alpha=0;lamp.frame=CGRect(x:0,y:0,width:72,height:72);disc.addSubview(lamp)
+        sign.image=UIImage(systemName:icon,withConfiguration:UIImage.SymbolConfiguration(pointSize:28,weight:.medium));sign.tintColor = .white;sign.contentMode = .center;sign.frame=lamp.frame;disc.addSubview(sign)
+        words.text=text;words.font = .systemFont(ofSize:13.5);words.textColor = .white;words.textAlignment = .center;words.adjustsFontSizeToFitWidth=true;words.minimumScaleFactor=0.75;addSubview(words)
         isAccessibilityElement=true;accessibilityLabel=text;accessibilityTraits = .button
     }
     required init?(coder:NSCoder){nil}
-    override func layoutSubviews(){super.layoutSubviews();disc.bounds=CGRect(x:0,y:0,width:side,height:side);disc.center=CGPoint(x:bounds.midX,y:side/2);words.frame=CGRect(x:0,y:side+7,width:bounds.width,height:20)}
+    override func layoutSubviews(){super.layoutSubviews();disc.bounds=CGRect(x:0,y:0,width:72,height:72);disc.center=CGPoint(x:bounds.midX,y:36);words.frame=CGRect(x:-6,y:80,width:bounds.width+12,height:18)}
     var lit=false {didSet{guard lit != oldValue else{return};accessibilityTraits=lit ? [.button,.selected]:.button;UIView.animate(withDuration:0.22,delay:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.lamp.alpha=self.lit ? 1:0});UIView.transition(with:sign,duration:0.22,options:.transitionCrossDissolve,animations:{self.sign.tintColor=self.lit ? UIColor(white:0.1,alpha:1):.white})}}
     override var isHighlighted:Bool {didSet{UIView.animate(withDuration:isHighlighted ? 0.12:0.4,delay:0,usingSpringWithDamping:0.6,initialSpringVelocity:0,options:[.beginFromCurrentState,.allowUserInteraction],animations:{self.disc.transform=self.isHighlighted ? CGAffineTransform(scaleX:0.91,y:0.91):.identity})}}
     func ringing(){
@@ -2029,29 +2031,16 @@ private final class CallKey:UIControl {
         let a=CAKeyframeAnimation(keyPath:"transform.rotation.z");a.values=[0,0,-0.2,0.18,-0.13,0.09,0];a.keyTimes=[0,0.6,0.68,0.76,0.84,0.92,1];a.duration=1.5;a.repeatCount = .infinity;a.isRemovedOnCompletion=false;sign.layer.add(a,forKey:"ring")
     }
 }
-// The screen of a call. Calling: a dark ground with our drawing and one panel of round keys. Being called: the blurred photo over the whole screen, a large name,
-// two large keys, the way a telephone rings. Made small it is a miniature of itself in the corner, which can be moved about.
+// The screen of a call. Made small it is a miniature of itself in the corner, which can be moved about.
 private final class CallScreen:UIView,UIGestureRecognizerDelegate {
     var tap:((String)->Void)?
     private let ground=CallGround(),small=UIButton(type:.system),smallGlass=UIVisualEffectView(effect:nil),name=UILabel(),line=UIStackView(),handset=UIImageView(image:UIImage(systemName:"phone.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:14,weight:.medium))),status=UILabel()
     private let face=UIView(),photo=UIImageView(),letters=UILabel(),miniName=UILabel(),miniTime=UILabel()
-    private let poster=UIView(),posterPhoto=UIImageView(),veil=UIView(),drawing=UIView(),panel=UIVisualEffectView(effect:nil)
     private var keys:[CallKey]=[],kind="",state="",mini=false,from:CFTimeInterval=0,timer:Timer?,key="",place=CGPoint(x:1,y:0)
     private let faceSide:CGFloat=200
-    // The lines of our own drawing, white, as wide as the screen.
-    private static let lines:UIImage? = {
-        guard let raw=nativeWallLayer("art-0"),let plate=CGContext(data:nil,width:raw.width,height:raw.height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:CGImageAlphaInfo.none.rawValue) else{return nil}
-        plate.draw(raw,in:CGRect(x:0,y:0,width:raw.width,height:raw.height));guard let mask=plate.makeImage() else{return nil}
-        let wide=min(UIScreen.main.bounds.width,UIScreen.main.bounds.height),box=CGRect(x:0,y:0,width:wide,height:(wide*CGFloat(raw.height)/CGFloat(raw.width)).rounded())
-        return UIGraphicsImageRenderer(bounds:box).image{canvas in let g=canvas.cgContext;g.translateBy(x:0,y:box.height);g.scaleBy(x:1,y:-1);g.clip(to:box,mask:mask);g.setFillColor(UIColor.white.cgColor);g.fill(box)}
-    }()
     override init(frame:CGRect){
         super.init(frame:frame);overrideUserInterfaceStyle = .dark;clipsToBounds=true;layer.cornerCurve = .continuous
         addSubview(ground)
-        posterPhoto.contentMode = .scaleAspectFill;posterPhoto.clipsToBounds=true;let mist=UIVisualEffectView(effect:UIBlurEffect(style:.dark));for v in [posterPhoto,mist] as [UIView] {v.autoresizingMask=[.flexibleWidth,.flexibleHeight];poster.addSubview(v)}
-        veil.backgroundColor=UIColor(red:8/255,green:15/255,blue:24/255,alpha:0.8);drawing.autoresizingMask=[.flexibleWidth,.flexibleHeight];drawing.alpha=0.1;if let l=Self.lines {drawing.backgroundColor=UIColor(patternImage:l)};veil.addSubview(drawing)
-        for v in [poster,veil,panel] as [UIView] {v.isUserInteractionEnabled=false;v.alpha=0;addSubview(v)}
-        if !nativeLiquid(panel,radius:45,tint:UIColor(red:56/255,green:68/255,blue:82/255,alpha:0.55)) {panel.effect=UIBlurEffect(style:.systemThinMaterialDark);panel.layer.cornerRadius=45;panel.layer.cornerCurve = .continuous;panel.clipsToBounds=true}
         face.bounds=CGRect(x:0,y:0,width:faceSide,height:faceSide);face.isUserInteractionEnabled=false;face.layer.shadowColor=UIColor.black.cgColor;face.layer.shadowOpacity=0.22;face.layer.shadowRadius=22;face.layer.shadowOffset=CGSize(width:0,height:10);face.layer.shadowPath=UIBezierPath(ovalIn:face.bounds).cgPath
         photo.frame=face.bounds;photo.layer.cornerRadius=faceSide/2;photo.clipsToBounds=true;photo.contentMode = .scaleAspectFill
         letters.frame=face.bounds;letters.textAlignment = .center;letters.textColor = .white;letters.font = .systemFont(ofSize:76,weight:.semibold);face.addSubview(photo);face.addSubview(letters);addSubview(face)
@@ -2076,27 +2065,20 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         super.layoutSubviews()
         let b=bounds,full=room,s=superview?.safeAreaInsets ?? .zero
         ground.bounds=CGRect(origin:.zero,size:full.size);ground.center=CGPoint(x:b.midX,y:b.midY)
-        for v in [poster,veil] {v.bounds=ground.bounds;v.center=ground.center};for v in poster.subviews+[drawing] {v.frame=ground.bounds}
-        let side:CGFloat=mini ? 60:min(204,full.width*0.46),at=mini ? CGPoint(x:b.midX,y:50):CGPoint(x:b.midX,y:b.height*0.44),rings=kind=="in"
+        let side:CGFloat=mini ? 60:min(186,full.width*0.42),at=mini ? CGPoint(x:b.midX,y:50):CGPoint(x:b.midX,y:b.height*0.49)
         face.transform=CGAffineTransform(scaleX:side/faceSide,y:side/faceSide);face.center=at
         small.frame=CGRect(x:16,y:s.top+4,width:46,height:46)
-        let top=rings ? s.top+26:s.top+2;name.frame=rings ? CGRect(x:26,y:top+26,width:max(0,b.width-52),height:46):CGRect(x:70,y:top,width:max(0,b.width-140),height:26)
-        let size=line.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize);line.frame=CGRect(x:(b.width-size.width)/2,y:rings ? top:top+26,width:size.width,height:24)
+        let top=s.top+2;name.frame=CGRect(x:70,y:top,width:max(0,b.width-140),height:26)
+        let size=line.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize);line.frame=CGRect(x:(b.width-size.width)/2,y:top+26,width:size.width,height:24)
         miniName.frame=CGRect(x:8,y:90,width:max(0,b.width-16),height:19);miniTime.frame=CGRect(x:8,y:110,width:max(0,b.width-16),height:18)
-        let low=b.height-s.bottom
-        if rings {
-            for k in keys {let mail=k.what=="write510",x=mail ? b.midX:b.width*(k.what=="no" ? 0.26:0.74);k.frame=CGRect(x:x-65,y:mail ? low-26-105-96:low-26-105,width:130,height:k.side+29)}
-        } else {
-            let long=min(392,max(0,b.width-28)),step=max(0,long-24)/CGFloat(max(1,keys.count));panel.frame=CGRect(x:b.midX-long/2,y:low-14-90,width:long,height:90)
-            for (i,k) in keys.enumerated() {k.frame=CGRect(x:panel.frame.minX+12+step*(CGFloat(i)+0.5)-k.side/2,y:panel.frame.midY-k.side/2,width:k.side,height:k.side)}
-        }
+        let wide=max(0,b.width-24)/CGFloat(max(1,keys.count));for (i,k) in keys.enumerated() {k.frame=CGRect(x:12+wide*(CGFloat(i)+0.5)-48,y:b.height-s.bottom-26-98,width:96,height:98)}
     }
-    private var plain:[UIView] {[panel,name,line,small]+keys}
+    private var plain:[UIView] {[name,line,small]+keys}
     func set(_ v:[String:Any]){
         let new=state.isEmpty,next=v["state"] as? String ?? "",tones=(v["tones"] as? [String] ?? []).map{nativeColor($0,.systemBlue)},words=v["words"] as? [String:String] ?? [:]
         ground.paint(tones.count>1 ? tones:[.systemBlue,.systemIndigo]);name.text=v["name"] as? String;miniName.text=name.text
         let raw=v["photo"] as? String ?? "",mark=String(raw.count)+raw.suffix(40)
-        if mark != key {key=mark;photo.image=raw.firstIndex(of:",").flatMap{Data(base64Encoded:String(raw[raw.index(after:$0)...]))}.flatMap{UIImage(data:$0)};posterPhoto.image=photo.image}
+        if mark != key {key=mark;photo.image=raw.firstIndex(of:",").flatMap{Data(base64Encoded:String(raw[raw.index(after:$0)...]))}.flatMap{UIImage(data:$0)}}
         letters.text=v["letters"] as? String;letters.isHidden=photo.image != nil;photo.backgroundColor=UIColor.white.withAlphaComponent(0.2)
         let secs=(v["secs"] as? NSNumber)?.doubleValue ?? -1,said=v["status"] as? String ?? ""
         timer?.invalidate();timer=nil
@@ -2105,9 +2087,7 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
         let sort=next=="in" ? "in":"on"
         if sort != kind {
             let old=keys,first=kind.isEmpty;kind=sort
-            keys=sort=="in" ? [CallKey("write510","message.fill",words["mail"] ?? "",nil,side:36,bare:true),CallKey("no","phone.down.fill",words["no"] ?? "",.systemRed,side:76),CallKey("answer","phone.fill",words["answer"] ?? "",.systemGreen,side:76)]:[CallKey("chat510","message.fill",words["mail"] ?? "",nil,side:62,said:false),CallKey("speaker","speaker.wave.2.fill",words["speaker"] ?? "",nil,side:62,said:false),CallKey("mute","mic.slash.fill",words["mute"] ?? "",nil,side:62,said:false),CallKey("end","phone.down.fill",words["end"] ?? "",.systemRed,side:62,said:false)]
-            let rings=sort=="in";name.font = .systemFont(ofSize:rings ? 36:21,weight:.semibold);let shift={self.poster.alpha=rings && self.photo.image != nil ? 1:0;self.veil.alpha=rings ? 0:1;self.panel.alpha=rings || self.mini ? 0:1}
-            if first || UIAccessibility.isReduceMotionEnabled {shift()} else {name.alpha=0;line.alpha=0;UIView.animate(withDuration:0.36,delay:0,options:[.curveEaseOut,.allowUserInteraction],animations:{shift();if !self.mini {self.name.alpha=1;self.line.alpha=1}})}
+            keys=sort=="in" ? [CallKey("no","phone.down.fill",words["no"] ?? "",.systemRed),CallKey("answer","phone.fill",words["answer"] ?? "",.systemGreen)]:[CallKey("speaker","speaker.wave.2.fill",words["speaker"] ?? "",nil),CallKey("mute","mic.slash.fill",words["mute"] ?? "",nil),CallKey("end","phone.down.fill",words["end"] ?? "",.systemRed)]
             for k in keys {addSubview(k);k.addTarget(self,action:#selector(press(_:)),for:.touchUpInside);k.alpha=mini ? 0:1;if k.what=="answer" {k.ringing()}}
             setNeedsLayout();UIView.performWithoutAnimation{self.layoutIfNeeded()}
             if !first && !UIAccessibility.isReduceMotionEnabled {
@@ -2133,7 +2113,7 @@ private final class CallScreen:UIView,UIGestureRecognizerDelegate {
     private func turn(_ yes:Bool){
         mini=yes;small.isUserInteractionEnabled = !yes
         let go={
-            self.frame=yes ? self.miniFrame:self.room;self.layer.cornerRadius=yes ? 26:0;self.layoutIfNeeded()
+            self.clipsToBounds=true;self.frame=yes ? self.miniFrame:self.room;self.layer.cornerRadius=yes ? 26:0;self.layoutIfNeeded()
         }
         // the words of one size are gone before those of the other come
         let out=yes ? plain:[miniName,miniTime],come=yes ? [miniName,miniTime]:plain
@@ -2194,26 +2174,39 @@ private final class CallDesk:NSObject {
             try? s.setCategory(.soloAmbient,mode:.default);try? s.setActive(true)
             let t=Timer(timeInterval:1.8,repeats:true){_ in AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)};RunLoop.main.add(t,forMode:.common);buzz=t;AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
         } else if Self.score[kind] != nil,!["live","end","busy"].contains(kind) {CallLine.shared.prepare();try? s.setActive(true);CallLine.shared.speaker(loud,true)}
-        guard let data=Self.made(kind) else{return};let again=["out","ring","link","in"].contains(kind)
+        guard let data=Self.made(kind) else{return};let again=["out","ring","link","in","busy"].contains(kind)
         tone=try? AVAudioPlayer(data:data);tone?.numberOfLoops=again ? -1:0;tone?.volume=1;tone?.play()
     }
-    // Our own sounds, worked out here note by note: height, when, how long, how loud, a struck bar or a round tone. The page has the same ones.
-    private static let score:[String:(Double,[(Double,Double,Double,Double,Bool)])]=[
-        "out":(2.6,[(392,0,0.16,0.2,true),(392,0.24,0.16,0.14,true)]),
-        "ring":(3.2,[(440,0,1.15,0.2,false),(554.37,0,1.15,0.11,false)]),
-        "link":(1.5,[(523.25,0,0.2,0.16,true),(587.33,0.2,0.2,0.16,true)]),
-        "live":(0.8,[(587.33,0,0.3,0.24,true),(880,0.13,0.5,0.28,true)]),
-        "end":(1.0,[(659.26,0,0.28,0.24,true),(493.88,0.15,0.3,0.24,true),(329.63,0.3,0.55,0.24,true)]),
-        "busy":(2.0,(0..<4).flatMap{i in [(480,Double(i)*0.5,0.26,0.2,false),(620,Double(i)*0.5,0.26,0.12,false)]}),
-        "in":(3.6,[(587.33,0),(880,0.16),(739.99,0.32),(1108.73,0.48),(987.77,0.8),(739.99,0.96),(587.33,1.44),(880,1.6),(739.99,1.76),(1174.66,1.92),(987.77,2.24)].map{($0.0,$0.1,0.9,0.42,true)})
+    // Our own sounds, worked out here note by note: height, when, how long, how loud, a wooden bar or a round tone. The page has the same ones (part511.py):
+    // soft pips while the call is put through, a round tone that comes and goes while it rings there, nothing when somebody picks up,
+    // three pips when it is over, short tones when it is declined, and a light wooden melody of our own when somebody calls.
+    private typealias Note=(Double,Double,Double,Double,Bool)
+    private static let high:[(Double,Double)]=[(783.99,0),(987.77,0.18),(1174.66,0.36),(987.77,0.72),(1318.51,0.9),(1174.66,1.26),(880,1.62),(987.77,1.8),(783.99,2.16),(587.33,2.34),(783.99,2.7)]
+    private static let deep:[(Double,Double)]=[(196,0),(293.66,0.72),(261.63,1.26),(293.66,1.8),(196,2.7)]
+    private static let tune:[Note]=high.map{n->Note in (n.0,n.1,0.8,0.4,true)},low:[Note]=deep.map{n->Note in (n.0,n.1,0.9,0.3,true)}
+    private static let score:[String:(Double,[Note])]=[
+        "out":(1.4,[(440,0.05,0.13,0.15,false)]),
+        "link":(1.4,[(440,0.05,0.13,0.15,false)]),
+        "ring":(3.2,[(425,0.05,1.15,0.24,false)]),
+        "end":(0.9,[(425,0.02,0.13,0.24,false),(425,0.24,0.13,0.24,false),(425,0.46,0.13,0.24,false)]),
+        "busy":(0.8,[(425,0.02,0.36,0.24,false)]),
+        "in":(4.0,tune+low)
     ]
     private static var ready:[String:Data]=[:]
     static func made(_ kind:String)->Data? {
         if let d=ready[kind] {return d};guard let (secs,notes)=score[kind] else{return nil}
         let rate=22050.0,n=Int(secs*rate);var v=[Float](repeating:0,count:n)
         for (pitch,at,long,loud,bar) in notes {for i in 0..<Int(long*rate) {
-            let k=Int(at*rate)+i;guard k<n else{break};let t=Double(i)/rate,x=2 * .pi*pitch*t,body=sin(x)+0.24*sin(2*x)+0.07*sin(3*x)+0.02*sin(4*x)
-            let shape=bar ? min(1,t/0.008)*exp(-t/long*6.2)*min(1,(long-t)/0.01):min(1,t/0.05,max(0,(long-t)/0.16));v[k]+=Float(body*loud*shape)
+            let k=Int(at*rate)+i;guard k<n else{break};let t=Double(i)/rate,x:Double=2 * Double.pi*pitch*t
+            var body:Double=sin(x),shape:Double=1
+            if bar {
+                let second:Double=0.3*sin(4*x)*exp(-22*t),third:Double=0.1*sin(10*x)*exp(-60*t);body+=second+third
+                let fall:Double=exp(-5.5*t/long);shape=min(1,t/0.003)*fall*min(1,(long-t)/0.02)
+            } else {
+                let second:Double=0.12*sin(2*x),third:Double=0.04*sin(3*x);body+=second+third
+                shape=min(1,t/0.02,max(0,(long-t)/0.05))
+            }
+            v[k]+=Float(body*loud*shape)
         }}
         var d=Data();func put<T:FixedWidthInteger>(_ x:T){withUnsafeBytes(of:x.littleEndian){d.append(contentsOf:$0)}}
         d.append(contentsOf:Array("RIFF".utf8));put(UInt32(36+n*2));d.append(contentsOf:Array("WAVEfmt ".utf8));put(UInt32(16));put(UInt16(1));put(UInt16(1));put(UInt32(rate));put(UInt32(rate*2));put(UInt16(2));put(UInt16(16));d.append(contentsOf:Array("data".utf8));put(UInt32(n*2))

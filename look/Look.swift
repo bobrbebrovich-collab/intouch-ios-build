@@ -610,7 +610,7 @@ extension InTouchViewController {
             // The new ways between the pages and the new screens of a call, slowly and in real time.
             let calm:Float=0.12
             func shot(_ n:String){step("K shot "+n,0.4){let f=UIGraphicsImageRendererFormat();f.scale=2;let i=UIGraphicsImageRenderer(bounds:w.bounds,format:f).image{_ in w.drawHierarchy(in:w.bounds,afterScreenUpdates:false)};try? i.pngData()?.write(to:FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("k492-\(n).png"))}}
-            func keys(_ n:String){step("K keys "+n,0.2){func all(_ v:UIView)->[CallKey] {(v as? CallKey).map{[$0]} ?? v.subviews.flatMap(all)};let top=w.safeAreaInsets;for k in all(w) {let f=k.convert(k.bounds,to:nil);Look.notes += "KEY \(n) \(k.what) \(f.integral) side \(k.side) of \(w.bounds.size) safe \(top.top) \(top.bottom)\n"}}}
+            func keys(_ n:String){step("K keys "+n,0.2){func all(_ v:UIView)->[CallKey] {(v as? CallKey).map{[$0]} ?? v.subviews.flatMap(all)};let top=w.safeAreaInsets;for k in all(w) {let f=k.convert(k.bounds,to:nil);Look.notes += "KEY \(n) \(k.what) \(f.integral) of \(w.bounds.size) safe \(top.top) \(top.bottom)\n"}}}
             step("W list",2.4){js("post({type:'theme',dark:true});look('dark');screenName='list';publish();look('sys','messages')")}
             step("W open slow",6,calm){js("window.keepSys=true;look('files')")}
             step("W chat",1.2){};shot("chat")
