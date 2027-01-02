@@ -1051,7 +1051,7 @@ extension NativeChatController {
     }
 }
 
-extension CallDesk {static func lookTones(){for k in ["out","ring","link","live","end","busy","in"] {Look.notes += "TONE \(k) \((made(k).flatMap{try? AVAudioPlayer(data:$0)})?.duration ?? -1)\n"}}}
+extension CallDesk {static func lookTones(){for k in ["out","ring","link","live","end","busy","in"] {Look.notes += "TONE \(k) \(files[k].flatMap{Bundle.main.url(forResource:$0.0,withExtension:"mp3")}.flatMap{try? AVAudioPlayer(contentsOf:$0)}?.duration ?? -1)\n"}}}
 extension LiveWallpaperView {
     // Every drawing program is put together and draws one small picture with a made-up scene.
     static func lookAll(_ w:UIWindow)->String {
