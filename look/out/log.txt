@@ -1,5 +1,87 @@
 /tmp/rtc.zip: OK
 /tmp/final.app/Frameworks/WebRTC.framework: replacing existing signature
-/tmp/final.swift:7332:130: error: cannot find 'made' in scope
-     |                                                                                                                                  `- error: cannot find 'made' in scope
-DOES NOT COMPILE
+Device already booted, nothing to do.
+
+12:22:14
+Recording started
+com.intouch.look: 31859
+W list: 2.63 s, main thread 0.78 s
+W open slow: 6.30 s, main thread 0.97 s
+W chat: 1.27 s, main thread 0.06 s
+K shot chat: 1.00 s, main thread 0.32 s
+W profile slow: 6.28 s, main thread 0.13 s
+W profile: 1.05 s, main thread 0.00 s
+K shot profile: 0.74 s, main thread 0.20 s
+W profile back slow: 6.35 s, main thread 0.39 s
+W chat again: 0.81 s, main thread 0.01 s
+swipe 500.0: 0@19 0@34 8@67 16@83 24@100 32@117 40@134 48@150 56@167 64@183 72@201 80@217 88@233 96@252 104@267 112@283 120@300 128@317 136@336 144@351 152@366 160@383 168@400 176@417 184@433 192@450 200@481 208@506 216@517 224@547 232@550 240@567 248@583 256@600 264@618 272@633 280@650 288@667 296@689 304@702 | 312@732 326@766 390@900 393@923 401@1069 401@1088 402@1100 402@1119 402@1134 402@1185 402@1233 402@1267 402@1283 gone
+W swipe away: 2.71 s, main thread 0.62 s
+W list again: 1.05 s, main thread 0.02 s
+W open real: 1.42 s, main thread 0.50 s
+swipe 0.0: 0@11 0@28 4@60 8@76 12@93 16@110 20@126 24@143 28@160 32@177 36@193 40@210 44@226 48@243 52@260 56@278 60@293 64@311 68@326 72@343 | 76@360 74@376 67@393 57@410 48@426 39@443 31@460 24@476 19@493 15@510 11@526 8@543 6@563 5@576 4@593 3@610 2@626 2@643 1@660 1@676 1@693 0@710 0@726 0@744 0@760 0@776 0@793 0@809 0@826 0@843 0@860 0@877 0@893 0@910 0@926 0@943 0@959 0@976 0@993 0@1010 0@1026 0@1043 0@1060 0@1076 0@1093 0@1109 0@1127 0@1143 0@1160 0@1176 0@1193 0@1210 0@1226 0@1243 0@1260 0@1276 0@1293 stays
+W swipe and stay: 2.73 s, main thread 0.19 s
+W close slow: 6.27 s, main thread 0.30 s
+W list third: 1.02 s, main thread 0.00 s
+P photos: 2.73 s, main thread 0.49 s
+P open slow: 5.28 s, main thread 0.13 s
+P open: 0.84 s, main thread 0.01 s
+K shot photo: 0.69 s, main thread 0.19 s
+P close slow: 5.24 s, main thread 0.03 s
+P chat: 0.82 s, main thread 0.01 s
+P sheet slow: 5.25 s, main thread 0.20 s
+P sheet away slow: 4.20 s, main thread 0.04 s
+C chat: 2.10 s, main thread 0.19 s
+C out slow: 6.03 s, main thread 0.26 s
+C out: 1.02 s, main thread 0.02 s
+K shot out: 2.13 s, main thread 0.72 s
+KEY out speaker (27.0, 716.0, 96.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+KEY out mute (153.0, 716.0, 96.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+KEY out end (279.0, 716.0, 96.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+K keys out: 0.22 s, main thread 0.02 s
+C lit: 1.03 s, main thread 0.02 s
+K shot lit: 2.02 s, main thread 0.75 s
+C live: 1.65 s, main thread 0.03 s
+K shot live: 1.89 s, main thread 0.70 s
+C small slow: 6.29 s, main thread 0.11 s
+C small: 0.84 s, main thread 0.01 s
+K shot small: 0.83 s, main thread 0.27 s
+C big slow: 6.28 s, main thread 0.16 s
+C over slow: 4.13 s, main thread 0.10 s
+C face: 0.62 s, main thread 0.01 s
+C in slow: 6.27 s, main thread 0.08 s
+C in: 1.24 s, main thread 0.01 s
+K shot in: 1.74 s, main thread 0.68 s
+KEY in no (58.0, 716.0, 97.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+KEY in answer (247.0, 716.0, 97.0, 98.0) of (402.0, 874.0) safe 62.0 34.0
+K keys in: 0.21 s, main thread 0.01 s
+C answer slow: 6.27 s, main thread 0.22 s
+C talk: 1.45 s, main thread 0.04 s
+K shot talk: 2.13 s, main thread 0.64 s
+C photo out: 1.46 s, main thread 0.10 s
+C in long: 1.67 s, main thread 0.07 s
+K shot in-long: 1.66 s, main thread 0.64 s
+C no: 1.47 s, main thread 0.02 s
+C plain face: 0.42 s, main thread 0.00 s
+C in letters: 1.65 s, main thread 0.06 s
+K shot in-letters: 1.60 s, main thread 0.62 s
+C light off: 1.05 s, main thread 0.01 s
+C light: 1.61 s, main thread 0.45 s
+K shot out-light: 2.42 s, main thread 0.79 s
+C light gone: 1.45 s, main thread 0.12 s
+DONE
+31859	0	UIKitApplication:com.intouch.look[b037][rb-legacy]
+Detected file type 'PNG' from extension
+Wrote screenshot to: /tmp/final.png
+Recording completed. Writing to disk.
+
+Wrote video to: /tmp/final.mov
+avconvert completed with error:0.
+
+total 23696
+drwxr-xr-x   7 runner  staff       224 Jan  2 12:25 .
+drwxr-xr-x   9 runner  staff       288 Jan  2 12:07 ..
+-rw-r--r--   1 runner  staff      9864 Jan  2 12:08 devices.txt
+-rw-r--r--   1 runner  staff  11622556 Jan  2 12:25 final.mov
+-rw-r--r--@  1 runner  staff    488546 Jan  2 12:25 final.png
+drwxr-xr-x  14 runner  staff       448 Jan  2 12:24 k492
+-rw-r--r--   1 runner  staff      3943 Jan  2 12:25 log.txt
