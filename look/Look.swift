@@ -623,7 +623,7 @@ extension InTouchViewController {
             step("W open real",1.4){js("look('files')")}
             step("W swipe and stay",2.6){self.nativeChat?.lookSwipe((0..<20).map{CGFloat($0*4)},0)}
             step("W close slow",6,calm){js("it211Action('back','')")}
-            step("W list third",1){}
+            step("W list third",1){};shot("list")
             step("P photos",2.6){js("rows.length=0;add('',false,{photo:photo(900,600)});add('Подпись',true,{photo:photo(700,900),read:true});screenName='chat';publish()")}
             step("P open slow",5,calm){self.nativeChat?.lookPhoto510()}
             step("P open",0.8){};shot("photo")
@@ -639,6 +639,7 @@ extension InTouchViewController {
             step("C small slow",6,calm){js("it470('mini')")}
             step("C small",0.8){};shot("small")
             step("C big slow",6,calm){js("it470('open')")}
+            step("C over now",1.2){js("look('call',{state:'over',status:'Звонок завершён'})")};shot("over")
             step("C over slow",4,calm){js("look('call',null)")}
             step("C face",0.6){js("window.callFace=photo(500,500)")}
             step("C in slow",6,calm){js("look('call',{state:'in',status:'Входящий звонок'})")}

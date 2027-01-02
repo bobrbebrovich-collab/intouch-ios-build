@@ -2814,13 +2814,13 @@ private final class CameraKeys:LetThrough {
 // A breath of the page's own ground over the blur. It knows the theme by itself, whenever that changes.
 private final class Ground:UIView {
     override class var layerClass:AnyClass {CAGradientLayer.self}
-    override init(frame:CGRect){super.init(frame:frame);isUserInteractionEnabled=false;(layer as! CAGradientLayer).locations=[0,0.28,0.47,0.62,0.73,0.81,0.87,0.92,0.96,1];paint()}
+    override init(frame:CGRect){super.init(frame:frame);isUserInteractionEnabled=false;(layer as! CAGradientLayer).locations=[0,0.264,0.443,0.586,0.679,0.75,0.807,0.857,0.9,0.936,0.971,1];paint()}
     required init?(coder:NSCoder){nil}
     override func traitCollectionDidChange(_ old:UITraitCollection?){super.traitCollectionDidChange(old);if old?.userInterfaceStyle != traitCollection.userInterfaceStyle {paint()}}
     override func didMoveToWindow(){super.didMoveToWindow();paint()}
     private func paint(){
         let ground=UIColor(white:traitCollection.userInterfaceStyle == .dark ? 8/255:1,alpha:1)
-        CATransaction.begin();CATransaction.setDisableActions(true);(layer as! CAGradientLayer).colors=[0.45,0.435,0.41,0.375,0.325,0.265,0.2,0.14,0.075,0].map{ground.withAlphaComponent($0).cgColor};CATransaction.commit()
+        CATransaction.begin();CATransaction.setDisableActions(true);(layer as! CAGradientLayer).colors=[0.45,0.435,0.41,0.375,0.325,0.26,0.19,0.12,0.07,0.033,0.009,0].map{ground.withAlphaComponent($0).cgColor};CATransaction.commit()
     }
 }
 private let nativeTopBar=nativeHasGlass && nativeSystemBars
@@ -2943,14 +2943,14 @@ private final class SystemBars:NSObject,UITabBarDelegate {
             NSLayoutConstraint.activate([l.widthAnchor.constraint(equalTo:still.widthAnchor,multiplier:1/3),l.heightAnchor.constraint(equalToConstant:44),l.bottomAnchor.constraint(equalTo:still.bottomAnchor),i==0 ? l.leadingAnchor.constraint(equalTo:still.leadingAnchor):l.leadingAnchor.constraint(equalTo:words[i-1].trailingAnchor)])}
         plates.laid={[weak self] in guard let self=self else{return};self.now.bounds=CGRect(x:0,y:0,width:self.plates.bounds.width,height:44);self.now.center=CGPoint(x:self.plates.bounds.midX,y:22)}
         // The blur ends in nothing: no line where it stops.
-        let mask=UIView();fade.colors=[1,0.97,0.92,0.84,0.73,0.59,0.45,0.32,0.17,0].map{UIColor(white:0,alpha:$0).cgColor};fade.locations=[0,0.28,0.47,0.62,0.73,0.81,0.87,0.92,0.96,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
+        let mask=UIView();fade.colors=[1,0.97,0.92,0.84,0.73,0.58,0.42,0.27,0.155,0.075,0.02,0].map{UIColor(white:0,alpha:$0).cgColor};fade.locations=[0,0.264,0.443,0.586,0.679,0.75,0.807,0.857,0.9,0.936,0.971,1];mask.layer.addSublayer(fade);veil.mask=mask;veil.isUserInteractionEnabled=false
         shape=veil.observe(\.bounds,options:[.new]){[weak self,weak mask] v,_ in CATransaction.begin();CATransaction.setDisableActions(true);mask?.frame=v.bounds;self?.fade.frame=v.bounds;CATransaction.commit();self?.bare()}
         tabs.delegate=self;topMade(host)
         NSLayoutConstraint.activate([
             head.leadingAnchor.constraint(equalTo:host.leadingAnchor),head.trailingAnchor.constraint(equalTo:host.trailingAnchor),head.topAnchor.constraint(equalTo:host.topAnchor),head.bottomAnchor.constraint(equalTo:plates.bottomAnchor),
             still.leadingAnchor.constraint(equalTo:head.leadingAnchor),still.trailingAnchor.constraint(equalTo:head.trailingAnchor),still.topAnchor.constraint(equalTo:head.topAnchor),still.bottomAnchor.constraint(equalTo:head.bottomAnchor),
             plates.leadingAnchor.constraint(equalTo:head.leadingAnchor),plates.trailingAnchor.constraint(equalTo:head.trailingAnchor),plates.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.topAnchor),plates.heightAnchor.constraint(equalToConstant:44),
-            veil.leadingAnchor.constraint(equalTo:head.leadingAnchor),veil.trailingAnchor.constraint(equalTo:head.trailingAnchor),veil.topAnchor.constraint(equalTo:head.topAnchor),veil.bottomAnchor.constraint(equalTo:head.bottomAnchor,constant:26),
+            veil.leadingAnchor.constraint(equalTo:head.leadingAnchor),veil.trailingAnchor.constraint(equalTo:head.trailingAnchor),veil.topAnchor.constraint(equalTo:head.topAnchor),veil.bottomAnchor.constraint(equalTo:head.bottomAnchor,constant:34),
             shade.leadingAnchor.constraint(equalTo:veil.leadingAnchor),shade.trailingAnchor.constraint(equalTo:veil.trailingAnchor),shade.topAnchor.constraint(equalTo:veil.topAnchor),shade.bottomAnchor.constraint(equalTo:veil.bottomAnchor),
             tabs.leadingAnchor.constraint(equalTo:host.leadingAnchor),tabs.trailingAnchor.constraint(equalTo:host.trailingAnchor),tabs.topAnchor.constraint(equalTo:host.safeAreaLayoutGuide.bottomAnchor,constant:-49),tabs.bottomAnchor.constraint(equalTo:host.bottomAnchor),
             tools.leadingAnchor.constraint(equalTo:host.leadingAnchor),tools.trailingAnchor.constraint(equalTo:host.trailingAnchor),tools.bottomAnchor.constraint(equalTo:host.safeAreaLayoutGuide.bottomAnchor,constant:nativeHasGlass ? 4:0),tools.heightAnchor.constraint(equalToConstant:nativeHasGlass ? 48:44)
